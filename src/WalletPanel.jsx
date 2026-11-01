@@ -51,7 +51,7 @@ export function WalletPanel({visible,openRequest=0,service,tier,onWallet}){
       <button disabled={busy||!approved||clock>=review.plan.expiresAt||!wallet?.signingSupported} onClick={()=>run(async()=>{const signed=await connection.current.signReview(review.plan,review.expected,{approved});const result=await request('kaspa/validate',{draftId:review.plan.draftId,signedJson:signed.signedJson});if(result.cryptographicSignaturesVerified!==true||result.shapeVerified!==true||result.utxosRechecked!==true||result.broadcastEnabled!==false||result.paymentConfirmed!==false)throw Error('Verificação criptográfica incompleta.');if(!/^[a-f0-9]{64}$/.test(result.transactionId))throw Error('ID de transação inválido.');setSignedReview({plan:review.plan,transactionId:result.transactionId});setMessage('Assinaturas verificadas criptograficamente e UTXOs revistos. Sem envio ou pagamento confirmado.');setReview(null);setApproved(false);})}>Assinar e verificar (sem envio)</button>
       {clock>=review.plan.expiresAt&&<p>A revisão expirou. Prepara uma nova transação.</p>}
     </div>}
-    <TestnetPayments visible={visible} enabled={config?.testnetBroadcastEnabled===true} signedReview={signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>setSignedReview(null)}/>
+    <TestnetPayments visible={visible} enabled={config?.testnetBroadcastEnabled===true} signedReview={signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Tentativa de envio registada. Consulta o recibo para ver o resultado e a confirmação.');}}/>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{message}</p>
   </section>;
 }

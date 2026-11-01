@@ -108,3 +108,7 @@ Preparada publicação autónoma lab/fixtures/kastle-testnet.html com 1149 bytes
 Git inicializado localmente e remote privado identificado; auditoria do staging aprovada, incluindo checksums do SDK e bytes originais da Banana Arcade. .gitattributes preserva esses artefactos sem conversão de linhas. Não foi feito push. Ciclo real Kastle pendente de ação do utilizador.
 
 A cópia limpa extraída do staging Git passou instalação offline com lockfile, 36 testes e build. O HTML de teste Kastle abriu pelo gateway e o contador respondeu ao clique, sem erros de consola. Evidência visual local em .local/review/kastle-fixture-ready.jpg. Nenhum pagamento adicional foi efetuado.
+
+## Ciclo real Kastle/Micro confirmado
+
+Após a assinatura e o envio pelo utilizador, o recibo Micro foi consultado no backend e confirmado no RPC com 170 blocos de profundidade. Preço: 50 KAS de teste; tesouraria: 2,5 KAS; pool: 47,5 KAS; taxa: 0,004212 KAS. O recibo contém billing PUBLISH, tamanho de 1149 bytes e manifesto da aplicação de teste Kastle. O teste real cobre assim a segunda extensão e a cobrança pelo manifesto. Não houve repetição do envio. Foi corrigida a mensagem residual de assinatura sem envio que permanecia depois da transmissão.

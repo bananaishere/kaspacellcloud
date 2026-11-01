@@ -15,6 +15,6 @@ O auditor lê o conteúdo exato em staging, recusa caminhos privados/gerados, ch
 
 Excluídos: node_modules, dist, .local, lab/.local, .env locais, identidades *.private.json, tokens de nós, recibos, dados de apps e provas de transações. O ZIP de código também os exclui. Backups do operador ficam fora do repositório; criar uma cópia externa privada é responsabilidade operacional.
 
-Estado desta versão: piloto local e testnet, Micro/Standard com cobrança pelo manifesto; Heavy acima de 50 MiB indisponível; pagamento UPDATE bloqueado até implementar propriedade/autorização; gateway/versões de operador único; mainnet desativada. O envio e confirmação reais KasWare passaram. O ciclo real Kastle ainda precisa de ser confirmado pelo utilizador. Contratos de armazenamento, PoR e pagamentos periódicos aos nós não estão implementados.
+Estado desta versão: piloto local e testnet, Micro/Standard com cobrança pelo manifesto; Heavy acima de 50 MiB indisponível; pagamento UPDATE bloqueado até implementar propriedade/autorização; gateway/versões de operador único; mainnet desativada. O envio e confirmação reais KasWare passaram. O ciclo real Kastle/Micro também foi confirmado no RPC, após o envio manual do utilizador. Contratos de armazenamento, PoR e pagamentos periódicos aos nós não estão implementados.
 
 Para Vercel, publicar o frontend não instala armazenamento nem o backend. Ver DEPLOYMENT.md. Para critérios de mainnet, ver MAINNET_READINESS.md. Não ativar mainnet por alterar apenas uma variável de rede.

@@ -34,7 +34,7 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Histórico de endereços estáveis | Assinado pelo operador e replicado; recuperação sem cache com quatro nós concordantes |
 | Token de acesso e CORS para piloto privado | Implementados/testados |
 | Frontend Vercel e GitHub CI | Configurados; ainda não publicados |
-| Conectores nativos KasWare e Kastle | Ligação de ambas reportada; assinatura/envio/confirmação reais KasWare aprovados. Ciclo completo Kastle pendente |
+| Conectores nativos KasWare e Kastle | Ligação de ambas reportada; assinatura/envio/confirmação reais KasWare aprovados. Ciclo completo Kastle/Micro confirmado no RPC |
 | Revisão testnet, snapshot RPC e assinatura sem envio | Implementados e testados com RPC real; configuração vazia por defeito |
 | Transação testnet confirmada | Teste real KasWare aprovado; mainnet desativada |
 | Contratos de armazenamento | Ainda não implementados |
