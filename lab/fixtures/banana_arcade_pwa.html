@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Banana Arcade</title>
+    
+    <!-- PWA & Mobile Web App Meta -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Banana Arcade">
+    <meta name="theme-color" content="#121316">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23121316'/><circle cx='50' cy='45' r='30' fill='%23FFC837'/><path d='M35 55 Q50 75 65 55' stroke='%23121316' stroke-width='6' fill='none' stroke-linecap='round'/></svg>">
+
+    <!-- Web App Manifest (Data URI for single file PWA support) -->
+    <link rel="manifest" id="manifest-placeholder">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        arcade: {
+                            dark: '#121316',
+                            cardDark: '#1A1C22',
+                            gold: '#FFC837',
+                            goldHover: '#E5AF28',
+                            goldDark: '#CC9310',
+                            accent: '#FF8008',
+                            lightBg: '#F4F6F8',
+                            lightCard: '#FFFFFF'
+                        }
+                    },
+                    borderRadius: {
+                        '3xl': '1.75rem',
+                        '4xl': '2.25rem'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            overscroll-behavior: none;
+            touch-action: manipulation;
+        }
+
+        /* Modern Gradient Orbs mimicking the prompt UI */
+        .gold-gradient {
+            background: linear-gradient(135deg, #FFC837 0%, #FF8008 100%);
+        }
+        
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #FFC837 0%, #FF8008 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dark-card-gradient {
+            background: linear-gradient(145deg, #1E2028 0%, #14151B 100%);
+        }
+
+        .gold-ring {
+            box-shadow: 0 0 25px rgba(255, 200, 55, 0.25);
+        }
+
+        /* Glassmorphic overlay */
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 200, 55, 0.3);
+            border-radius: 4px;
+        }
+
+        /* Arcade Gamepad Press Effects */
+        .btn-gamepad:active {
+            transform: scale(0.92);
+            filter: brightness(1.2);
+        }
+
+        canvas {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="bg-arcade-dark text-white min-h-screen flex flex-col justify-between overflow-hidden transition-colors duration-300">
+
+    <!-- APP CONTAINER -->
+    <div id="app" class="relative w-full max-w-md mx-auto h-[100dvh] flex flex-col justify-between bg-arcade-dark dark:bg-arcade-dark transition-colors duration-300 shadow-2xl overflow-hidden border-x border-gray-800/40">
+        
+        <!-- HEADER / NAVIGATION -->
+        <header id="app-header" class="px-5 pt-4 pb-2 flex items-center justify-between z-20">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="showScreen('home')">
+                <div class="w-10 h-10 rounded-2xl gold-gradient flex items-center justify-center text-arcade-dark shadow-lg shadow-amber-500/20 font-black text-xl">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white dark:text-white leading-none">Banana Arcade</h1>
+                    <span class="text-[10px] text-amber-400 font-semibold tracking-wider uppercase">Retro Mobile Gaming</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="w-10 h-10 rounded-2xl bg-arcade-cardDark border border-gray-800 flex items-center justify-center text-amber-400 hover:text-white transition">
+                    <i class="fa-solid fa-moon text-lg" id="theme-icon"></i>
+                </button>
+                <!-- Install PWA Button (Hidden by default until prompt triggers) -->
+                <button id="pwa-install-btn" class="hidden w-10 h-10 rounded-2xl bg-amber-400 text-arcade-dark font-bold flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-download"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN VIEW AREA -->
+        <main class="flex-1 relative overflow-y-auto px-4 py-2 flex flex-col z-10" id="main-content">
+            
+            <!-- 1. INTRO / WELCOME SCREEN (Reference UI Inspired) -->
+            <section id="screen-intro" class="flex-1 flex flex-col justify-between py-6">
+                <!-- Visual Graphic Card (Inspired by Image Hero Card) -->
+                <div class="relative w-full rounded-4xl dark-card-gradient p-6 border border-gray-800/80 shadow-2xl overflow-hidden flex flex-col justify-between min-h-[320px]">
+                    <!-- Metallic/Gold Abstract Decorative Orbs -->
+                    <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full gold-gradient opacity-20 blur-2xl"></div>
+                    <div class="absolute top-6 right-6 w-24 h-24 rounded-full border-8 border-amber-400/30 flex items-center justify-center">
+                        <div class="w-12 h-12 rounded-full gold-gradient shadow-xl"></div>
+                    </div>
+
+                    <div class="z-10 mt-2">
+                        <span class="px-3 py-1 rounded-full bg-amber-400/10 text-amber-400 border border-amber-400/20 text-xs font-bold uppercase tracking-wider">PWA Collection</span>
+                    </div>
+
+                    <div class="z-10 my-auto py-6">
+                        <h2 class="text-3xl font-extrabold leading-tight text-white mb-2">
+                            A melhor experiência <br><span class="gold-gradient-text">Arcade Retro Mobile</span>
+                        </h2>
+                        <p class="text-xs text-gray-400 leading-relaxed max-w-[240px]">
+                            Jogos clássicos de arcade otimizados para telemóvel. Joga offline onde e quando quiseres.
+                        </p>
+                    </div>
+
+                    <button onclick="showScreen('home')" class="z-10 w-full py-4 rounded-2xl gold-gradient text-arcade-dark font-extrabold text-base shadow-lg shadow-amber-500/30 hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center space-x-2">
+                        <span>Iniciar Arcade</span>
+                        <i class="fa-solid fa-arrow-right text-sm"></i>
+                    </button>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between text-xs text-gray-400 px-2">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-400"></i> 7 Jogos Incluídos</span>
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-wifi-slash text-amber-400"></i> Suporte Offline</span>
+                </div>
+            </section>
+
+            <!-- 2. HOME SCREEN / GAME SELECTOR -->
+            <section id="screen-home" class="hidden flex-1 flex flex-col space-y-4 pb-4">
+                
+                <!-- Quick User Banner -->
+                <div class="rounded-3xl dark-card-gradient p-4 border border-gray-800/80 flex items-center justify-between shadow-lg">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl font-bold">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-400">Recorde Total</div>
+                            <div class="text-lg font-black text-white" id="total-score-display">0 pts</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] bg-green-500/10 text-green-400 px-2 py-1 rounded-full font-bold border border-green-500/20">Modo Offline</span>
+                    </div>
+                </div>
+
+                <!-- Games List Header -->
+                <div class="flex items-center justify-between pt-1">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span>Escolher Jogo</span>
+                    </h3>
+                    <span class="text-xs text-amber-400 font-semibold" id="game-count">7 Jogos</span>
+                </div>
+
+                <!-- Grid of Arcade Games -->
+                <div class="grid grid-cols-1 gap-3 overflow-y-auto max-h-[50vh] pr-1" id="games-grid">
+                    <!-- Game items populated by JavaScript -->
+                </div>
+            </section>
+
+            <!-- 3. GAMEPLAY SCREEN CONTAINER -->
+            <section id="screen-game" class="hidden flex-1 flex flex-col justify-between items-center relative">
+                
+                <!-- Top Game Stats Bar -->
+                <div class="w-full rounded-2xl dark-card-gradient px-4 py-2.5 border border-gray-800/80 flex items-center justify-between mb-2 shadow-md">
+                    <button onclick="showScreen('home')" class="text-gray-400 hover:text-amber-400 text-sm flex items-center gap-1 font-semibold">
+                        <i class="fa-solid fa-chevron-left"></i> Sair
+                    </button>
+                    <div class="text-center">
+                        <h4 id="current-game-title" class="text-sm font-extrabold text-amber-400 tracking-wide uppercase">Cobra</h4>
+                        <div class="text-[10px] text-gray-400" id="game-level-indicator">Nível 1 | Fácil</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] block text-gray-400 leading-none">Pontos</span>
+                        <span id="current-score" class="text-base font-black text-white leading-tight">0</span>
+                    </div>
+                </div>
+
+                <!-- Game Canvas Outer Container -->
+                <div id="canvas-container" class="relative w-full aspect-square max-w-[340px] max-h-[340px] bg-black rounded-3xl overflow-hidden border-2 border-amber-400/40 shadow-2xl flex items-center justify-center">
+                    <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- Game Overlay (Start / Game Over / Pause) -->
+                    <div id="game-overlay" class="absolute inset-0 bg-black/85 glass-panel flex flex-col items-center justify-center p-6 text-center z-20">
+                        <div id="overlay-icon" class="w-16 h-16 rounded-3xl gold-gradient flex items-center justify-center text-arcade-dark text-3xl font-black mb-3 shadow-lg">
+                            <i class="fa-solid fa-play"></i>
+                        </div>
+                        <h3 id="overlay-title" class="text-2xl font-black text-white mb-1">Pronto para Jogar?</h3>
+                        <p id="overlay-desc" class="text-xs text-gray-400 mb-5 max-w-[200px]">Selecciona o nível e a dificuldade para começar.</p>
+
+                        <!-- Difficulty / Level Selector -->
+                        <div class="w-full grid grid-cols-2 gap-2 mb-5">
+                            <div>
+                                <label class="text-[10px] text-gray-400 font-bold block mb-1 uppercase">Dificuldade</label>
+                                <select id="difficulty-select" class="w-full bg-gray-900 text-amber-400 border border-gray-700 text-xs rounded-xl px-2 py-2 font-bold focus:outline-none">
+                                    <option value="easy">Fácil</option>
+                                    <option value="medium" selected>Médio</option>
+                                    <option value="hard">Difícil</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400 font-bold block mb-1 uppercase">Nível Inicial</label>
+                                <select id="level-select" class="w-full bg-gray-900 text-amber-400 border border-gray-700 text-xs rounded-xl px-2 py-2 font-bold focus:outline-none">
+                                    <option value="1">Nível 1</option>
+                                    <option value="2">Nível 2</option>
+                                    <option value="3">Nível 3</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="start-game-btn" class="w-full py-3.5 rounded-xl gold-gradient text-arcade-dark font-extrabold text-sm shadow-md hover:brightness-110 active:scale-95 transition">
+                            COMEÇAR JOGO
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- MOBILE GAME CONTROLS (VIRTUAL GAMEPAD AT BOTTOM) -->
+        <footer id="virtual-gamepad" class="w-full bg-arcade-cardDark border-t border-gray-800/80 px-6 py-3 flex items-center justify-between z-30 select-none shadow-2xl">
+            <!-- Left: Directional D-PAD -->
+            <div class="relative w-32 h-32 flex items-center justify-center">
+                <!-- D-Pad Base -->
+                <div class="absolute w-28 h-28 rounded-full bg-gray-900 border border-gray-800 shadow-inner"></div>
+                <!-- Up -->
+                <button id="btn-up" class="btn-gamepad absolute top-0 w-10 h-10 rounded-t-xl bg-gray-800 border-t border-amber-400/30 text-amber-400 flex items-center justify-center text-lg active:bg-amber-400 active:text-arcade-dark">
+                    <i class="fa-solid fa-caret-up"></i>
+                </button>
+                <!-- Down -->
+                <button id="btn-down" class="btn-gamepad absolute bottom-0 w-10 h-10 rounded-b-xl bg-gray-800 border-b border-amber-400/30 text-amber-400 flex items-center justify-center text-lg active:bg-amber-400 active:text-arcade-dark">
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <!-- Left -->
+                <button id="btn-left" class="btn-gamepad absolute left-0 w-10 h-10 rounded-l-xl bg-gray-800 border-l border-amber-400/30 text-amber-400 flex items-center justify-center text-lg active:bg-amber-400 active:text-arcade-dark">
+                    <i class="fa-solid fa-caret-left"></i>
+                </button>
+                <!-- Right -->
+                <button id="btn-right" class="btn-gamepad absolute right-0 w-10 h-10 rounded-r-xl bg-gray-800 border-r border-amber-400/30 text-amber-400 flex items-center justify-center text-lg active:bg-amber-400 active:text-arcade-dark">
+                    <i class="fa-solid fa-caret-right"></i>
+                </button>
+                <!-- Center Pivot -->
+                <div class="w-6 h-6 rounded-full bg-gray-900 border border-gray-700 z-10 pointer-events-none"></div>
+            </div>
+
+            <!-- Right: Action Buttons (A & B) -->
+            <div class="flex items-center space-x-3 pr-1">
+                <!-- Button B (Action 2) -->
+                <div class="flex flex-col items-center">
+                    <button id="btn-action-b" class="btn-gamepad w-14 h-14 rounded-full bg-gray-800 border-2 border-amber-500/40 text-amber-400 font-black text-lg shadow-lg flex items-center justify-center active:bg-amber-400 active:text-arcade-dark">
+                        B
+                    </button>
+                    <span class="text-[9px] text-gray-500 font-bold mt-1 uppercase">Ação</span>
+                </div>
+                <!-- Button A (Action 1 / Shoot / Rotate) -->
+                <div class="flex flex-col items-center">
+                    <button id="btn-action-a" class="btn-gamepad w-16 h-16 rounded-full gold-gradient text-arcade-dark font-black text-xl shadow-xl shadow-amber-500/20 flex items-center justify-center border-2 border-amber-300">
+                        A
+                    </button>
+                    <span class="text-[9px] text-amber-400 font-bold mt-1 uppercase">Disparar</span>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- AUDIO SYNTHESIZER (WEB AUDIO API) -->
+    <script>
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playBeep(freq = 440, type = 'square', duration = 0.08) {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            playShoot() {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.15);
+                } catch(e) {}
+            }
+
+            playScore() {
+                this.playBeep(587.33, 'sine', 0.1);
+                setTimeout(() => this.playBeep(880, 'sine', 0.15), 100);
+            }
+
+            playGameOver() {
+                this.playBeep(300, 'sawtooth', 0.15);
+                setTimeout(() => this.playBeep(200, 'sawtooth', 0.2), 150);
+                setTimeout(() => this.playBeep(120, 'sawtooth', 0.3), 350);
+            }
+        }
+        const sound = new SoundEngine();
+    </script>
+
+    <!-- CORE PWA & ENGINE APPLICATION CODE -->
+    <script>
+        // --- 1. PWA Manifest & Service Worker Injection ---
+        const manifestData = {
+            "name": "Banana Arcade Games",
+            "short_name": "BananaArcade",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#121316",
+            "theme_color": "#121316",
+            "icons": [
+                {
+                    "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23121316'/><circle cx='50' cy='45' r='30' fill='%23FFC837'/><path d='M35 55 Q50 75 65 55' stroke='%23121316' stroke-width='6' fill='none' stroke-linecap='round'/></svg>",
+                    "sizes": "192x192 512x512",
+                    "type": "image/svg+xml"
+                }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+        document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+        // Inline Service Worker Registration for Offline capability
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'banana-arcade-v1';
+                self.addEventListener('install', (e) => {
+                    e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./'])));
+                });
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+                });
+            `;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+        }
+
+        // PWA Install Prompt Handler
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btn = document.getElementById('pwa-install-btn');
+            btn.classList.remove('hidden');
+            btn.onclick = () => {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    btn.classList.add('hidden');
+                });
+            };
+        });
+
+        // --- 2. Theme Management ---
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        themeBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            themeIcon.className = isDark ? 'fa-solid fa-moon text-lg' : 'fa-solid fa-sun text-lg';
+            if (!isDark) {
+                document.body.style.backgroundColor = '#F4F6F8';
+            } else {
+                document.body.style.backgroundColor = '#121316';
+            }
+        });
+        document.documentElement.classList.add('dark');
+
+        // --- 3. App Navigation & State ---
+        const gamesData = [
+            { id: 'snake', name: 'Cobra (Snake)', icon: 'fa-staff-snake', desc: 'Come a banana e cresce sem bater nas paredes.' },
+            { id: 'pacman', name: 'Pacman', icon: 'fa-ghost', desc: 'Come todas as moedas e foge dos fantasmas.' },
+            { id: 'tetris', name: 'Tetris', icon: 'fa-cubes', desc: 'Roda e encaixa os blocos para eliminar linhas.' },
+            { id: 'duckhunt', name: 'Tiro ao Pato', icon: 'fa-crosshair', desc: 'Toca ou usa a mira para acertar nos patos.' },
+            { id: 'spaceinvaders', name: 'Space Invaders', icon: 'fa-shuttle-space', desc: 'Destrói a invasão alienígena no espaço.' },
+            { id: 'breakout', name: 'Breakout', icon: 'fa-table-cells', desc: 'Parte todos os tijolos com a bola e a raquete.' },
+            { id: 'flappy', name: 'Flappy Banana', icon: 'fa-drumstick-bite', desc: 'Voa entre os obstáculos sem colidir.' }
+        ];
+
+        let currentGameId = null;
+        let currentGameLoop = null;
+        let score = 0;
+
+        function showScreen(screenId) {
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+
+            stopCurrentGame();
+
+            if (screenId === 'intro') {
+                document.getElementById('screen-intro').classList.remove('hidden');
+            } else if (screenId === 'home') {
+                document.getElementById('screen-home').classList.remove('hidden');
+                renderGamesList();
+                updateTotalScore();
+            } else if (screenId === 'game') {
+                document.getElementById('screen-game').classList.remove('hidden');
+            }
+        }
+
+        function renderGamesList() {
+            const grid = document.getElementById('games-grid');
+            grid.innerHTML = '';
+            gamesData.forEach(game => {
+                const high = localStorage.getItem(`high_${game.id}`) || 0;
+                const card = document.createElement('div');
+                card.className = "dark-card-gradient p-4 rounded-3xl border border-gray-800/80 flex items-center justify-between shadow-md active:scale-[0.98] transition cursor-pointer hover:border-amber-400/40";
+                card.onclick = () => selectGame(game.id);
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-12 h-12 rounded-2xl gold-gradient flex items-center justify-center text-arcade-dark text-xl font-black shadow-md shadow-amber-500/10">
+                            <i class="fa-solid ${game.icon}"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-extrabold text-white leading-tight">${game.name}</h4>
+                            <p class="text-[11px] text-gray-400 line-clamp-1 mt-0.5">${game.desc}</p>
+                            <span class="text-[10px] text-amber-400 font-bold mt-1 inline-block">Recorde: ${high} pts</span>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 text-xs">
+                        <i class="fa-solid fa-play"></i>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function updateTotalScore() {
+            let total = 0;
+            gamesData.forEach(g => {
+                total += parseInt(localStorage.getItem(`high_${g.id}`) || 0);
+            });
+            document.getElementById('total-score-display').innerText = total + " pts";
+        }
+
+        function selectGame(gameId) {
+            currentGameId = gameId;
+            const game = gamesData.find(g => g.id === gameId);
+            document.getElementById('current-game-title').innerText = game.name;
+            showScreen('game');
+
+            // Reset Overlay UI
+            const overlay = document.getElementById('game-overlay');
+            overlay.classList.remove('hidden');
+            document.getElementById('overlay-title').innerText = game.name;
+            document.getElementById('overlay-desc').innerText = game.desc;
+            document.getElementById('overlay-icon').innerHTML = `<i class="fa-solid ${game.icon}"></i>`;
+            document.getElementById('start-game-btn').innerText = "COMEÇAR JOGO";
+        }
+
+        document.getElementById('start-game-btn').addEventListener('click', () => {
+            sound.init();
+            document.getElementById('game-overlay').classList.add('hidden');
+            initGameEngine(currentGameId);
+        });
+
+        function updateScore(val) {
+            score = val;
+            document.getElementById('current-score').innerText = score;
+        }
+
+        function handleGameOver(finalScore) {
+            sound.playGameOver();
+            const currentHigh = parseInt(localStorage.getItem(`high_${currentGameId}`) || 0);
+            if (finalScore > currentHigh) {
+                localStorage.setItem(`high_${currentGameId}`, finalScore);
+            }
+
+            const overlay = document.getElementById('game-overlay');
+            overlay.classList.remove('hidden');
+            document.getElementById('overlay-title').innerText = "GAME OVER";
+            document.getElementById('overlay-desc').innerText = `Pontuação Final: ${finalScore} pts | Recorde: ${Math.max(finalScore, currentHigh)} pts`;
+            document.getElementById('overlay-icon').innerHTML = `<i class="fa-solid fa-trophy text-arcade-dark"></i>`;
+            document.getElementById('start-game-btn').innerText = "JOGAR NOVAMENTE";
+        }
+
+        function stopCurrentGame() {
+            if (currentGameLoop) {
+                clearInterval(currentGameLoop);
+                cancelAnimationFrame(currentGameLoop);
+                currentGameLoop = null;
+            }
+        }
+
+        // --- 4. ARCADE GAME ENGINES (7 GAMES) ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const CANVAS_SIZE = 300;
+        canvas.width = CANVAS_SIZE;
+        canvas.height = CANVAS_SIZE;
+
+        // Unified Controller State Listener
+        let controllerState = { up: false, down: false, left: false, right: false, btnA: false, btnB: false };
+
+        function bindGamepad(btnId, key) {
+            const el = document.getElementById(btnId);
+            const start = (e) => { e.preventDefault(); controllerState[key] = true; sound.init(); };
+            const end = (e) => { e.preventDefault(); controllerState[key] = false; };
+            el.addEventListener('touchstart', start, {passive: false});
+            el.addEventListener('touchend', end, {passive: false});
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+        }
+
+        bindGamepad('btn-up', 'up');
+        bindGamepad('btn-down', 'down');
+        bindGamepad('btn-left', 'left');
+        bindGamepad('btn-right', 'right');
+        bindGamepad('btn-action-a', 'btnA');
+        bindGamepad('btn-action-b', 'btnB');
+
+        // Keyboard Controls Fallback
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w') controllerState.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's') controllerState.down = true;
+            if (e.key === 'ArrowLeft' || e.key === 'a') controllerState.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') controllerState.right = true;
+            if (e.key === 'z' || e.key === ' ') controllerState.btnA = true;
+            if (e.key === 'x') controllerState.btnB = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w') controllerState.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's') controllerState.down = false;
+            if (e.key === 'ArrowLeft' || e.key === 'a') controllerState.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') controllerState.right = false;
+            if (e.key === 'z' || e.key === ' ') controllerState.btnA = false;
+            if (e.key === 'x') controllerState.btnB = false;
+        });
+
+        function getDifficultySpeed() {
+            const diff = document.getElementById('difficulty-select').value;
+            if (diff === 'easy') return 140;
+            if (diff === 'hard') return 60;
+            return 90; // medium
+        }
+
+        function initGameEngine(gameId) {
+            stopCurrentGame();
+            updateScore(0);
+
+            if (gameId === 'snake') runSnake();
+            else if (gameId === 'pacman') runPacman();
+            else if (gameId === 'tetris') runTetris();
+            else if (gameId === 'duckhunt') runDuckHunt();
+            else if (gameId === 'spaceinvaders') runSpaceInvaders();
+            else if (gameId === 'breakout') runBreakout();
+            else if (gameId === 'flappy') runFlappy();
+        }
+
+        /* -------------------------------------------------------------
+           GAME 1: COBRA (SNAKE)
+        ------------------------------------------------------------- */
+        function runSnake() {
+            const grid = 15;
+            let snake = [{x: 10, y: 10}, {x: 10, y: 11}];
+            let food = {x: 5, y: 5};
+            let dir = {x: 0, y: -1};
+            let nextDir = {x: 0, y: -1};
+
+            function spawnFood() {
+                food = {
+                    x: Math.floor(Math.random() * (CANVAS_SIZE / grid)),
+                    y: Math.floor(Math.random() * (CANVAS_SIZE / grid))
+                };
+            }
+            spawnFood();
+
+            currentGameLoop = setInterval(() => {
+                if (controllerState.up && dir.y === 0) nextDir = {x: 0, y: -1};
+                if (controllerState.down && dir.y === 0) nextDir = {x: 0, y: 1};
+                if (controllerState.left && dir.x === 0) nextDir = {x: -1, y: 0};
+                if (controllerState.right && dir.x === 0) nextDir = {x: 1, y: 0};
+
+                dir = nextDir;
+                const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+                // Collision Detection
+                const max = CANVAS_SIZE / grid;
+                if (head.x < 0 || head.x >= max || head.y < 0 || head.y >= max ||
+                    snake.some(s => s.x === head.x && s.y === head.y)) {
+                    stopCurrentGame();
+                    handleGameOver(score);
+                    return;
+                }
+
+                snake.unshift(head);
+                if (head.x === food.x && head.y === food.y) {
+                    sound.playScore();
+                    updateScore(score + 10);
+                    spawnFood();
+                } else {
+                    snake.pop();
+                }
+
+                // Render
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                // Draw Food (Banana yellow)
+                ctx.fillStyle = '#FFC837';
+                ctx.beginPath();
+                ctx.arc(food.x * grid + grid/2, food.y * grid + grid/2, grid/2 - 1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw Snake
+                snake.forEach((s, idx) => {
+                    ctx.fillStyle = idx === 0 ? '#FF8008' : '#FFC837';
+                    ctx.fillRect(s.x * grid, s.y * grid, grid - 1, grid - 1);
+                });
+            }, getDifficultySpeed());
+        }
+
+        /* -------------------------------------------------------------
+           GAME 2: PACMAN
+        ------------------------------------------------------------- */
+        function runPacman() {
+            let pac = {x: 150, y: 150, radius: 10, dirX: 0, dirY: 0, mouth: 0.2};
+            let dots = [];
+            for (let i = 20; i < 280; i += 30) {
+                for (let j = 20; j < 280; j += 30) {
+                    dots.push({x: i, y: j, eaten: false});
+                }
+            }
+            let ghosts = [
+                {x: 40, y: 40, vx: 2, vy: 0, color: '#FF0055'},
+                {x: 240, y: 240, vx: 0, vy: -2, color: '#00E5FF'}
+            ];
+
+            currentGameLoop = setInterval(() => {
+                if (controllerState.up) { pac.dirX = 0; pac.dirY = -2; }
+                if (controllerState.down) { pac.dirX = 0; pac.dirY = 2; }
+                if (controllerState.left) { pac.dirX = -2; pac.dirY = 0; }
+                if (controllerState.right) { pac.dirX = 2; pac.dirY = 0; }
+
+                pac.x = Math.max(15, Math.min(CANVAS_SIZE - 15, pac.x + pac.dirX));
+                pac.y = Math.max(15, Math.min(CANVAS_SIZE - 15, pac.y + pac.dirY));
+
+                // Check dots
+                dots.forEach(d => {
+                    if (!d.eaten && Math.hypot(pac.x - d.x, pac.y - d.y) < 12) {
+                        d.eaten = true;
+                        sound.playBeep(600, 'sine', 0.04);
+                        updateScore(score + 5);
+                    }
+                });
+
+                // Ghost Movement & Collision
+                ghosts.forEach(g => {
+                    g.x += g.vx;
+                    g.y += g.vy;
+                    if (g.x <= 20 || g.x >= 280) g.vx *= -1;
+                    if (g.y <= 20 || g.y >= 280) g.vy *= -1;
+
+                    if (Math.hypot(pac.x - g.x, pac.y - g.y) < 15) {
+                        stopCurrentGame();
+                        handleGameOver(score);
+                    }
+                });
+
+                // Render
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                // Draw Dots
+                ctx.fillStyle = '#FFFFFF';
+                dots.forEach(d => {
+                    if (!d.eaten) {
+                        ctx.beginPath();
+                        ctx.arc(d.x, d.y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+
+                // Draw Ghosts
+                ghosts.forEach(g => {
+                    ctx.fillStyle = g.color;
+                    ctx.beginPath();
+                    ctx.arc(g.x, g.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Draw Pacman
+                ctx.fillStyle = '#FFC837';
+                ctx.beginPath();
+                ctx.arc(pac.x, pac.y, pac.radius, 0.2 * Math.PI, 1.8 * Math.PI);
+                ctx.lineTo(pac.x, pac.y);
+                ctx.fill();
+            }, 30);
+        }
+
+        /* -------------------------------------------------------------
+           GAME 3: TETRIS
+        ------------------------------------------------------------- */
+        function runTetris() {
+            const COLS = 10, ROWS = 15, BLOCK = 20;
+            let board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+            const shapes = [
+                [[1, 1, 1, 1]],
+                [[1, 1], [1, 1]],
+                [[0, 1, 0], [1, 1, 1]],
+                [[1, 0, 0], [1, 1, 1]]
+            ];
+            let piece = { shape: shapes[0], x: 3, y: 0, color: '#FFC837' };
+            let dropTimer = 0;
+
+            function collide(p, offX, offY) {
+                for (let r = 0; r < p.shape.length; r++) {
+                    for (let c = 0; c < p.shape[r].length; c++) {
+                        if (p.shape[r][c]) {
+                            let newX = p.x + c + offX;
+                            let newY = p.y + r + offY;
+                            if (newX < 0 || newX >= COLS || newY >= ROWS || (newY >= 0 && board[newY][newX])) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function merge() {
+                piece.shape.forEach((row, r) => {
+                    row.forEach((val, c) => {
+                        if (val) board[piece.y + r][piece.x + c] = piece.color;
+                    });
+                });
+                // Clear lines
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    if (board[r].every(cell => cell !== 0)) {
+                        board.splice(r, 1);
+                        board.unshift(Array(COLS).fill(0));
+                        updateScore(score + 100);
+                        sound.playScore();
+                        r++;
+                    }
+                }
+                // Spawn new piece
+                const nextShape = shapes[Math.floor(Math.random() * shapes.length)];
+                piece = { shape: nextShape, x: 3, y: 0, color: '#FF8008' };
+                if (collide(piece, 0, 0)) {
+                    stopCurrentGame();
+                    handleGameOver(score);
+                }
+            }
+
+            let lastA = false;
+            currentGameLoop = setInterval(() => {
+                if (controllerState.left && !collide(piece, -1, 0)) piece.x--;
+                if (controllerState.right && !collide(piece, 1, 0)) piece.x++;
+                if (controllerState.down && !collide(piece, 0, 1)) piece.y++;
+
+                // Button A: Rotate
+                if (controllerState.btnA && !lastA) {
+                    const rotated = piece.shape[0].map((_, i) => piece.shape.map(row => row[i]).reverse());
+                    const oldShape = piece.shape;
+                    piece.shape = rotated;
+                    if (collide(piece, 0, 0)) piece.shape = oldShape;
+                    else sound.playBeep(400, 'square', 0.05);
+                }
+                lastA = controllerState.btnA;
+
+                dropTimer++;
+                if (dropTimer % 4 === 0) {
+                    if (!collide(piece, 0, 1)) {
+                        piece.y++;
+                    } else {
+                        merge();
+                    }
+                }
+
+                // Draw Board
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (board[r][c]) {
+                            ctx.fillStyle = board[r][c];
+                            ctx.fillRect(c * BLOCK, r * BLOCK, BLOCK - 1, BLOCK - 1);
+                        }
+                    }
+                }
+
+                // Draw Active Piece
+                piece.shape.forEach((row, r) => {
+                    row.forEach((val, c) => {
+                        if (val) {
+                            ctx.fillStyle = piece.color;
+                            ctx.fillRect((piece.x + c) * BLOCK, (piece.y + r) * BLOCK, BLOCK - 1, BLOCK - 1);
+                        }
+                    });
+                });
+            }, 120);
+        }
+
+        /* -------------------------------------------------------------
+           GAME 4: TIRO AO PATO (DUCK HUNT)
+        ------------------------------------------------------------- */
+        function runDuckHunt() {
+            let ducks = [];
+            let reticle = { x: 150, y: 150 };
+
+            function spawnDuck() {
+                ducks.push({
+                    x: Math.random() * 240 + 20,
+                    y: 260,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: -3 - Math.random() * 2,
+                    alive: true
+                });
+            }
+            spawnDuck();
+
+            // Touch / Tap Canvas Direct Shooting
+            const handleCanvasTap = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const tapX = (e.clientX || e.touches[0].clientX) - rect.left;
+                const tapY = (e.clientY || e.touches[0].clientY) - rect.top;
+                shootAt(tapX, tapY);
+            };
+            canvas.onclick = handleCanvasTap;
+
+            function shootAt(sx, sy) {
+                sound.playShoot();
+                ducks.forEach(d => {
+                    if (d.alive && Math.hypot(d.x - sx, d.y - sy) < 25) {
+                        d.alive = false;
+                        sound.playScore();
+                        updateScore(score + 50);
+                        setTimeout(spawnDuck, 600);
+                    }
+                });
+            }
+
+            let lastShot = false;
+            currentGameLoop = setInterval(() => {
+                if (controllerState.left) reticle.x -= 4;
+                if (controllerState.right) reticle.x += 4;
+                if (controllerState.up) reticle.y -= 4;
+                if (controllerState.down) reticle.y += 4;
+
+                reticle.x = Math.max(10, Math.min(290, reticle.x));
+                reticle.y = Math.max(10, Math.min(290, reticle.y));
+
+                if (controllerState.btnA && !lastShot) {
+                    shootAt(reticle.x, reticle.y);
+                }
+                lastShot = controllerState.btnA;
+
+                // Move Ducks
+                ducks.forEach(d => {
+                    if (d.alive) {
+                        d.x += d.vx;
+                        d.y += d.vy;
+                        if (d.x <= 10 || d.x >= 290) d.vx *= -1;
+                        if (d.y < -20) {
+                            stopCurrentGame();
+                            canvas.onclick = null;
+                            handleGameOver(score);
+                        }
+                    }
+                });
+
+                // Render Background (Arcade Field)
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(0, 0, CANVAS_SIZE, 220);
+                ctx.fillStyle = '#228B22';
+                ctx.fillRect(0, 220, CANVAS_SIZE, 80);
+
+                // Draw Ducks
+                ducks.forEach(d => {
+                    if (d.alive) {
+                        ctx.fillStyle = '#8B4513';
+                        ctx.beginPath();
+                        ctx.ellipse(d.x, d.y, 14, 8, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#FFC837';
+                        ctx.beginPath();
+                        ctx.arc(d.x + 10, d.y - 4, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+
+                // Draw Crosshair Reticle
+                ctx.strokeStyle = '#FF0000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(reticle.x, reticle.y, 12, 0, Math.PI * 2);
+                ctx.moveTo(reticle.x - 16, reticle.y); ctx.lineTo(reticle.x + 16, reticle.y);
+                ctx.moveTo(reticle.x, reticle.y - 16); ctx.lineTo(reticle.x, reticle.y + 16);
+                ctx.stroke();
+            }, 30);
+        }
+
+        /* -------------------------------------------------------------
+           GAME 5: SPACE INVADERS
+        ------------------------------------------------------------- */
+        function runSpaceInvaders() {
+            let player = { x: 140, w: 24, h: 12 };
+            let bullets = [];
+            let aliens = [];
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 6; c++) {
+                    aliens.push({ x: 30 + c * 40, y: 30 + r * 25, alive: true });
+                }
+            }
+            let alienDir = 1;
+            let lastA = false;
+
+            currentGameLoop = setInterval(() => {
+                if (controllerState.left) player.x = Math.max(10, player.x - 4);
+                if (controllerState.right) player.x = Math.min(260, player.x + 4);
+
+                if (controllerState.btnA && !lastA) {
+                    bullets.push({ x: player.x + player.w / 2, y: 270 });
+                    sound.playShoot();
+                }
+                lastA = controllerState.btnA;
+
+                // Move Bullets
+                bullets.forEach(b => b.y -= 6);
+                bullets = bullets.filter(b => b.y > 0);
+
+                // Move Aliens
+                let shiftDown = false;
+                aliens.forEach(a => {
+                    if (a.alive) {
+                        a.x += alienDir * 1.5;
+                        if (a.x > 270 || a.x < 10) shiftDown = true;
+                    }
+                });
+                if (shiftDown) {
+                    alienDir *= -1;
+                    aliens.forEach(a => a.y += 10);
+                }
+
+                // Bullet Collision
+                bullets.forEach(b => {
+                    aliens.forEach(a => {
+                        if (a.alive && Math.abs(b.x - a.x) < 15 && Math.abs(b.y - a.y) < 12) {
+                            a.alive = false;
+                            b.y = -100;
+                            updateScore(score + 20);
+                            sound.playBeep(700, 'sine', 0.05);
+                        }
+                    });
+                });
+
+                // Check Game Over
+                if (aliens.some(a => a.alive && a.y >= 260)) {
+                    stopCurrentGame();
+                    handleGameOver(score);
+                }
+
+                // Draw
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                // Player
+                ctx.fillStyle = '#FFC837';
+                ctx.fillRect(player.x, 275, player.w, player.h);
+
+                // Aliens
+                ctx.fillStyle = '#FF8008';
+                aliens.forEach(a => {
+                    if (a.alive) ctx.fillRect(a.x, a.y, 18, 12);
+                });
+
+                // Bullets
+                ctx.fillStyle = '#FFFFFF';
+                bullets.forEach(b => ctx.fillRect(b.x - 1, b.y, 3, 6));
+            }, 30);
+        }
+
+        /* -------------------------------------------------------------
+           GAME 6: BREAKOUT (PONG / BRICK BREAKER)
+        ------------------------------------------------------------- */
+        function runBreakout() {
+            let paddle = { x: 120, w: 60, h: 10 };
+            let ball = { x: 150, y: 200, vx: 3, vy: -3, radius: 5 };
+            let bricks = [];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 5; c++) {
+                    bricks.push({ x: 15 + c * 55, y: 30 + r * 20, w: 50, h: 14, active: true });
+                }
+            }
+
+            currentGameLoop = setInterval(() => {
+                if (controllerState.left) paddle.x = Math.max(0, paddle.x - 5);
+                if (controllerState.right) paddle.x = Math.min(CANVAS_SIZE - paddle.w, paddle.x + 5);
+
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                if (ball.x <= 0 || ball.x >= CANVAS_SIZE) ball.vx *= -1;
+                if (ball.y <= 0) ball.vy *= -1;
+
+                // Paddle collision
+                if (ball.y + ball.radius >= 270 && ball.x >= paddle.x && ball.x <= paddle.x + paddle.w) {
+                    ball.vy = -Math.abs(ball.vy);
+                    sound.playBeep(500, 'triangle', 0.05);
+                }
+
+                // Brick Collision
+                bricks.forEach(b => {
+                    if (b.active && ball.x >= b.x && ball.x <= b.x + b.w && ball.y >= b.y && ball.y <= b.y + b.h) {
+                        b.active = false;
+                        ball.vy *= -1;
+                        updateScore(score + 15);
+                        sound.playScore();
+                    }
+                });
+
+                // Bottom Wall (Die)
+                if (ball.y >= CANVAS_SIZE) {
+                    stopCurrentGame();
+                    handleGameOver(score);
+                }
+
+                // Render
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                // Draw Paddle & Ball
+                ctx.fillStyle = '#FFC837';
+                ctx.fillRect(paddle.x, 270, paddle.w, paddle.h);
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw Bricks
+                bricks.forEach(b => {
+                    if (b.active) {
+                        ctx.fillStyle = '#FF8008';
+                        ctx.fillRect(b.x, b.y, b.w, b.h);
+                    }
+                });
+            }, 25);
+        }
+
+        /* -------------------------------------------------------------
+           GAME 7: FLAPPY BANANA
+        ------------------------------------------------------------- */
+        function runFlappy() {
+            let bird = { y: 150, vy: 0, gravity: 0.45, jump: -6.5 };
+            let pipes = [];
+            let frame = 0;
+            let lastA = false;
+
+            currentGameLoop = setInterval(() => {
+                frame++;
+                bird.vy += bird.gravity;
+                bird.y += bird.vy;
+
+                if ((controllerState.btnA || controllerState.up) && !lastA) {
+                    bird.vy = bird.jump;
+                    sound.playBeep(450, 'sine', 0.05);
+                }
+                lastA = controllerState.btnA || controllerState.up;
+
+                // Spawn pipes
+                if (frame % 70 === 0) {
+                    const topH = Math.floor(Math.random() * 120) + 30;
+                    pipes.push({ x: CANVAS_SIZE, top: topH, gap: 90, passed: false });
+                }
+
+                pipes.forEach(p => {
+                    p.x -= 2.5;
+
+                    // Score check
+                    if (!p.passed && p.x < 50) {
+                        p.passed = true;
+                        updateScore(score + 10);
+                        sound.playScore();
+                    }
+
+                    // Collision Check
+                    if (p.x < 70 && p.x + 30 > 50) {
+                        if (bird.y < p.top || bird.y > p.top + p.gap) {
+                            stopCurrentGame();
+                            handleGameOver(score);
+                        }
+                    }
+                });
+
+                if (bird.y >= CANVAS_SIZE || bird.y <= 0) {
+                    stopCurrentGame();
+                    handleGameOver(score);
+                }
+
+                // Render
+                ctx.fillStyle = '#121316';
+                ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+                // Pipes
+                pipes.forEach(p => {
+                    ctx.fillStyle = '#22C55E';
+                    ctx.fillRect(p.x, 0, 30, p.top);
+                    ctx.fillRect(p.x, p.top + p.gap, 30, CANVAS_SIZE - (p.top + p.gap));
+                });
+
+                // Bird (Banana)
+                ctx.fillStyle = '#FFC837';
+                ctx.beginPath();
+                ctx.arc(50, bird.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+            }, 30);
+        }
+
+        // Initialize App to Intro Screen
+        showScreen('intro');
+    </script>
+</body>
+</html>

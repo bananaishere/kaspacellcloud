@@ -1,0 +1,110 @@
+# Verificação local — 1 novembro 2026
+
+## Fluxo verificado
+
+Interface CellCloud → upload real → API → Reed–Solomon → seis nós em disco → reconstrução e SHA-256 → resposta de sucesso → link da aplicação. O Banana Arcade foi carregado pelo seletor de ficheiros da interface, publicado e associado a um endereço estável.
+
+## Evidência
+
+- `pnpm test`: 36 grupos aprovados, 0 falhas. Incluem ciclos de desligar/religar para ambas as carteiras, recuperação do registo assinado com nós HTTP reais e limites de upload nos valores exatos e um byte acima.
+- O teste de API encerra e reinicia o backend inteiro; confirma que ambas as publicações e o apontador após rollback continuam disponíveis.
+- `node lab/test/verify-http.mjs`: HTML e recursos de ZIP reconstruídos com SHA-256 idêntico; origens não autorizadas rejeitadas.
+- `node scripts/benchmark.mjs`: 50 MiB (52 428 800 bytes), publicação em 2468 ms; recuperação em 958 ms com quatro dos seis nós desligados. Tempos desta máquina, não uma garantia de serviço remoto. O teste usa a camada de armazenamento, não representa um upload de 50 MiB pelo navegador.
+- Banana Arcade original/cópia: SHA-256 `7285b0dceafd56cbe78c40b6865694a243af586749940d5dfb0105378f2e69cc`.
+- Logótipo carregado e visível nos dois temas. Verificação a 390 px de viewport sem overflow horizontal; imagem com largura de 144 px na vista móvel. Viewport restaurado no fim.
+- Exportação de código sem node_modules, dados .local ou .env privados; instalação offline com lockfile e compilação numa cópia limpa aprovadas.
+
+## Limites e trabalho pendente
+
+Não houve publicação no GitHub ou Vercel. Docker e HTTPS remoto ainda não foram testados; Docker não está disponível neste ambiente. Os nós correm na mesma máquina. Há adapter para endpoints independentes, reparação automática e conectores de carteira, mas não há descoberta P2P, contratos, pagamentos Kaspa confirmados nem PoR. A ligação às extensões reais foi confirmada pelo utilizador; assinatura real e RPC real continuam sem validação. A gestão remota do piloto é de operador único por token; falta propriedade/autorização por utilizador. Codec experimental sem auditoria externa. Heavy de 500 MB ainda fora do limite experimental de upload.
+
+O frontend está preparado para publicação Vercel; funcionamento público de upload e leitura exige backend persistente HTTPS, DNS/TLS wildcard para o gateway e CORS configurado. As instruções estão em DEPLOYMENT.md.
+
+## Nova verificação de rede e reparação
+
+- `pnpm dev:network` iniciou seis nós autenticados por tokens distintos e a app na porta 5190, sem servidores externos.
+- No navegador, Banana Arcade foi publicado através dessa app e recuperado pelo gateway 5581.
+- Os testes independentes removem a cache de manifesto do coordenador, desligam quatro nós e recuperam a app com SHA-256 idêntico; com cinco desligados falham corretamente.
+- O teste automático de regresso remove uma célula e uma réplica de manifesto de um nó desligado. A manutenção periódica repõe ambos quando regressa.
+- `node scripts/demo-repair.mjs` introduziu um erro de um byte numa célula da cópia local Banana Arcade; o ciclo periódico reparou-a e a reconstrução devolveu o SHA-256 original. A app mostrou 1 célula reparada.
+- Quota de um nó e idempotência de PUT testadas: objeto repetido não duplica espaço e novo objeto acima da quota devolve 507.
+- SDK Kaspa 2.1.0 construiu e assinou apenas fixtures offline dos quatro preços; validou 95%/5%, massa/taxas, compromisso do manifesto e rejeição de alteração de saídas. Sem RPC, fundos reais ou broadcast.
+
+## Conectores nativos
+
+- Deteção de window.kasware e window.kastle, ambas ao mesmo tempo e após injeção tardia; sem substituir provedores.
+- Métodos específicos das duas APIs e assinatura sem envio testados com doubles. Fallback para funções de envio proibido.
+- Eventos e leitura de conta/rede invalidam revisões obsoletas; rejeições e capacidades ausentes falham de forma explícita.
+- Verificador independente rejeita alteração de preço, destinos, inputs, payload, rede, prazo ou modo de assinatura.
+- RPC simulado rejeita mainnet, nó não sincronizado, prazo excedido, UTXOs gastos/alterados e taxa desatualizada.
+- API sem endpoint de broadcast; plano sem configuração não liga à blockchain.
+- Painel de carteira verificado no preview: ausência de extensões apresentada corretamente e consola sem erros. Isto não comprova conexão às extensões reais.
+
+## Retorno do utilizador e correção de reconexão
+
+O utilizador confirmou ligação KasWare testnet-10, ligação Kastle e desligação, além de deploy local e endereço estável. O botão do cabeçalho foi corrigido para abrir um seletor modal em cada clique, mesmo estando já no painel. O seletor também abre após desligar. Abertura, fecho, reabertura e Escape foram verificados numa aba separada, com retorno de foco e sem erros de consola; a aba do teste do utilizador não foi recarregada.
+
+A mensagem de publicação e o painel de versões esclarecem agora que estas operações ainda não são transações/registos assinados na Kaspa. Não houve teste de assinatura real nem envio de fundos.
+
+## Recuperação de endereços estáveis
+
+- Migração de versões antigas conserva UUID, histórico e destino após rollback.
+- Perda das caches de versões e manifestos é recuperada em diretórios descartáveis a partir dos nós; o HTML reconstruído mantém os bytes esperados.
+- Assinaturas adulteradas, históricos antigos e bifurcações são rejeitados. Os nós recusam substituir um histórico válido por um anterior.
+- Três nós indisponíveis deixam a atualização pendente; repetir após recuperação confirma a mesma aplicação sem duplicá-la.
+- Recuperação sem cache exige quatro réplicas concordantes. A tolerância de conteúdo a quatro nós desligados é um limiar diferente.
+- Recuperação com chave pública funciona em leitura; novas alterações exigem a identidade privada do operador.
+
+O laboratório 5190 foi reiniciado com autorização do utilizador e configuração testnet local. A migração do histórico real foi concluída, com seis réplicas confirmadas. O endereço estável e o manifesto atual de Teste Banana 1 foram preservados; o gateway devolveu HTTP 200 com conteúdo. Foi criado backup privado local da identidade em .local/backups (ainda no mesmo computador). Os testes de perda de caches usaram dados descartáveis.
+
+## Seleção automática de escalões
+
+Seleção de ficheiro acima do escalão muda automaticamente para Standard ou Heavy. Uma redução manual posterior mostra o excesso em MiB e bytes, recomenda o escalão e bloqueia o deploy. Micro/Standard/Heavy mantêm 5/50/500 MiB; o transporte experimental continua limitado a 50 MiB, também mostrado no alerta. UPDATE mantém o limite operacional de 50 MiB e não é convertido automaticamente num preço de publicação nova. Os ZIP continuam sujeitos a validação do tamanho expandido no backend.
+
+A pedido do utilizador, a repartição passou a 95% P2P e 5% tesouraria no frontend, builder de testnet e verificador independente. Preços e endereço mainnet foram preservados. Rever planos novos após reiniciar o backend; planos da antiga divisão são rejeitados pelo verificador atualizado.
+
+`node scripts/check-testnet-rpc.mjs` confirmou acesso real em leitura a testnet-10 (RPC 2.1.0 sincronizado, índice UTXO ativo). Nenhuma carteira foi consultada pelo script nem houve preparação, assinatura ou envio de transações reais. A assinatura com extensão aguarda endereço de pool válido; o endereço com zeros fornecido falhou checksum em dois verificadores.
+
+## Ativação do teste de carteira
+
+O segundo endereço de pool fornecido passou SDK e verificador independente. Backend reiniciado com RPC e destinos testnet ativos, seis nós online e broadcastEnabled=false/paymentsEnabled=false. O RPC confirmou testnet-10 sincronizada com índice UTXO. Nenhuma assinatura real foi pedida ou pagamento enviado nesta ativação; aguarda operação manual do utilizador na extensão.
+
+## Correção de FEE_CAP_EXCEEDED
+
+O RPC real devolveu feerate 100 sompi por unidade de massa. O código tratava esse valor como multiplicador da taxa mínima do SDK, que nesta fixture já era massa × 100. A correção usa max(taxa mínima SDK, massa × feerate RPC), tanto ao construir como ao rever. Fixture de uma entrada: massa 2828, taxa correta 282800 sompi (0,002828 KAS), anteriormente calculada como 28280000 sompi. O limite de 10000000 sompi (0,1 KAS) permanece intacto. Regressão cobre piso SDK, taxa RPC 100, aumento para 200, aumento posterior que invalida revisão e exceder legitimamente o teto com múltiplas entradas. Os 24 testes e build passaram; laboratório reiniciado com a correção, sem assinatura ou broadcast.
+
+Referência do protocolo upstream: https://github.com/kaspanet/rusty-kaspa/blob/master/docs/toccata-guide.md.
+
+## Verificação criptográfica sem envio
+
+O utilizador reportou sucesso na assinatura real com verificação de formato e UTXOs, antes desta alteração. Foi acrescentado validateSignedPaymentSignatures: compara primeiro o plano guardado, injeta apenas as assinaturas recebidas e chama a verificação Schnorr nativa do SDK sem chaves. Scripts aceites continuam limitados a Schnorr padrão da conta do plano. Assinaturas de zeros, bytes alterados, replay de outro manifesto, troca de assinaturas entre inputs e falsificação do segundo input são rejeitados. Os quatro escalões e uma transação de dois inputs válidos passam. Assinatura inválida falha antes de consultar novamente RPC. 25 testes passaram. O teste com extensão desta nova etapa exige uma revisão nova; a assinatura anterior não foi retida. Broadcast e pagamentos continuam desativados.
+
+Referência upstream: https://github.com/kaspanet/rusty-kaspa/blob/master/consensus/core/src/sign.rs (verify e calc_schnorr_signature_hash). Não foi implementado um algoritmo criptográfico próprio nem adicionada dependência.
+
+## Envio controlado testnet
+
+O utilizador reportou sucesso real da verificação criptográfica. Foi implementado o fluxo opcional de transmissão com confirmação explícita, recibo durável, reserva de inputs e proteção contra repetição. Os testes cobrem 31 grupos, sem submissão real. getSink/getVirtualChainFromBlock e resposta de IDs aceites foram consultados com sucesso no RPC público real em leitura. A confirmação exige ID aceite e profundidade de 10 blocos, com tratamento de reorganização e indisponibilidade. Limites e procedimento em TESTNET_SEND.md. O teste real de envio aguarda o clique do utilizador.
+
+## Primeiro envio real confirmado — 1 novembro 2026
+
+O utilizador executou na extensão a assinatura e confirmou o envio pelo painel de testnet-10. A consulta posterior do backend confirmou aceitação com 288 blocos de profundidade, acima dos 10 exigidos. Standard: 100 KAS de teste, 5 KAS tesouraria, 95 KAS pool e 0,002828 KAS de taxa. O recibo associa a transação ao manifesto Banana Arcade já publicado. ID, bloco aceitante e timestamp da evidência ficam em .local/evidence/testnet-payment-confirmed.json, excluídos do pacote de código. Não foi repetida a transmissão nesta verificação.
+
+Isto valida o fluxo real de carteira → assinatura criptográfica → envio explícito → recibo persistente → aceitação observada no RPC testnet. Não constitui teste de mainnet, covenant de armazenamento, incentivos PoR ou garantia de finalidade.
+
+## Correção final da seleção automática de planos
+
+A cada novo ficheiro, o plano passa a ser o menor compatível, incluindo descida de Standard/Heavy para Micro. UPDATE mantém-se uma operação explícita. A política de limites foi centralizada em lab/lib/upload-policy.mjs, usada pelo frontend e backend. ZIP é inspecionado por /api/inspect sem criar publicação; o tamanho considerado é o maior entre arquivo e conteúdo expandido. O backend volta a calcular os limites no publish e mantém o teto experimental de 50 MiB.
+
+32 testes e build aprovados. Verificação no navegador em aba separada: Banana Arcade com 54127 bytes selecionou Micro/50 KAS; ZIP de 6245 bytes com 6 MiB expandidos selecionou Standard/100 KAS. Escolha manual de Micro ficou bloqueada, com excesso de 1 MiB e ação rápida de mudança para Standard, que voltou a habilitar deploy. Sem erros de consola, sem publicação do fixture e sem novo pagamento. Evidência visual local: .local/review/plan-zip-standard.jpg. Critérios de saída de testnet/mainnet documentados em MAINNET_READINESS.md.
+
+## Cobrança vinculada ao manifesto e candidato Git
+
+O utilizador identificou KasWare como o provedor do pagamento real confirmado. O backend passou a exigir o menor escalão compatível com o tamanho persistido no manifesto. Metadados de tamanho de arquivo, quando maiores que o conteúdo, são incluídos no hash; manifestos HTML existentes mantêm o ID anterior. O verificador do navegador também compara operação, tamanho e plano. UPDATE é rejeitado antes de consultar RPC até existir autorização por propriedade de aplicação. Recibos legados bloqueiam novas cobranças por conta/manifesto independentemente do escalão.
+
+36 testes e compilação aprovados. No backend ativo, Standard para a Banana Arcade foi recusado por incompatibilidade, UPDATE por falta de autorização e Micro como pagamento já registado; nenhum novo envio foi feito. A aplicação estável anterior ficou preservada.
+
+Preparada publicação autónoma lab/fixtures/kastle-testnet.html com 1149 bytes, plano Micro e reconstrução verificada. ID e URL ficam em .local/review/kastle-publication.json. No navegador, o painel calculou Micro a partir desta publicação mesmo com Standard selecionado no deploy; UPDATE mostrou aviso e manteve a preparação bloqueada.
+
+Git inicializado localmente e remote privado identificado; auditoria do staging aprovada, incluindo checksums do SDK e bytes originais da Banana Arcade. .gitattributes preserva esses artefactos sem conversão de linhas. Não foi feito push. Ciclo real Kastle pendente de ação do utilizador.
+
+A cópia limpa extraída do staging Git passou instalação offline com lockfile, 36 testes e build. O HTML de teste Kastle abriu pelo gateway e o contador respondeu ao clique, sem erros de consola. Evidência visual local em .local/review/kastle-fixture-ready.jpg. Nenhum pagamento adicional foi efetuado.

@@ -1,0 +1,8 @@
+[
+  {"id":0,"url":"https://node0.example.com","token":"REPLACE_WITH_NODE_0_SECRET_32_CHARS_MIN"},
+  {"id":1,"url":"https://node1.example.com","token":"REPLACE_WITH_NODE_1_SECRET_32_CHARS_MIN"},
+  {"id":2,"url":"https://node2.example.com","token":"REPLACE_WITH_NODE_2_SECRET_32_CHARS_MIN"},
+  {"id":3,"url":"https://node3.example.com","token":"REPLACE_WITH_NODE_3_SECRET_32_CHARS_MIN"},
+  {"id":4,"url":"https://node4.example.com","token":"REPLACE_WITH_NODE_4_SECRET_32_CHARS_MIN"},
+  {"id":5,"url":"https://node5.example.com","token":"REPLACE_WITH_NODE_5_SECRET_32_CHARS_MIN"}
+]

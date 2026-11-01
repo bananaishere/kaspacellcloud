@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {sdk as k,prepareTestnetPayment} from '../lab/kaspa/payment.mjs';
+import {WalletConnection,detectWallets,normalizeNetwork} from '../src/wallets.js';
+import {accountScript,verifyPaymentReview} from '../src/wallet-verifier.js';
+// Public test fixtures. No funded accounts or real wallet extensions are used.
+const key=new k.PrivateKey('01'.repeat(32)),address=key.toPublicKey().toAddress('testnet').toString(),treasuryAddress=new k.PrivateKey('02'.repeat(32)).toPublicKey().toAddress('testnet').toString(),poolAddress=new k.PrivateKey('03'.repeat(32)).toPublicKey().toAddress('testnet').toString();
+const args={networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId:'ab'.repeat(32),tier:'STANDARD',virtualDaaScore:'100',utxos:[{outpoint:{transactionId:'11'.repeat(32),index:0},amount:'100000000000',scriptPublicKey:k.payToAddressScript(address).toJSON(),blockDaaScore:'10',isCoinbase:false}]};
+const expected={address,treasuryAddress,poolAddress,manifestId:args.manifestId,tier:args.tier};
+const fixture=()=>({...prepareTestnetPayment(args),mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000});
+function provider(kind){const p=new EventEmitter();p.address=address;p.network=kind==='kasware'?'kaspa_testnet_10':'testnet-10';p.signCalls=0;p.broadcastCalls=0;
+  p.getNetwork=async()=>p.network;p.getAccounts=async()=>[p.address];
+  if(kind==='kasware'){p.requestAccounts=async()=>[p.address];p.signPskt=async input=>{p.signCalls++;assert.deepEqual(input.options.signInputs,[{index:0,sighashType:1}]);return k.signTransaction(k.Transaction.deserializeFromSafeJSON(input.txJsonString),[key],true).serializeToSafeJSON();};}
+  else {p.connect=async()=>true;p.getAccount=async()=>({address:p.address,publicKey:key.toPublicKey().toString()});delete p.getAccounts;p.signTx=async(network,json)=>{p.signCalls++;assert.equal(network,'testnet-10');return k.signTransaction(k.Transaction.deserializeFromSafeJSON(json),[key],true).serializeToSafeJSON();};}
+  for(const method of ['sendKaspa','pushTx','signAndBroadcastTx'])p[method]=()=>{p.broadcastCalls++;throw Error('MUST_NOT_BROADCAST');};return p;
+}
+test('native discovery detects KasWare and Kastle independently, including late injection',async()=>{
+  const host={};assert.deepEqual(detectWallets(host),[]);host.kastle=provider('kastle');assert.equal(detectWallets(host)[0].id,'kastle');host.kasware=provider('kasware');assert.deepEqual(detectWallets(host).map(w=>w.id),['kasware','kastle']);
+  const c=new WalletConnection(host);await c.connect('kasware');assert.equal(host.kasware.listenerCount('accountsChanged'),1);await c.connect('kastle');assert.equal(host.kasware.listenerCount('accountsChanged'),0);assert.equal((await c.current()).name,'Kastle');c.dispose();assert.equal(host.kastle.listenerCount('accountsChanged'),0);
+  assert.equal(normalizeNetwork('kaspa_testnet_10'),'testnet-10');assert.notEqual(normalizeNetwork('testnet'),'testnet-10');assert.notEqual(normalizeNetwork('testnet-11'),'testnet-10');
+});
+test('both native signing APIs preserve the independently reviewed transaction and never broadcast',async()=>{
+  for(const kind of ['kasware','kastle']){const p=provider(kind),c=new WalletConnection({[kind]:p});await c.connect(kind);const plan=fixture();
+    assert.equal(verifyPaymentReview(plan,expected).verified,true);await assert.rejects(()=>c.signReview(plan,expected),/Confirma/);
+    const signed=await c.signReview(plan,expected,{approved:true});assert.equal(signed.broadcast,false);assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);c.dispose();}
+});
+test('disconnect then reconnect works repeatedly for both providers without stale listeners or automatic prompts',async()=>{
+  for(const kind of ['kasware','kastle']){
+    const p=provider(kind),method=kind==='kastle'?'connect':'requestAccounts',original=p[method];let requests=0;
+    p[method]=async(...args)=>{requests++;return original(...args);};
+    const host={[kind]:p},changes=[],c=new WalletConnection(host,value=>changes.push(value));
+    detectWallets(host);assert.equal(requests,0);
+    for(let attempt=0;attempt<3;attempt++){
+      const connected=await c.connect(kind);assert.equal(connected.id,kind);assert.equal((await c.current()).address,address);assert.equal(p.listenerCount('accountsChanged'),1);
+      c.clear();assert.equal(changes.at(-1),null);assert.equal(p.listenerCount('accountsChanged'),0);await assert.rejects(()=>c.current(),/Liga primeiro/);
+    }
+    assert.equal(requests,3);assert.equal(p.broadcastCalls,0);c.dispose();
+  }
+});
+test('wallet changes, mainnet, refused connections, missing capabilities and altered signatures fail closed',async()=>{
+  const p=provider('kasware'),c=new WalletConnection({kasware:p});await c.connect('kasware');p.emit('accountsChanged',[]);await assert.rejects(()=>c.current(),/Liga primeiro/);
+  await c.connect('kasware');p.network='kaspa_mainnet';await assert.rejects(()=>c.current(),/alterada/);assert.equal(p.signCalls,0);
+  p.network='kaspa_testnet_10';p.requestAccounts=async()=>{throw Object.assign(Error('Rejected'),{code:4001});};await assert.rejects(()=>c.connect('kasware'),e=>e.code===4001);
+  const old=provider('kastle');delete old.signTx;const legacy=new WalletConnection({kastle:old});assert.equal((await legacy.connect('kastle')).signingSupported,false);await assert.rejects(()=>legacy.signReview(fixture(),expected,{approved:true}),/sem enviar/);assert.equal(old.broadcastCalls,0);legacy.dispose();
+  const changed=provider('kasware');changed.signPskt=async input=>{const signed=JSON.parse(k.signTransaction(k.Transaction.deserializeFromSafeJSON(input.txJsonString),[key],true).serializeToSafeJSON());signed.outputs[1].value='1';return JSON.stringify(signed);};const bad=new WalletConnection({kasware:changed});await bad.connect('kasware');await assert.rejects(()=>bad.signReview(fixture(),expected,{approved:true}));bad.dispose();c.dispose();
+});
+test('independent browser review rejects modified prices, recipients, funding, payload, expiry and mainnet',()=>{
+  assert.equal(accountScript(address),'0000'+k.payToAddressScript(address).toJSON().script);
+  const oldSplit=fixture(),oldTx=JSON.parse(oldSplit.unsignedJson);
+  oldSplit.treasurySompi=String(BigInt(oldSplit.totalSompi)*3n/100n);oldSplit.poolSompi=String(BigInt(oldSplit.totalSompi)-BigInt(oldSplit.treasurySompi));
+  oldTx.outputs[0].value=oldSplit.treasurySompi;oldTx.outputs[1].value=oldSplit.poolSompi;oldSplit.unsignedJson=JSON.stringify(oldTx);
+  assert.throws(()=>verifyPaymentReview(oldSplit,expected));
+  for(const mutate of [p=>p.tier='UPDATE',p=>p.expiresAt=0,p=>p.networkId='mainnet',p=>p.poolAddress=address,p=>p.totalSompi='1',p=>{const tx=JSON.parse(p.unsignedJson);tx.outputs.push(tx.outputs[0]);p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.payload='';p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.inputs[0].utxo.scriptPublicKey='000051';p.unsignedJson=JSON.stringify(tx);},p=>p.signInputs[0].sighashType=2]){const plan=fixture();mutate(plan);assert.throws(()=>verifyPaymentReview(plan,expected));}
+});

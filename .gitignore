@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.local/
+lab/.local/
+.vercel/
+.env*
+!.env.example
+*.log
+*.private.json

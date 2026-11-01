@@ -1,0 +1,19 @@
+export class Maintenance {
+  constructor({cluster,storage,deployments,isBusy,registryRepair,intervalMs=30000}){this.cluster=cluster;this.storage=storage;this.deployments=deployments;this.isBusy=isBusy;this.registryRepair=registryRepair;this.intervalMs=intervalMs;this.running=false;this.last={state:'waiting'};this.totals={shardsRepaired:0,manifestsRepaired:0,registryReplicasRepaired:0};}
+  start(){this.timer=setInterval(()=>{this.run().catch(()=>{});},this.intervalMs);this.timer.unref();}
+  stop(){clearInterval(this.timer);}
+  async run(){
+    if(this.running||this.isBusy())return {state:'busy'};
+    this.running=true;const results=[];
+    try{const nodes=await this.cluster.status();
+      if(nodes.filter(n=>n.online).length<2){this.last={state:'insufficient_nodes',at:new Date().toISOString()};return this.last;}
+      if(this.registryRepair){const registry=await this.registryRepair();this.totals.registryReplicasRepaired+=registry.registryReplicasRepaired||0;}
+      for(const d of this.deployments()){
+        if(this.isBusy())break;
+        try{const result=await this.storage.repair(d.id);this.totals.shardsRepaired+=result.repaired;this.totals.manifestsRepaired+=result.manifestReplicasRepaired||0;results.push({id:d.id,...result});}catch(e){results.push({id:d.id,error:e.message});}
+      }
+      this.last={state:results.some(r=>r.error)||nodes.some(n=>!n.online)?'degraded':'ok',onlineNodes:nodes.filter(n=>n.online).length,at:new Date().toISOString(),results};return this.last;
+    }catch(e){this.last={state:'error',at:new Date().toISOString(),error:e.message};return this.last;}
+    finally{this.running=false;}
+  }
+}

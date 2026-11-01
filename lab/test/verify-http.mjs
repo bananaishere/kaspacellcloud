@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import AdmZip from 'adm-zip';
+import { hash } from '../lib/integrity.mjs';
+const base='http://127.0.0.1:'+(process.env.CELLCLOUD_API_PORT||5220),gatewayPort=process.env.CELLCLOUD_GATEWAY_PORT||5221;
+const post=(route,body,headers={})=>fetch(base+route,{method:'POST',body,headers});
+const original=await fs.readFile(new URL('../fixtures/banana_arcade_pwa.html',import.meta.url));
+let r=await post('/api/publish?name=banana.html',original);assert.equal(r.status,200);const demo=await r.json();
+const gateway=async(deployment,name='')=>new Promise((resolve,reject)=>{
+  http.get('http://127.0.0.1:'+gatewayPort+'/'+name,{headers:{Host:new URL(deployment.url).host}},response=>{const chunks=[];response.on('data',b=>chunks.push(b));response.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:response.statusCode,headers:response.headers})));response.on('error',reject);}).on('error',reject);
+});
+r=await gateway(demo);assert.equal(r.status,200);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(original));assert.equal(r.headers.get('x-cellcloud-verified'),'sha256');
+const zip=new AdmZip();const html=Buffer.from('<!doctype html><title>ZIP fixture</title><link rel="stylesheet" href="assets/style.css"><h1>ZIP OK</h1>');const css=Buffer.from('h1 { color: teal }');
+zip.addFile('index.html',html);zip.addFile('assets/style.css',css);
+r=await post('/api/publish?name=test.zip',zip.toBuffer());assert.equal(r.status,200);const archive=await r.json();
+r=await gateway(archive);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(html));r=await gateway(archive,'assets/style.css');assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(css));
+r=await fetch('http://127.0.0.1:'+gatewayPort+'/',{headers:{Host:'wrong.localhost:'+gatewayPort}});assert.equal(r.status,404);
+r=await post('/api/node',JSON.stringify({id:0,action:'stop'}),{Origin:'http://untrusted.localhost:5201'});assert.equal(r.status,403);
+r=await post('/api/node',JSON.stringify({id:6,action:'stop'}));assert.equal(r.status,400);
+r=await post('/api/verify',JSON.stringify({id:demo.id}));assert.equal(r.status,200);assert.equal((await r.json()).verified,true);
+await fs.writeFile(new URL('../.local/http-verification.json',import.meta.url),JSON.stringify({passed:true,banana:{id:demo.id,sha256:hash(original),url:demo.url},zip:{id:archive.id,html:true,css:true},crossOriginControlRejected:true,unknownOriginRejected:true},null,2));
+console.log('HTTP checks passed: HTML and ZIP resources reconstructed, hash verified, foreign origins rejected.');

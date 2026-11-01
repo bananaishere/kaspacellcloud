@@ -1,0 +1,9 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY lab/node.mjs ./lab/node.mjs
+COPY lab/lib/integrity.mjs ./lab/lib/integrity.mjs
+COPY lab/lib/registry-format.mjs ./lab/lib/registry-format.mjs
+ENV CELLCLOUD_NODE_DATA_DIR=/data CELLCLOUD_NODE_PORT=5231
+EXPOSE 5231
+USER node
+CMD ["node", "lab/node.mjs"]

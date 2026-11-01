@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.wasm binary
+# Preserve vendor provenance checksums and the user's original reference bytes.
+vendor/kaspa/** -text
+lab/fixtures/banana_arcade_pwa.html -text
+docs/reference/App.original.jsx -text
