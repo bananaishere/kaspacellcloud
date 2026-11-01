@@ -1,5 +1,9 @@
 # Kaspa CellCloud
 
+**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
+
+O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
+
 Piloto funcional de publicação e recuperação verificável de aplicações web. Interface React dark/light com logótipo CellCloud; backend Node.js e seis processos com armazenamento em disco. Este diretório é autónomo e não depende de outros projetos da máquina.
 
 ## Arranque local
@@ -46,6 +50,8 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 Limite experimental: 50 MiB por upload; Micro 5 MiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy mantém o preço previsto de 250 KAS mas esta fase ainda não aceita 500 MB. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
 
 ## GitHub e Vercel
+
+Repositório de destino: [bananaishere/kaspacellcloud](https://github.com/bananaishere/kaspacellcloud). A versão marcada `pilot-testnet-v0.2.0` é o candidato estável do piloto. Trabalho experimental de propriedade/backup fica numa branch de desenvolvimento separada.
 
 Publicar o conteúdo deste diretório como raiz do repositório. Lockfile, configuração Vercel e workflow de testes estão incluídos. O .gitignore exclui node_modules, dist, dados .local e ficheiros .env privados.
 
