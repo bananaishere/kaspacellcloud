@@ -6,9 +6,9 @@ import {merkle} from './integrity.mjs';
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const message=body=>'Kaspa CellCloud ownership authorization\n'+JSON.stringify(body);
 export class OwnershipRegistry {
-  constructor({file,storage,domain,now=()=>Date.now()}){
+  constructor({file,storage,domain,ownedAliases=false,now=()=>Date.now()}){
     const origin=new URL(domain);if(origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password||origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['localhost','127.0.0.1'].includes(origin.hostname)))throw Error('INVALID_OWNERSHIP_DOMAIN');
-    Object.assign(this,{file,storage,domain:origin.origin,now});this.records=[];this.roots=new Map();this.nonces=new Set();this.pending=new Map();this.queue=Promise.resolve();
+    Object.assign(this,{file,storage,domain:origin.origin,ownedAliases,now});this.records=[];this.roots=new Map();this.nonces=new Set();this.pending=new Map();this.queue=Promise.resolve();
   }
   async save(records=this.records){await fs.mkdir(path.dirname(this.file),{recursive:true});const temp=this.file+'.'+randomUUID()+'.tmp';await fs.writeFile(temp,JSON.stringify({version:1,domain:this.domain,instanceId:this.instanceId,records}),{mode:0o600});await fs.rename(temp,this.file);}
   async load(){
@@ -27,7 +27,7 @@ export class OwnershipRegistry {
     if(!roots.length||roots.some(root=>!hex(root)))throw Error('INVALID_OWNERSHIP_MERKLE_ROOT');
     return {author_pubkey:manifest.author_pubkey,merkleRoot:merkle(roots)};
   }
-  async challenge({operation,manifestId,rootManifestId,author_pubkey,networkId='testnet-10'}){
+  async challenge({operation,manifestId,rootManifestId,author_pubkey,name,networkId='testnet-10'}){
     if(networkId!=='testnet-10')throw Error('OWNERSHIP_TESTNET_ONLY');
     if(!['CREATE','UPDATE'].includes(operation)||!hex(author_pubkey))throw Error('INVALID_OWNERSHIP_REQUEST');
     for(const [id,item] of this.pending)if(item.expiresAt<=this.now())this.pending.delete(id);
@@ -37,13 +37,18 @@ export class OwnershipRegistry {
     if(operation==='UPDATE'&&(!original||original.author_pubkey!==author_pubkey))throw Error('ORIGINAL_AUTHOR_REQUIRED');
     if(operation==='CREATE'&&this.roots.has(manifestId))throw Error('OWNERSHIP_ALREADY_REGISTERED');
     if(original?.currentManifestId===manifestId)throw Error('OWNERSHIP_UPDATE_MUST_CHANGE_MANIFEST');
+    const aliasName=original?.name||name;
+    if(this.ownedAliases&&(typeof aliasName!=='string'||!aliasName.trim()||aliasName.length>80||name!==undefined&&original?.name&&name!==original.name))throw Error('INVALID_OWNED_APP_NAME');
     const body={protocol:'cellcloud-ownership',version:1,networkId:'testnet-10',domain:this.domain,instanceId:this.instanceId,operation,rootManifestId:original?.rootManifestId||manifestId,originalMerkleRoot:original?.originalMerkleRoot||next.merkleRoot,previousManifestId:original?.currentManifestId||null,manifestId,merkleRoot:next.merkleRoot,author_pubkey,revision:original?original.revision+1:1,nonce:randomUUID(),issuedAt:this.now(),expiresAt:this.now()+120000};
+    if(this.ownedAliases){body.version=2;body.appId='owned-'+body.rootManifestId.slice(0,48);body.name=aliasName.trim();}
     this.pending.set(body.nonce,body);return {challengeId:body.nonce,message:message(body),...body};
   }
   async verifyRecord(record,roots,nonces){
     const b=record?.body,signature=record?.signature;
-    if(!b||b.protocol!=='cellcloud-ownership'||b.version!==1||b.networkId!=='testnet-10'||b.domain!==this.domain||b.instanceId!==this.instanceId||typeof b.nonce!=='string'||nonces.has(b.nonce)||!Number.isFinite(b.issuedAt)||!Number.isFinite(b.expiresAt)||b.expiresAt<=b.issuedAt||b.expiresAt-b.issuedAt>120000||!Number.isFinite(record.acceptedAt)||record.acceptedAt<b.issuedAt||record.acceptedAt>b.expiresAt||typeof signature!=='string'||!/^[a-f0-9]{128}$/.test(signature))throw Error('INVALID_OWNERSHIP_RECORD');
+    if(!b||b.protocol!=='cellcloud-ownership'||![1,2].includes(b.version)||b.networkId!=='testnet-10'||b.domain!==this.domain||b.instanceId!==this.instanceId||typeof b.nonce!=='string'||nonces.has(b.nonce)||!Number.isFinite(b.issuedAt)||!Number.isFinite(b.expiresAt)||b.expiresAt<=b.issuedAt||b.expiresAt-b.issuedAt>120000||!Number.isFinite(record.acceptedAt)||record.acceptedAt<b.issuedAt||record.acceptedAt>b.expiresAt||typeof signature!=='string'||!/^[a-f0-9]{128}$/.test(signature))throw Error('INVALID_OWNERSHIP_RECORD');
     const next=await this.publication(b.manifestId),original=roots.get(b.rootManifestId);
+    if(b.version===2&&(b.appId!=='owned-'+b.rootManifestId.slice(0,48)||typeof b.name!=='string'||!b.name.trim()||b.name!==b.name.trim()||b.name.length>80||original?.appId&&(b.appId!==original.appId||b.name!==original.name)))throw Error('OWNED_ALIAS_BINDING_INVALID');
+    if(b.version===1&&original?.appId)throw Error('OWNERSHIP_ALIAS_PROOF_REQUIRED');
     if(next.author_pubkey!==b.author_pubkey||next.merkleRoot!==b.merkleRoot)throw Error('OWNERSHIP_CONTENT_CHANGED');
     if(b.operation==='CREATE'){
       if(original||b.rootManifestId!==b.manifestId||b.previousManifestId!==null||b.revision!==1||b.originalMerkleRoot!==b.merkleRoot)throw Error('INVALID_OWNERSHIP_GENESIS');
@@ -52,7 +57,7 @@ export class OwnershipRegistry {
     }else throw Error('INVALID_OWNERSHIP_OPERATION');
     let valid=false;try{valid=sdk.verifyMessage({message:message(b),signature,publicKey:b.author_pubkey});}catch{}
     if(!valid)throw Error('OWNERSHIP_SIGNATURE_INVALID');
-    roots.set(b.rootManifestId,{rootManifestId:b.rootManifestId,originalMerkleRoot:b.originalMerkleRoot,author_pubkey:b.author_pubkey,currentManifestId:b.manifestId,merkleRoot:b.merkleRoot,revision:b.revision});nonces.add(b.nonce);
+    roots.set(b.rootManifestId,{rootManifestId:b.rootManifestId,originalMerkleRoot:b.originalMerkleRoot,author_pubkey:b.author_pubkey,currentManifestId:b.manifestId,merkleRoot:b.merkleRoot,revision:b.revision,...(b.version===2?{appId:b.appId,name:b.name}:{})});nonces.add(b.nonce);
   }
   authorize(args){const operation=this.queue.then(()=>this.authorizeOne(args));this.queue=operation.catch(()=>{});return operation;}
   async authorizeOne({challengeId,signature,author_pubkey}){
@@ -60,7 +65,8 @@ export class OwnershipRegistry {
     if(author_pubkey!==body.author_pubkey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
     const record={body,signature,acceptedAt:this.now()},roots=new Map(this.roots),nonces=new Set(this.nonces);await this.verifyRecord(record,roots,nonces);
     await this.save([...this.records,record]);this.records.push(record);this.roots=roots;this.nonces=nonces;this.pending.delete(challengeId);
-    return {...this.roots.get(body.rootManifestId),cryptographicOwnershipVerified:true,stableAliasChanged:false,paymentEnabled:false};
+    return {...this.roots.get(body.rootManifestId),cryptographicOwnershipVerified:true,stableAliasChanged:this.ownedAliases&&body.version===2,paymentEnabled:false};
   }
-  state(){return {domain:this.domain,networkId:'testnet-10',roots:[...this.roots.values()],records:this.records.length,updatePaymentsEnabled:false};}
+  apps(){return this.ownedAliases?[...this.roots.values()].filter(root=>root.appId).map(root=>({id:root.appId,name:root.name,current:root.currentManifestId,rootManifestId:root.rootManifestId,author_pubkey:root.author_pubkey,ownershipVerified:true,revision:root.revision,history:this.records.filter(record=>record.body.rootManifestId===root.rootManifestId).map(record=>({deploymentId:record.body.manifestId,at:new Date(record.acceptedAt).toISOString()}))})):[];}
+  state(){return {domain:this.domain,instanceId:this.instanceId,networkId:'testnet-10',ownedAliasesEnabled:this.ownedAliases,roots:[...this.roots.values()],records:this.records.length,updatePaymentsEnabled:false};}
 }

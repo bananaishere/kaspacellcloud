@@ -1,5 +1,8 @@
 # Autoria assinada — desenvolvimento local
 
+O modo adicional de aliases assinados, testado localmente mas ainda sem integração
+nas carteiras reais, está descrito em [OWNED_ALIASES.md](OWNED_ALIASES.md).
+
 Esta base experimental está na branch development/ownership-backups. O candidato estável pilot-testnet-v0.2.0 mantém UPDATE pago bloqueado. Não publicar esta branch como se a autorização completa de versões estivesse terminada.
 
 ## O que é verificado

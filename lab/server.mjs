@@ -29,7 +29,9 @@ const cluster=externalNodes?await RemoteCluster.fromFile(process.env.CELLCLOUD_N
 await cluster.startAll();
 const storage=new Storage(cluster,path.join(dataRoot,'manifests'));
 const ownershipEnabled=process.env.CELLCLOUD_ENABLE_EXPERIMENTAL_OWNERSHIP==='true';
-const ownership=ownershipEnabled?new OwnershipRegistry({file:path.join(dataRoot,'ownership.json'),storage,domain:process.env.CELLCLOUD_OWNERSHIP_DOMAIN||'http://127.0.0.1:'+apiPort}):null;
+const ownedAliases=process.env.CELLCLOUD_ENABLE_OWNED_ALIASES==='true';
+if(ownedAliases&&!ownershipEnabled)throw Error('OWNED_ALIASES_REQUIRE_OWNERSHIP');
+const ownership=ownershipEnabled?new OwnershipRegistry({file:path.join(dataRoot,'ownership.json'),storage,ownedAliases,domain:process.env.CELLCLOUD_OWNERSHIP_DOMAIN||'http://127.0.0.1:'+apiPort}):null;
 if(ownership)await ownership.load();
 const kaspaRpc=new ReadOnlyKaspaRpc({url:process.env.CELLCLOUD_KASPA_RPC_URL||''});
 const testnet=new TestnetReview({rpc:kaspaRpc,storage,treasuryAddress:process.env.CELLCLOUD_TESTNET_TREASURY||'',poolAddress:process.env.CELLCLOUD_TESTNET_POOL||''});
@@ -43,13 +45,14 @@ const deployments=[];let busy=false;
 await fs.mkdir(storage.root,{recursive:true});
 const knownIds=new Set((await fs.readdir(storage.root)).filter(f=>/^[a-f0-9]{64}\.json$/.test(f)).map(f=>f.slice(0,-5)));
 for(const id of await cluster.listManifests())knownIds.add(id);
-for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
+for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
 const repairInterval=Number(process.env.CELLCLOUD_REPAIR_INTERVAL_MS??30000);
 if(!Number.isSafeInteger(repairInterval)||repairInterval<0||repairInterval>0&&repairInterval<5000)throw Error('INVALID_REPAIR_INTERVAL');
 const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy,registryRepair:()=>versions.repair(),intervalMs:repairInterval});
 function originUrl(label){return `${scheme}://${label}.${domain}${publicPort?':'+publicPort:''}/`;}
 function siteUrl(id){return originUrl(id.slice(0,32));}
 function appInfo(app){return {...app,url:originUrl('app-'+app.id)};}
+function allApps(){return [...versions.apps.map(app=>({...app,legacyReadOnly:ownedAliases})),...(ownership?.apps()||[])];}
 function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(value));}
 async function body(req,max=50*1024*1024){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('LIMIT_50_MB');chunks.push(b);}return Buffer.concat(chunks);}
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
@@ -77,7 +80,7 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:versions.apps.map(appInfo),registry:versions.status(),busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     if(busy||maintenance.running){json(res,{error:'OPERATION_IN_PROGRESS'},409);return;}
     busy=true;
@@ -99,13 +102,13 @@ const dashboard=http.createServer(async(req,res)=>{
         const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey});
         // Only acknowledge success after verified reconstruction of every resource.
         for(const f of manifest.files)await storage.read(id,f.name);
-        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),url:siteUrl(id),verified:true,merkleRoots:manifest.files.flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
+        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,merkleRoots:manifest.files.flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
         if(!deployments.some(d=>d.id===id))deployments.push(result);json(res,result);return;
       }
       const data=JSON.parse((await body(req,4096)).toString()||'{}');
       if(url.pathname==='/api/ownership/challenge'&&ownership){json(res,await ownership.challenge(data));return;}
       if(url.pathname==='/api/ownership/authorize'&&ownership){json(res,await ownership.authorize(data));return;}
-      if(url.pathname==='/api/version'){json(res,appInfo(await versions.change(data)));return;}
+      if(url.pathname==='/api/version'){if(ownedAliases)throw Error('SIGNED_OWNERSHIP_PROOF_REQUIRED_LEGACY_ALIASES_READ_ONLY');json(res,appInfo(await versions.change(data)));return;}
       if(url.pathname==='/api/node'){
         if(!Number.isInteger(data.id)||data.id<0||data.id>5||!['start','stop'].includes(data.action))throw Error('INVALID_NODE_ACTION');
         await cluster[data.action](data.id);json(res,{ok:true});return;
@@ -122,7 +125,7 @@ const dashboard=http.createServer(async(req,res)=>{
 // Each deployment has its own origin; HTML cannot access dashboard controls.
 const gateway=http.createServer(async(req,res)=>{
   try{
-    const host=req.headers.host?.split(':')[0],app=versions.apps.find(a=>host==='app-'+a.id+'.'+domain),deployment=app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);
+    const host=req.headers.host?.split(':')[0],app=allApps().find(a=>host==='app-'+a.id+'.'+domain),deployment=app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);
     if(!deployment){res.writeHead(404).end('Unknown deployment origin');return;}
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname.slice(1)||'index.html');
