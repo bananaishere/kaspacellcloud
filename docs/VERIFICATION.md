@@ -1,5 +1,18 @@
 # Verificação local — 1 novembro 2026
 
+## Estado mais recente: interface integrada e preparação GitHub
+
+- `pnpm test`: **43 testes aprovados**, zero falhas; `pnpm build` aprovado. As secções seguintes conservam o histórico de verificações anteriores e não substituem este estado.
+- A app funcional usa o visual aprovado: landing isolada, entrada no Overview, navegação lateral, título maior, fonte monoespaçada uniforme, formas próprias dos dois temas e logo Kaspa junto à cotação.
+- Teste real pelo navegador integrado: Banana Arcade carregado no seletor, MICRO recomendado, publicação local concluída e mesmo manifesto `87970df486a1ad24d05502c14e48f115dba461d573e7960ccf61288180e2fa69`. Sem assinatura/envio nesta verificação e sem alterar o endereço estável.
+- ZIP de 6245 bytes com conteúdo expandido de 6 MiB: STANDARD automático. Redução manual para MICRO mostra excesso de 1 MiB, recomenda STANDARD e bloqueia publicação.
+- PT/EN verificados nos controlos reais; os testes de tradução mantêm IDs, endereços e montantes intactos e distinguem assinatura de envio explícito. Erros técnicos desconhecidos do backend podem aparecer no idioma original.
+- Seletor real de carteira aberto pelo botão fixo; ausência de extensões corretamente apresentada no browser integrado. As assinaturas reais anteriores KasWare e Kastle permanecem a evidência de pagamento, sem repetir transferências.
+- Light a 390 px: Overview e formulário real sem overflow horizontal; menu abre, navega e fecha. O viewport foi reposto.
+- Backup persistente real: 75 ficheiros / 6 336 468 bytes restaurados para ambiente isolado; 1 aplicação estável, 2 publicações, 2 ficheiros e 2 recibos preservados. Leitura com 4 de 6 nós restaurados offline; zero ligações blockchain durante o restauro.
+- Propriedade experimental testada com SDK: assinatura KIP-5 de CREATE/UPDATE, replay, concorrência, expiração e alterações do histórico. Não autoriza automaticamente aliases nem ativa pagamento UPDATE. Flag desativada por defeito.
+- O envio para GitHub é separado dos testes. O workflow verifica código; não faz deploy Vercel. Mainnet permanece bloqueada.
+
 ## Fluxo verificado
 
 Interface CellCloud → upload real → API → Reed–Solomon → seis nós em disco → reconstrução e SHA-256 → resposta de sucesso → link da aplicação. O Banana Arcade foi carregado pelo seletor de ficheiros da interface, publicado e associado a um endereço estável.

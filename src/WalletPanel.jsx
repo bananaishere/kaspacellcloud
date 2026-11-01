@@ -1,4 +1,5 @@
-import React,{useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {uiReact as React} from './ui-language.jsx';
 import {WalletConnection,detectWallets} from './wallets.js';
 import {verifyPaymentReview} from './wallet-verifier.js';
 import {request} from './service.js';

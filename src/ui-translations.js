@@ -1,0 +1,73 @@
+const english={
+  'Atualizar ligação':'Refresh connection','Acesso ao serviço':'Service access','Ligar':'Connect','A contactar armazenamento…':'Contacting storage…',
+  'Micro App':'Micro App','Standard (Base)':'Standard','Heavy App':'Heavy App','Updates / Fixes':'Updates / Fixes',
+  'Até 5 MB':'Up to 5 MiB','Até 50 MB':'Up to 50 MiB','Até 500 MB':'Up to 500 MiB','Até 50 MB neste piloto':'Up to 50 MiB in this pilot',
+  'Fatiação & Deploy da App':'Publish your application','Selecionar ficheiro HTML ou ZIP':'Choose an HTML or ZIP file',
+  'Carrega a tua PWA/App em ficheiro':'Upload your PWA/app as','ou':'or','Selecionar Ficheiro':'Choose file','Ficheiro selecionado:':'Selected file:',
+  'A validar o conteúdo e o tamanho descomprimido do ZIP…':'Validating ZIP contents and expanded size…','Tamanho descomprimido considerado:':'Considered expanded size:',
+  'O ficheiro excede o escalão':'The file exceeds tier','em':'by','MiB) em':'MiB) by','· taxa:':'· fee:','Mudar para':'Switch to','Escalão recomendado selecionado.':'Recommended tier selected.',
+  'O ficheiro ultrapassa o máximo Heavy de 500 MiB. Reduz o tamanho antes de publicar.':'The file exceeds the 500 MiB Heavy maximum. Reduce its size before publishing.',
+  'O serviço local aceita até':'The local service accepts up to','MiB por upload. Heavy prevê até 500 MiB, mas esse envio ainda não está disponível neste piloto.':'MiB per upload. Heavy supports up to 500 MiB by design, but this upload is not available in the pilot.',
+  'Preço previsto (sem cobrança neste teste):':'Storage price (no charge for this upload):','Recompensa Nós P2P (95%):':'P2P pool (95%):','Comissão Protocolo (5%):':'Treasury (5%):',
+  'Publicar e verificar app':'Publish and verify app','A publicar e verificar…':'Publishing and verifying…','A carregar ficheiro…':'Uploading file…','Ficheiro enviado. A criar células, distribuir e verificar…':'File uploaded. Creating, distributing and verifying cells…',
+  'HTML ou ZIP com index.html na raiz. Esta fase aceita até 50 MiB por upload (Micro: 5 MiB). São necessários os seis nós online para uma nova publicação.':'HTML or ZIP with index.html at the root. The pilot accepts up to 50 MiB per upload (Micro: 5 MiB). All six nodes must be online for a new publication.',
+  'App guardada e reconstrução verificada!':'App stored and reconstruction verified!',
+  'Publicação de teste nos nós de armazenamento. Não foi assinada ou enviada uma transação Kaspa e não houve cobrança.':'Test publication on storage nodes. No Kaspa transaction was signed or sent, and no payment was made.',
+  'SHA-256 do manifesto:':'Manifest SHA-256:','Abrir app reconstruída →':'Open reconstructed app →',
+  'Endereços estáveis e versões':'Stable addresses and versions','Publicações e versões':'Publications and versions','Cada publicação tem um endereço imutável. O endereço estável e as versões são geridos pelo coordenador deste piloto; ainda não são registos assinados na Kaspa.':'Each publication has an immutable address. Stable addresses and versions are managed by the pilot coordinator; these are not yet records signed on Kaspa.',
+  'Histórico assinado pelo operador local e replicado nos nós · revisão':'History signed by the local operator and replicated on nodes · revision',
+  'Recuperação em modo de leitura: identidade privada não carregada.':'Read-only recovery: private identity not loaded.',
+  'Há uma atualização pendente por falta de confirmações dos nós. Mantém a seleção e volta a tentar quando os nós estiverem disponíveis.':'An update is pending node acknowledgements. Keep your selection and retry once nodes are available.',
+  'Ainda não há publicações neste serviço.':'No publications in this service yet.','Abrir publicação →':'Open publication →','Verificar integridade':'Verify integrity',
+  'Aplicação':'Application','Criar nova aplicação':'Create application','Nome da aplicação':'Application name','Ex.: Banana Arcade':'E.g. Banana Arcade','Publicação a usar':'Publication to use','Selecionar versão':'Choose version','ficheiro(s)':'file(s)',
+  'Definir versão atual / rollback':'Set current version / rollback','Criar endereço estável':'Create stable address','Versão atual:':'Current version:','Abrir endereço estável →':'Open stable address →','alteração(ões) registada(s).':'change(s) recorded.',
+  'A verificar…':'Checking…','Integridade confirmada: todos os ficheiros foram reconstruídos e verificados.':'Integrity confirmed: all files were reconstructed and verified.',
+  'Versão atual guardada. O endereço estável já serve esta publicação.':'Current version saved. The stable address now serves this publication.',
+  'Escolher carteira':'Choose wallet','Seleciona a extensão para ligar ou voltar a ligar. Só a carteira escolhida vai pedir autorização.':'Choose the extension to connect or reconnect. Only the selected wallet will request permission.',
+  'Não foram detetadas KasWare ou Kastle neste navegador. Usa o navegador onde instalaste a extensão.':'KasWare and Kastle were not detected. Use the browser where the extension is installed.',
+  'Há um pedido pendente. Conclui ou cancela o pedido na extensão.':'A request is pending. Complete or cancel it in the extension.','Fechar seletor':'Close picker',
+  'Carteira e revisão testnet':'Wallet and testnet review','Liga a KasWare ou a Kastle instalada neste navegador. Assinar e verificar não envia fundos. Quando ativado, o envio de KAS de teste exige uma confirmação separada abaixo.':'Connect KasWare or Kastle in this browser. Signing and verifying does not send funds. When enabled, sending test KAS requires a separate confirmation below.',
+  'KasWare e Kastle não foram detetadas. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.':'KasWare and Kastle were not detected. Open this app in the browser with your extension installed; the integrated browser may not have access to extensions.',
+  'Desligar nesta app':'Disconnect from this app','Verificar rede testnet':'Check testnet network','Consultar saldo testnet':'Check testnet balance',
+  'RPC testnet ainda por configurar. A ligação à extensão pode ser testada localmente.':'Testnet RPC is not configured yet. Extension connection can be tested locally.',
+  'Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.':'Testnet treasury and pool addresses are required to prepare a transaction. The mainnet protocol wallet is not used in this review.',
+  'Seleciona testnet-10 na carteira e volta a ligá-la para rever transações de teste.':'Select testnet-10 in your wallet and reconnect to review test transactions.',
+  'Publicação a registar':'Publication to register','Selecionar publicação':'Choose publication','Plano calculado pela publicação:':'Tier calculated from publication:','seleciona uma publicação':'choose a publication',
+  'O pagamento UPDATE está indisponível até existir autorização de propriedade da aplicação. Seleciona um plano de publicação para continuar.':'UPDATE payment is unavailable until application ownership authorization is integrated. Select a publication tier to continue.',
+  'Preparar revisão testnet':'Prepare testnet review','Revisão antes de assinar':'Review before signing','Preço:':'Price:','taxa de rede:':'network fee:','Tesouraria (5%):':'Treasury (5%):','Pool (95%):':'Pool (95%):','Troco:':'Change:','Manifesto:':'Manifest:','Transação:':'Transaction:',
+  'Confirmei os valores, os destinos e o manifesto. Assinar não confirma nem envia um pagamento.':'I checked the amounts, recipients and manifest. Signing does not confirm or send a payment.',
+  'Assinar e verificar (sem envio)':'Sign and verify (without sending)','A revisão expirou. Prepara uma nova transação.':'The review expired. Prepare a new transaction.',
+  'Envio controlado · testnet-10':'Controlled broadcast · testnet-10','O envio testnet está desativado neste backend.':'Testnet broadcast is disabled on this backend.',
+  'Prepara uma revisão e usa “Assinar e verificar (sem envio)” para disponibilizar o envio explícito.':'Prepare a review and use “Sign and verify (without sending)” to enable explicit broadcast.',
+  'Assinatura verificada. Enviar esta transação transfere':'Signature verified. Sending this transaction transfers','de teste, mais':'of test funds, plus','de taxa.':'in fees.',
+  'Troco para a tua carteira:':'Change to your wallet:','Confirmo enviar estes KAS de teste na testnet-10, para os destinos acima, com a taxa apresentada.':'I confirm sending these test KAS on testnet-10 to the recipients above with the displayed fee.',
+  'A enviar…':'Sending…','Enviar na testnet-10':'Send on testnet-10','A revisão expirou. Prepara e assina uma nova revisão.':'The review expired. Prepare and sign a new review.',
+  'Recibos de teste':'Test receipts','Selecionar recibo':'Choose receipt','Estado por verificar.':'Status needs checking.','blocos de profundidade após o bloco aceitante.':'blocks of depth after the accepting block.','taxa:':'fee:','Última verificação:':'Last checked:',
+  'Enviada ao nó; aguarda aceitação.':'Submitted to node; awaiting acceptance.','Resultado do envio incerto. Consulta o estado; não repitas o pagamento.':'Submission outcome is uncertain. Check the status; do not repeat the payment.',
+  'A aguardar aceitação na cadeia.':'Awaiting acceptance on chain.','Aceite na cadeia; aguarda profundidade suficiente.':'Accepted on chain; awaiting sufficient depth.','Pagamento de teste confirmado no RPC.':'Test payment confirmed by RPC.',
+  'A aceitação anterior deixou de ser observada. Aguarda nova verificação.':'Previous acceptance is no longer observed. Wait for another check.','Não foi possível verificar a confirmação agora.':'Confirmation could not be checked now.',
+  'Terminou a janela de acompanhamento automático. O resultado exige verificação externa; não repitas o pagamento.':'Automatic tracking expired. The outcome needs external verification; do not repeat the payment.','Recibo guardado; falta voltar a verificar a rede.':'Receipt saved; the network must be checked again.',
+  'Sessão desligada nesta app. Escolhe uma carteira para voltar a ligar.':'Disconnected from this app. Choose a wallet to reconnect.','Pedido recusado na carteira.':'Request rejected in wallet.','Falha na carteira.':'Wallet error.',
+  'Plano verificado neste navegador. Revê os valores e os destinos.':'Plan verified in this browser. Review the amounts and recipients.',
+  'Assinaturas verificadas criptograficamente e UTXOs revistos. Sem envio ou pagamento confirmado.':'Signatures verified cryptographically and UTXOs rechecked. No broadcast or payment confirmed.',
+  'Tentativa de envio registada. Consulta o recibo para ver o resultado e a confirmação.':'Broadcast attempt recorded. Check the receipt for its outcome and confirmation.',
+  'Recibo guardado. O estado da rede será atualizado abaixo.':'Receipt saved. Network status will update below.',
+  'Estado indisponível. Não repitas o pagamento; volta a consultar o recibo.':'Status unavailable. Do not repeat the payment; check the receipt again.',
+  'O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.':'File or ZIP size has not been validated for this tier. Check the warnings.'
+};
+const patterns=[
+  [/^Armazenamento ligado · (\d+)\/(\d+) nós online$/,(_,a,b)=>`Storage connected · ${a}/${b} nodes online`],
+  [/^Escalão selecionado: (\w+) · (\d+) KAS previstos\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,a,b,c)=>`Selected tier: ${a} · ${b} KAS. Considered size: ${c} MiB.`],
+  [/^(KasWare|Kastle) ligada\.$/,(_,name)=>`${name} connected.`],
+  [/^Saldo elegível confirmado: (.+) · (\d+) UTXO\(s\)\.$/,(_,balance,count)=>`Eligible balance confirmed: ${balance} · ${count} UTXO(s).`],
+  [/^RPC testnet-10 sincronizado\. DAA (\d+)\. Apenas leitura\.$/,(_,score)=>`Testnet-10 RPC synchronized. DAA ${score}. Read only.`],
+  [/^Não foi possível validar o ZIP: (.*)$/,(_,error)=>`Could not validate ZIP: ${error}`],
+  [/^Falha: (.*)$/,(_,error)=>`Failed: ${error}`]
+];
+export function translate(value,language){
+  if(language!=='en'||typeof value!=='string')return value;
+  const trimmed=value.trim(),translated=english[trimmed];
+  if(translated)return value.replace(trimmed,translated);
+  for(const [pattern,replace] of patterns)if(pattern.test(value))return value.replace(pattern,replace);
+  return value;
+}

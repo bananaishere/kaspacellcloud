@@ -1,25 +1,23 @@
-import React, { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import React, {useEffect,useState} from 'react';
+import {createRoot} from 'react-dom/client';
 import App from './App.jsx';
-import './theme.css';
-function Preview() {
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('cellcloud-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
-  });
-  function selectTheme(value) {
-    setTheme(value);
-    try { localStorage.setItem('cellcloud-theme', value); } catch {}
-  }
-  return <div className={`preview theme-${theme}`}>
-    <div className="appearance-bar">
-      <span className="appearance-label">KASPA CELLCLOUD <span>/ APARÊNCIA</span></span>
-      <div className="theme-switch" role="group" aria-label="Tema do preview">
-        <button type="button" aria-pressed={theme === 'dark'} onClick={() => selectTheme('dark')}><span aria-hidden="true">◐</span> Dark</button>
-        <button type="button" aria-pressed={theme === 'light'} onClick={() => selectTheme('light')}><span aria-hidden="true">☼</span> Light</button>
-      </div>
-    </div>
-    <App />
-    <footer className="preview-footer"><span>CELLCLOUD / PILOTO</span><span>{theme === 'dark' ? 'DARK' : 'LIGHT'} · MAINNET INATIVA</span></footer>
-  </div>;
+import {LanguageContext} from './ui-language.jsx';
+import {request} from './service.js';
+
+const route=()=>location.hash.slice(1)||'home';
+function reportService(status){
+  window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status}}));
+  if(status)request('kaspa/receipts',{}).then(data=>window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:data.receipts}))).catch(()=>{});
 }
-createRoot(document.getElementById('root')).render(<Preview />);
+function reportWallet(wallet){window.dispatchEvent(new CustomEvent('cellcloud:wallet',{detail:wallet}));}
+function Workspace(){
+  const [page,setPage]=useState(route),[language,setLanguage]=useState(document.documentElement.lang),[openRequest,setOpenRequest]=useState(0);
+  useEffect(()=>{
+    const navigate=event=>{setPage(event.detail.page);if(event.detail.openWallet)setOpenRequest(value=>value+1);};
+    const translate=event=>setLanguage(event.detail);
+    window.addEventListener('cellcloud:navigate',navigate);window.addEventListener('cellcloud:language',translate);
+    return()=>{window.removeEventListener('cellcloud:navigate',navigate);window.removeEventListener('cellcloud:language',translate);};
+  },[]);
+  return <LanguageContext.Provider value={language}><App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/></LanguageContext.Provider>;
+}
+createRoot(document.getElementById('root')).render(<Workspace/>);

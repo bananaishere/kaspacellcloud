@@ -1,4 +1,5 @@
-import React,{useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {uiReact as React} from './ui-language.jsx';
 import {request} from './service.js';
 const kas=value=>{const n=BigInt(value);return (n/100000000n)+'.'+(n%100000000n).toString().padStart(8,'0')+' KAS';};
 const labels={SUBMITTED:'Enviada ao nó; aguarda aceitação.',SUBMISSION_UNKNOWN:'Resultado do envio incerto. Consulta o estado; não repitas o pagamento.',PENDING:'A aguardar aceitação na cadeia.',ACCEPTED:'Aceite na cadeia; aguarda profundidade suficiente.',CONFIRMED:'Pagamento de teste confirmado no RPC.',REORGED:'A aceitação anterior deixou de ser observada. Aguarda nova verificação.',CHECK_UNAVAILABLE:'Não foi possível verificar a confirmação agora.',TRACKING_EXPIRED:'Terminou a janela de acompanhamento automático. O resultado exige verificação externa; não repitas o pagamento.',RECHECK_REQUIRED:'Recibo guardado; falta voltar a verificar a rede.'};

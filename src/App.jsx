@@ -1,17 +1,15 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { 
-  Cloud, HardDrive, ShieldCheck, Zap, Server, Database, 
-  ArrowRight, CheckCircle2, Lock, Cpu, Globe, RefreshCw, 
-  Upload, FileCode, Layers, DollarSign, Wallet
-} from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { uiReact as React } from './ui-language.jsx';
+import {CheckCircle2, RefreshCw, Upload, FileCode} from 'lucide-react';
 import { PROTOCOL_CONFIG } from './config/protocol';
 import { request, publish, inspectUpload, setAccessToken } from './service';
 import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {TIER_LIMITS, PILOT_UPLOAD_LIMIT, tierAfterUpload, uploadValidation} from './upload-policy';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('landing');
+export default function App({page,openRequest,onService,onWallet}) {
+  const activeTab=page;
   const [selectedTier, setSelectedTier] = useState('STANDARD');
   const [uploadedFile, setUploadedFile] = useState(null);
   const [tierNotice,setTierNotice]=useState('');
@@ -24,17 +22,16 @@ export default function App() {
   const [error, setError] = useState('');
   const [serviceError, setServiceError] = useState('');
   const [privateAccess, setPrivateAccess] = useState(false);
-  const [walletSummary,setWalletSummary]=useState(null);
-  const [walletOpenRequest,setWalletOpenRequest]=useState(0);
   const [accessCode, setAccessCode] = useState('');
   const processingRef=useRef(false);
-  async function refresh(signal){try{const data=await request('status',null,signal);setService(data);setServiceError('');setPrivateAccess(false);}catch(e){if(e.name==='AbortError')return;setService(null);setServiceError(e.message);setPrivateAccess(e.status===401);}}
+  async function refresh(signal){try{const data=await request('status',null,signal);setService(data);onService(data);setServiceError('');setPrivateAccess(false);}catch(e){if(e.name==='AbortError')return;setService(null);onService(null);setServiceError(e.message);setPrivateAccess(e.status===401);}}
   useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[]);
+  useEffect(()=>{const reload=()=>refresh();window.addEventListener('cellcloud:refresh',reload);return()=>window.removeEventListener('cellcloud:refresh',reload);},[]);
   const online=service?.nodes.filter(n=>n.online).length||0;
 
   const pricing = {
     MICRO: { name: 'Micro App', price: PROTOCOL_CONFIG.PRICING_TIERS.MICRO, size: 'Até 5 MB', desc: 'Ideal para landing pages e micro-sites estáticos.' },
-    STANDARD: { name: 'Standard (Base)', price: PROTOCOL_CONFIG.PRICING_TIERS.STANDARD, size: 'Até 50 MB', desc: 'Perfeito para PWAs complexas como KasRegister.' },
+    STANDARD: { name: 'Standard (Base)', price: PROTOCOL_CONFIG.PRICING_TIERS.STANDARD, size: 'Até 50 MB', desc: 'Para PWAs e aplicações estáticas com vários recursos.' },
     HEAVY: { name: 'Heavy App', price: PROTOCOL_CONFIG.PRICING_TIERS.HEAVY, size: 'Até 500 MB', desc: 'Para dApps pesadas, e-commerces e galerias HD.' },
     UPDATE: { name: 'Updates / Fixes', price: PROTOCOL_CONFIG.PRICING_TIERS.UPDATE, size: 'Até 50 MB neste piloto', desc: 'Taxa prevista. Pagamento indisponível até existir autorização de propriedade da aplicação.' }
   };
@@ -71,91 +68,14 @@ export default function App() {
     finally{setIsProcessing(false);processingRef.current=false;}
   };
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
-      {/* Top Header */}
-      <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <button className="brand-home" aria-label="Kaspa CellCloud — início" onClick={() => setActiveTab('landing')}>
-            <img className="brand-logo" src="/brand/cellcloud-transparent-no-tagline.png" alt="Kaspa CellCloud" width="1679" height="937" />
-          </button>
-
-          <nav className="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-sm">
-            <button onClick={() => setActiveTab('landing')} className={`px-4 py-1.5 rounded-lg transition ${activeTab === 'landing' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'text-slate-400 hover:text-white'}`}>
-              Início
-            </button>
-            <button onClick={() => setActiveTab('deploy')} className={`px-4 py-1.5 rounded-lg transition ${activeTab === 'deploy' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'text-slate-400 hover:text-white'}`}>
-              Deploy App
-            </button>
-            <button onClick={() => setActiveTab('pricing')} className={`px-4 py-1.5 rounded-lg transition ${activeTab === 'pricing' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'text-slate-400 hover:text-white'}`}>
-              Preços
-            </button>
-            <button onClick={() => {setActiveTab('nodes');refresh();}} className={`px-4 py-1.5 rounded-lg transition ${activeTab === 'nodes' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'text-slate-400 hover:text-white'}`}>
-              Nós P2P
-            </button>
-          </nav>
-
-          <button onClick={()=>{setActiveTab('wallet');setWalletOpenRequest(n=>n+1);}} className="flex items-center gap-2 px-4 py-2 text-xs font-mono text-cyan-400" title="Escolher ou voltar a ligar KasWare/Kastle; sem envio de pagamentos.">
-            <Wallet className="w-4 h-4" />
-            {walletSummary?walletSummary.name+' · '+walletSummary.network:'Ligar carteira'}
-          </button>
-        </div>
-      </header>
-      <div className="service-banner" role="status">
-        <span>{service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online · ${service.mode==='LOCAL'?'rede local':'piloto privado'}` : serviceError||'A contactar armazenamento…'}</span>
-        <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
-        {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
-      </div>
-
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <div hidden={activeTab!=='wallet'}><WalletPanel visible={activeTab==='wallet'} openRequest={walletOpenRequest} service={service} tier={selectedTier} onWallet={setWalletSummary}/></div>
-        
-        {/* LANDING TAB */}
-        {activeTab === 'landing' && (
-          <div className="space-y-16">
-            <div className="text-center space-y-6 max-w-3xl mx-auto pt-8">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono">
-                <Zap className="w-3.5 h-3.5" />
-                <span>Piloto de armazenamento verificável</span>
-              </div>
-              <h2 className="text-4xl md:text-6xl font-black text-white tracking-tight leading-tight">
-                Alojamento Web3 em <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-teal-200">Células P2P</span>
-              </h2>
-              <p className="text-slate-400 text-lg">
-                Publica a tua aplicação em células de 128 KiB com redundância Reed–Solomon. Recupera e verifica cada ficheiro através dos nós de armazenamento.
-              </p>
-              <div className="flex flex-wrap justify-center gap-4 pt-4">
-                <button onClick={() => setActiveTab('deploy')} className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-6 py-3 rounded-xl flex items-center gap-2 transition">
-                  Fazer Deploy Agora <ArrowRight className="w-4 h-4" />
-                </button>
-                <button onClick={() => setActiveTab('pricing')} className="border border-slate-700 hover:border-slate-500 px-6 py-3 rounded-xl font-medium transition">
-                  Ver Planos e Taxas
-                </button>
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-                <Layers className="w-8 h-8 text-cyan-400" />
-                <h3 className="font-bold text-lg text-white">Células de 128 KB</h3>
-                <p className="text-sm text-slate-400">10 células de dados e 20 de paridade por grupo. Nesta distribuição, a aplicação continua acessível com quatro dos seis nós desligados.</p>
-              </div>
-              <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-                <Lock className="w-8 h-8 text-cyan-400" />
-                <h3 className="font-bold text-lg text-white">Integridade verificável</h3>
-                <p className="text-sm text-slate-400">Raízes Merkle e SHA-256 validam o conteúdo reconstruído. O registo na Kaspa L1 será integrado numa fase seguinte.</p>
-              </div>
-              <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-                <DollarSign className="w-8 h-8 text-cyan-400" />
-                <h3 className="font-bold text-lg text-white">Monetização 95% / 5%</h3>
-                <p className="text-sm text-slate-400">Modelo previsto: 95% para os nós e 5% para a tesouraria. Os testes atuais não cobram KAS nem distribuem recompensas.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* DEPLOY TAB */}
+  return <>
+    {createPortal(<div className="operations"><div className="service-banner" role="status">
+      <span>{service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : serviceError||'A contactar armazenamento…'}</span>
+      <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
+      {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
+    </div></div>,document.getElementById('operations-status'))}
+    {createPortal(<div className="operations"><WalletPanel visible={page==='wallet'} openRequest={openRequest} service={service} tier={selectedTier} onWallet={onWallet}/></div>,document.getElementById('operations-wallet'))}
+    {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
@@ -256,73 +176,11 @@ export default function App() {
                 </div>
               )}
             </div>
-            <Publications service={service} refresh={refresh} />
+
           </div>
         )}
 
-        {/* PRICING TAB */}
-        {activeTab === 'pricing' && (
-          <div className="space-y-8 max-w-4xl mx-auto">
-            <div className="text-center space-y-2">
-              <h3 className="text-3xl font-black text-white">Tabela Oficial de Preços</h3>
-              <p className="text-slate-400 text-sm">Preços previstos. A integração de pagamentos Kaspa ainda não está ativa.</p>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              {Object.keys(pricing).map((key) => (
-                <div key={key} className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-bold text-lg text-white">{pricing[key].name}</h4>
-                      <span className="text-xs text-slate-400 font-mono">{pricing[key].size}</span>
-                    </div>
-                    <div className="text-2xl font-black text-cyan-400 font-mono">{pricing[key].price} KAS</div>
-                  </div>
-                  <p className="text-sm text-slate-400">{pricing[key].desc}</p>
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800/80 text-xs font-mono space-y-1 text-slate-400">
-                    <div className="flex justify-between"><span>Nós Storage (95%):</span> <span className="text-emerald-400">{(pricing[key].price * PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE).toFixed(2)} KAS</span></div>
-                    <div className="flex justify-between"><span>Tesouraria (5%):</span> <span className="text-cyan-400">{(pricing[key].price * PROTOCOL_CONFIG.FOUNDER_FEE_PERCENTAGE).toFixed(2)} KAS</span></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-xs font-mono text-slate-400 space-y-1 break-all">
-              <span className="text-cyan-400 font-bold block">Endereço de Tesouraria Integrado:</span>
-              {PROTOCOL_CONFIG.TREASURY_WALLET}
-            </div>
-          </div>
-        )}
-
-        {/* NODES TAB */}
-        {activeTab === 'nodes' && (
-          <div className="max-w-3xl mx-auto space-y-6">
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <Server className="w-5 h-5 text-cyan-400" /> Estatísticas dos Nós P2P
-              </h3>
-              <p className="text-sm text-slate-400">{service?.storageMode==='ENDPOINTS'?'Nós ligados por endpoints autenticados. A independência física depende das máquinas onde forem instalados.':'Estado real do serviço ligado. Neste piloto, os seis processos partilham a mesma máquina; não representam uma rede global.'}</p>
-              {service?.maintenance&&<div className="p-4 bg-slate-950 border border-slate-800 text-sm text-slate-400 space-y-2"><p>Reparação automática: {service.maintenance.enabled?'ativa':'desativada'} · {service.maintenance.state}</p><p>{service.maintenance.totals?.shardsRepaired||0} células e {service.maintenance.totals?.manifestsRepaired||0} manifestos reparados desde o arranque.</p><p>Manifestos replicados nos seis nós. Um nó que regressa recebe os fragmentos em falta se houver dados suficientes para os reconstruir.</p></div>}
-              
-              <div className="grid grid-cols-3 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                  <div className="text-xs text-slate-500">Nós Ativos</div>
-                  <div className="text-xl font-bold text-white font-mono">{service?`${online}/${service.nodes.length}`:'—'}</div>
-                </div>
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                  <div className="text-xs text-slate-500">Armazenamento ocupado</div>
-                  <div className="text-xl font-bold text-cyan-400 font-mono">{service?(service.nodes.reduce((sum,n)=>sum+n.bytes,0)/1048576).toFixed(2)+' MiB':'—'}</div>
-                </div>
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                  <div className="text-xs text-slate-500">Publicações</div>
-                  <div className="text-xl font-bold text-emerald-400 font-mono">{service?.deployments.length??'—'}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-      </main>
-    </div>
-  );
+</div>,document.getElementById('operations-deploy'))}
+    {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false}/></div>,document.getElementById('operations-apps'))}
+  </>;
 }

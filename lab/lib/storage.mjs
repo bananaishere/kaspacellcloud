@@ -4,8 +4,9 @@ import { CELL,K,N,encode,decode } from './codec.mjs';
 import { hash,merkle } from './integrity.mjs';
 export class Storage {
   constructor(cluster,root){this.cluster=cluster;this.root=root;}
-  async publish(files,{uploadBytes}={}){
+  async publish(files,{uploadBytes,author_pubkey}={}){
     if(uploadBytes!==undefined&&(!Number.isSafeInteger(uploadBytes)||uploadBytes<0))throw Error('INVALID_UPLOAD_BYTES');
+    if(author_pubkey!==undefined&&(typeof author_pubkey!=='string'||!/^[a-f0-9]{64}$/.test(author_pubkey)))throw Error('INVALID_MANIFEST_AUTHOR_KEY');
     const entries=[];
     for(const [name,bytes] of Object.entries(files).sort(([a],[b])=>a.localeCompare(b))){
       if(!name||name.startsWith('/')||name.includes('\\')||name.split('/').some(p=>p==='..'||!p))throw Error('INVALID_PATH');
@@ -18,6 +19,7 @@ export class Storage {
       entries.push({name,length:bytes.length,sha256:hash(bytes),stripes});
     }
     const manifest={version:1,cellBytes:CELL,data:K,total:N,files:entries};
+    if(author_pubkey!==undefined)manifest.author_pubkey=author_pubkey;
     const contentBytes=entries.reduce((sum,file)=>sum+file.length,0);
     if(uploadBytes>contentBytes)manifest.uploadBytes=uploadBytes;
     const serialized=JSON.stringify(manifest),id=hash(serialized);

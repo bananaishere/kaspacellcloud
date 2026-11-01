@@ -6,6 +6,22 @@ O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, 
 
 Piloto funcional de publicação e recuperação verificável de aplicações web. Interface React dark/light com logótipo CellCloud; backend Node.js e seis processos com armazenamento em disco. Este diretório é autónomo e não depende de outros projetos da máquina.
 
+## Interface integrada
+
+A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral dá acesso a aplicações, publicação, carteira, recibos e guia. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada.
+
+O visual aprovado está integrado nos controlos reais de upload, versões, KasWare/Kastle e revisão/envio testnet. O upload guarda e verifica os dados sem cobrar KAS; preparar, assinar e enviar o pagamento continuam a ser passos separados. O plano é calculado pelo tamanho considerado, incluindo ZIP expandido. Uma redução manual incompatível bloqueia a publicação.
+
+**A lista é a visão do operador do laboratório.** Ligar uma carteira não prova a propriedade das publicações nem ativa filtragem por utilizador. A integração da prova de autoria ainda está em desenvolvimento. Não apresentar este piloto como serviço público multiutilizador.
+
+`public/design-preview.html` mantém a proposta visual sem operações. A compilação reutiliza esse layout, monta os painéis React reais e produz a app funcional em `dist/index.html`. Ver [interface](docs/DESIGN_PREVIEW.md).
+
+## Propriedade e backups
+
+A API experimental verifica provas KIP-5 de CREATE/UPDATE, chave do autor, raiz original, versão atual, validade e repetição. Fica **desativada por defeito**. Ainda não controla todas as alterações de endereços estáveis, não está integrada no consentimento das extensões reais e não desbloqueia UPDATE pago. Ver [limites da autorização](docs/OWNERSHIP_DEVELOPMENT.md).
+
+O backup persistente pode ser verificado e restaurado para um diretório novo, sem substituir os dados ativos. Um restauro isolado recuperou 1 aplicação estável, 2 publicações e 2 recibos, com leitura mesmo após desligar 4 dos 6 nós restaurados. O backup inclui identidade privada e deve ficar fora do Git, protegido e guardado também fora deste computador. Ver [backup e restauro](docs/BACKUP_RESTORE.md).
+
 ## Arranque local
 
 Node.js 24 e pnpm 11.25.0:
@@ -37,7 +53,7 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Endereços imutáveis, atualização e rollback | Funcionais; controlo por operador do piloto |
 | Histórico de endereços estáveis | Assinado pelo operador e replicado; recuperação sem cache com quatro nós concordantes |
 | Token de acesso e CORS para piloto privado | Implementados/testados |
-| Frontend Vercel e GitHub CI | Configurados; ainda não publicados |
+| Frontend Vercel e GitHub CI | Configurados; Vercel ainda não publicada |
 | Conectores nativos KasWare e Kastle | Ligação de ambas reportada; assinatura/envio/confirmação reais KasWare aprovados. Ciclo completo Kastle/Micro confirmado no RPC |
 | Revisão testnet, snapshot RPC e assinatura sem envio | Implementados e testados com RPC real; configuração vazia por defeito |
 | Transação testnet confirmada | Teste real KasWare aprovado; mainnet desativada |

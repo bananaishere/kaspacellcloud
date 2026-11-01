@@ -8,6 +8,7 @@ import { Versions } from './lib/versions.mjs';
 import { inspectUpload } from './lib/archive.mjs';
 import {TIER_LIMITS,PILOT_UPLOAD_LIMIT} from './lib/upload-policy.mjs';
 import {publicationSize} from './lib/billing-policy.mjs';
+import {OwnershipRegistry} from './lib/ownership.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
 import { Maintenance } from './lib/maintenance.mjs';
@@ -27,6 +28,9 @@ const externalNodes=Boolean(process.env.CELLCLOUD_NODES_FILE);
 const cluster=externalNodes?await RemoteCluster.fromFile(process.env.CELLCLOUD_NODES_FILE):new Cluster(path.join(dataRoot,'nodes'),nodeBase);
 await cluster.startAll();
 const storage=new Storage(cluster,path.join(dataRoot,'manifests'));
+const ownershipEnabled=process.env.CELLCLOUD_ENABLE_EXPERIMENTAL_OWNERSHIP==='true';
+const ownership=ownershipEnabled?new OwnershipRegistry({file:path.join(dataRoot,'ownership.json'),storage,domain:process.env.CELLCLOUD_OWNERSHIP_DOMAIN||'http://127.0.0.1:'+apiPort}):null;
+if(ownership)await ownership.load();
 const kaspaRpc=new ReadOnlyKaspaRpc({url:process.env.CELLCLOUD_KASPA_RPC_URL||''});
 const testnet=new TestnetReview({rpc:kaspaRpc,storage,treasuryAddress:process.env.CELLCLOUD_TESTNET_TREASURY||'',poolAddress:process.env.CELLCLOUD_TESTNET_POOL||''});
 const testnetBroadcastEnabled=process.env.CELLCLOUD_ENABLE_TESTNET_BROADCAST==='true';
@@ -61,6 +65,7 @@ const dashboard=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
+    if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?ownership.state():{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
     if(req.method==='POST'&&url.pathname.startsWith('/api/kaspa/')){
       const data=JSON.parse((await body(req,250000)).toString()||'{}');
       if(url.pathname==='/api/kaspa/status'){json(res,await kaspaRpc.status());return;}
@@ -79,6 +84,8 @@ const dashboard=http.createServer(async(req,res)=>{
     try{
       if(url.pathname==='/api/inspect'){const {metadata}=inspectUpload(await body(req),url.searchParams.get('name')||'index.html');json(res,metadata);return;}
       if(url.pathname==='/api/publish'||url.pathname==='/api/demo'){
+        const author_pubkey=url.searchParams.get('author_pubkey')??undefined;
+        if(author_pubkey!==undefined&&!ownership)throw Error('EXPERIMENTAL_OWNERSHIP_DISABLED');
         let files,sizeBytes;
         if(url.pathname==='/api/demo'){const bytes=await fs.readFile(demoPath);files={'index.html':bytes};sizeBytes=bytes.length;}
         else {
@@ -89,13 +96,15 @@ const dashboard=http.createServer(async(req,res)=>{
         if(!Object.hasOwn(TIER_LIMITS,tier))throw Error('INVALID_TIER');
         if(sizeBytes>TIER_LIMITS[tier])throw Error('PLAN_SIZE_EXCEEDED');
         if(sizeBytes>PILOT_UPLOAD_LIMIT)throw Error('LIMIT_50_MB');
-        const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes});
+        const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey});
         // Only acknowledge success after verified reconstruction of every resource.
         for(const f of manifest.files)await storage.read(id,f.name);
         const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),url:siteUrl(id),verified:true,merkleRoots:manifest.files.flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
         if(!deployments.some(d=>d.id===id))deployments.push(result);json(res,result);return;
       }
       const data=JSON.parse((await body(req,4096)).toString()||'{}');
+      if(url.pathname==='/api/ownership/challenge'&&ownership){json(res,await ownership.challenge(data));return;}
+      if(url.pathname==='/api/ownership/authorize'&&ownership){json(res,await ownership.authorize(data));return;}
       if(url.pathname==='/api/version'){json(res,appInfo(await versions.change(data)));return;}
       if(url.pathname==='/api/node'){
         if(!Number.isInteger(data.id)||data.id<0||data.id>5||!['start','stop'].includes(data.action))throw Error('INVALID_NODE_ACTION');

@@ -10,7 +10,7 @@ Functions Vercel são stateless, com filesystem de leitura e scratch temporário
 
 ## Repositório
 
-Enviar a branch main para o repositório privado bananaishere/kaspacellcloud. `.github/workflows/check.yml` instala o lockfile, audita os ficheiros rastreados, testa e compila. Não contém credenciais nem executa deploy. O remote Git está configurado; esta preparação local não publica no GitHub/Vercel. O candidato estável tem a tag pilot-testnet-v0.2.0.
+Repositório: https://github.com/bananaishere/kaspacellcloud, branch main. `.github/workflows/check.yml` instala o lockfile, audita os ficheiros rastreados, testa e compila. Não contém credenciais nem executa deploy. A publicação GitHub não publica automaticamente na Vercel neste workflow. A tag local pilot-testnet-v0.2.0 conserva o piloto anterior à integração visual; a main inclui o novo visual e as ferramentas experimentais desativadas por defeito.
 
 Para um preview visual sem servidores, importar main na Vercel e deixar CELLCLOUD_PUBLIC_API_URL vazio. A interface abre, mas as operações de backend ficam indisponíveis. Para um piloto público funcional, configurar primeiro o backend persistente HTTPS e depois definir essa variável com a sua origem. Nunca fazer deploy de dados .local, recibos, identidades ou .env privados.
 
