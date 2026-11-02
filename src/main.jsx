@@ -4,7 +4,7 @@ import App from './App.jsx';
 import {LanguageContext} from './ui-language.jsx';
 import {request} from './service.js';
 
-const route=()=>location.hash.slice(1)||'home';
+const route=()=>location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
 function reportService(status){
   window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status}}));
   if(status)request('kaspa/receipts',{}).then(data=>window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:data.receipts}))).catch(()=>{});

@@ -1,5 +1,135 @@
 # Verificação local — 1 novembro 2026
 
+## Fecho do código local — 2 novembro 2026
+
+- adm-zip fixado em 0.6.1 e lockfile atualizado. A auditoria de dependências de
+  produção deixou de reportar os oito avisos da versão anterior. O mesmo limiar
+  passa a ser verificado na CI; isto não equivale a uma auditoria completa do código.
+- Regressão adicionada: cabeçalhos que declaram cerca de 4 GiB e tamanho zero com
+  conteúdo descomprimido real são recusados. O arquivo válido de referência continua legível.
+- Snapshot extraído de staging para diretório novo, sem node_modules, dados privados
+  ou ficheiros .env locais. Instalação offline com lockfile, 55 testes e build aprovados
+  nessa cópia limpa. Auditor de staging: 137 ficheiros, sem caminhos privados/gerados
+  nem padrões reconhecidos de credenciais; fixture original e SDK com hashes preservados.
+- App 5191 reiniciada com a dependência corrigida e a configuração testnet existente.
+  Duas aplicações, seis provas e dois recibos preservados; reconstrução verificada
+  das oito publicações e dos quatro ZIPs originais. Verificação de repetição passou
+  novamente com oito recusas e zero pedidos de assinatura/broadcast.
+- Apenas um computador disponível, confirmado pelo utilizador. Testes entre máquinas,
+  backup externo e revisão independente continuam pendentes; ver MAINNET_READINESS.md.
+- Não houve push ou novo deploy; a consulta remota de Git foi recusada nesta execução.
+
+## Proteção contra repetição — verificação real local
+
+`node scripts/verify-duplicate-payments.mjs` testou as duas publicações pagas,
+usando para cada uma a carteira registada no respetivo recibo:
+
+- O escalão correto devolveu `PAYMENT_ALREADY_TRACKED` e identificou a transação original.
+- STANDARD e HEAVY foram recusados por não corresponderem ao tamanho dos manifestos MICRO.
+- UPDATE permaneceu bloqueado. Mudar o escalão não permitiu criar nova revisão.
+- Oito verificações aprovadas, zero pedidos à carteira, zero chamadas de broadcast
+  e os mesmos dois recibos antes/depois. Nenhum novo pagamento foi preparado ou enviado.
+
+Esta proteção identifica o par carteira pagadora / manifesto; não é uma proibição
+global de outra carteira pagar o mesmo conteúdo. A recuperação dos dois recibos
+num backup isolado também preservou a consulta de intenção existente.
+
+## Pagamentos reais no fluxo reorganizado — 2 novembro
+
+- KasWare: pagamento MICRO de 50 KAS testnet, taxa 0,004218 KAS, manifesto
+  `f771d5d779c1c57bf64170afd4b21899e127e86784063ee80fd9cdb090d35b4c`.
+  Transação `966ed7bc918555d6e43a2cd73f1bc37ab41ae10093270999886c714c55648c42`,
+  confirmada por consulta independente ao RPC (143 / 10 blocos na verificação).
+- Kastle: pagamento MICRO de 50 KAS testnet, taxa 0,004213 KAS, manifesto
+  `616309ef136c5d51198e594ba6527183791b7a6b846676353b6e49717ae567c8`.
+  Transação `5fe4fbe96dc2479a92c029aebaf7b122059adafb0cdaf063d95f77d132f9183d`,
+  confirmada por consulta independente ao RPC (267 / 10 blocos na verificação).
+- Ambos passaram por revisão, assinatura sem envio e envio explícito feito pelo
+  utilizador. Divisão 5% tesouraria / 95% pool. Nenhum envio foi repetido pelo agente.
+- Novo backup verificado: 638 ficheiros / 76 231 472 bytes. Restauro isolado preservou
+  2 aplicações, 6 provas, 8 publicações, 21 ficheiros, 4 ZIPs originais e os 2 recibos.
+  Reconstrução repetida com quatro nós desligados; zero ligações blockchain no restauro.
+- Esta evidência confirma o fluxo testnet local, não retenção permanente, remuneração
+  automática dos nós, UPDATE pago ou prontidão mainnet.
+
+## Estado atual — continuação local em 5191
+
+- 54 testes aprovados e compilação aprovada, incluindo os estados do novo seletor
+  e o transporte intacto do manifesto pela ponte opcional.
+- A ponte e o laboratório separado da Vercel foram encerrados a pedido do utilizador.
+  Não foi efetuado push nem novo deploy nesta fase de revisão visual.
+- Reinício de 5191 com `--payments`: duas aplicações, oito publicações e seis provas
+  preservadas. Novo backup verificado com 637 ficheiros / 76 228 923 bytes.
+- RPC consultado sem transação: HTTP 200, testnet-10, sincronizado, destinos válidos.
+  Envio controlado disponível; nenhuma transação foi preparada, assinada ou enviada
+  pela ativação. UPDATE pago e mainnet permanecem bloqueados.
+- Rótulos e avisos repetidos foram retirados da interface operacional; a indicação
+  TESTNET-10 na barra lateral e as confirmações financeiras mantêm-se.
+
+## Candidato de publicação — 2 novembro
+
+- Seletor de carteira integrado com cartões KasWare/Kastle, estado da ligação,
+  conta/rede e ação de desligar. Centrado na área útil do ecrã; foco regressa ao
+  botão do topo ao fechar. Verificado em PT/EN, dark/light e 390 px sem overflow.
+- As variantes de extensões disponíveis, não detetadas, conta ligada e operação
+  pendente são verificadas nos testes de interface. Nenhum provider foi injetado no navegador.
+- Menu Deploy nos dois idiomas; textos descrevem uma nuvem de células com conteúdo
+  verificável. Ficheiros ficam nos nós; o compromisso do manifesto pode ser incluído
+  numa transação Kaspa testnet. Não é anunciado armazenamento de ficheiros on-chain.
+- Laboratório público preparado com dados e domínio de assinatura próprios, preservando
+  5190 e 5191. Ponte autenticada com expiração de duas horas; broadcast e mainnet bloqueados.
+- Falta confirmar assinatura real no novo domínio com a extensão do utilizador após
+  a publicação. Os ciclos nativos locais anteriores permanecem a evidência de autoria.
+
+## 2 novembro: fluxo guiado e navegação
+
+- Suite completa: 53 testes aprovados; compilação aprovada. Os testes focados de
+  interface/rascunhos passaram novamente após as últimas traduções.
+- Nova publicação reúne nome, armazenamento, revisão e consentimento. Biblioteca
+  reúne cartões com versões; conta e consulta de saldo/rede ficam na Visão geral.
+  Pagamentos testnet e recibos têm página própria. O seletor do topo não muda de página.
+- No navegador: nome preservado ao abrir/fechar seletor, rascunho guardado após reload,
+  retoma sem upload e remoção só de metadados locais. Nenhuma assinatura foi simulada
+  nem pedida automaticamente; as aplicações reais anteriores mantêm as seis provas.
+- Biblioteca revista em PT/EN, light/dark e 390 px, sem overflow horizontal. A largura
+  foi restaurada. Botões de gestão recusam conta errada/mainnet nos testes de interface.
+- UPDATE mostra 10 KAS como preço previsto; pagamento UPDATE permanece bloqueado.
+  Falta repetir o fluxo reorganizado com as extensões reais e revisão do utilizador.
+- Alterações continuam locais, ainda sem publicação GitHub/Vercel.
+  Ver [fluxo e limites dos rascunhos](PUBLICATION_WORKFLOW.md).
+
+## Estado atual: autoria nativa, Drive e restauro
+
+Correção de concorrência: `OPERATION_IN_PROGRESS` também era emitido pelo
+armazenamento durante manutenção e estava a ser apresentado como erro da carteira.
+O serviço passa a emitir `STORAGE_OPERATION_IN_PROGRESS`; o frontend distingue a
+origem, incluindo respostas de backends antigos. Desafios e autorizações podem
+decorrer durante reparação de células, mantendo exclusão entre operações de primeiro
+plano e a fila de gravação do diário de autoria. Teste determinístico cobre o cenário.
+Após reiniciar 5191, as quatro provas foram preservadas e um desafio UPDATE KasWare
+de revisão 2 respondeu HTTP 200 com manutenção ativa, sem assinar nem aplicar a versão.
+
+- `pnpm test`: 49 testes aprovados, zero falhas; `pnpm build` aprovado. Inclui
+  espera limitada para consultas a carteira ocupada, sem repetir assinaturas.
+- CREATE real KasWare e Kastle: duas provas KIP-5 novamente verificadas pelo SDK,
+  dois endereços estáveis HTTP 200 com os manifestos esperados.
+- KasWare e Kastle CREATE, UPDATE e rollback reais confirmados independentemente:
+  ambas na revisão 3, seis provas totais verificadas pelo SDK, os dois endereços
+  estáveis HTTP 200 novamente nos respetivos manifestos originais. Sem pagamentos.
+- Backup isolado: 637 ficheiros, 76 228 923 bytes; restauro verificou 2 aplicações
+  assinadas, 6 provas, 8 publicações, 21 ficheiros e 4 ZIPs originais. Reconstrução
+  repetida com quatro nós desligados; zero ligações blockchain.
+- Drive: ZIP sem index na raiz, ficheiros genéricos, download exato, PT/EN,
+  MIME/anexos, intervalos de bytes, reinício e restauro cobertos por testes.
+  Download real pelo navegador comparado por SHA-256; ver DRIVE_MODE.md.
+- GitHub/Vercel já tiveram publicação do piloto anterior. Estas novas alterações
+  estão locais na branch de desenvolvimento. A ponte temporária anterior expirou.
+- Mainnet e UPDATE pago permanecem bloqueados. Faltam nós independentes persistentes,
+  ensaio de restauro fora desta máquina e revisão de segurança antes de dinheiro real.
+
+As secções seguintes são o histórico de verificações anteriores; os estados antigos
+de publicação, pagamentos e integração de carteira não substituem o estado acima.
+
 ## Estado mais recente: interface integrada e preparação GitHub
 
 - `pnpm test`: **43 testes aprovados**, zero falhas; `pnpm build` aprovado. As secções seguintes conservam o histórico de verificações anteriores e não substituem este estado.

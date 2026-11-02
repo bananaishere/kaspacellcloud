@@ -1,9 +1,11 @@
 # Autoria assinada — desenvolvimento local
 
-O modo adicional de aliases assinados, testado localmente mas ainda sem integração
-nas carteiras reais, está descrito em [OWNED_ALIASES.md](OWNED_ALIASES.md).
+O estado atual do modo adicional, incluindo revisão na interface e CREATE real
+com KasWare/Kastle, está em [OWNED_ALIASES.md](OWNED_ALIASES.md).
+As secções seguintes descrevem a API original sem aliases; ativar também
+`CELLCLOUD_ENABLE_OWNED_ALIASES` usa provas v2 e altera os novos endereços pelo diário.
 
-Esta base experimental está na branch development/ownership-backups. O candidato estável pilot-testnet-v0.2.0 mantém UPDATE pago bloqueado. Não publicar esta branch como se a autorização completa de versões estivesse terminada.
+Esta base experimental está na branch development/owned-aliases. UPDATE pago e mainnet continuam bloqueados. CREATE, UPDATE e rollback nativos foram confirmados com KasWare e Kastle. O restauro isolado verificou as seis provas e preservou os dois destinos finais na revisão 3.
 
 ## O que é verificado
 

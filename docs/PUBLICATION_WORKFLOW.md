@@ -1,0 +1,73 @@
+# Fluxo guiado local — 2 novembro 2026
+
+## Testes locais atuais
+
+A ponte pública foi encerrada por preferência do utilizador. Os testes continuam
+em 5191. O laboratório conserva as duas aplicações, oito publicações e seis provas
+de autoria; existe um backup verificado anterior ao reinício.
+
+Para ativar pagamentos testnet de forma explícita, usando a configuração privada:
+
+    node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments
+
+Sem `--payments`, o launcher mantém RPC/envio desativados. Com essa opção, exige
+configuração RPC; o backend valida destinos e a rede testnet-10. Mainnet e UPDATE
+pago continuam bloqueados. A ativação não assina nem envia pagamentos: o utilizador
+tem de rever, assinar e confirmar o envio na interface. O RPC real foi verificado
+sincronizado e na testnet-10 após o reinício.
+
+A interface concentra a indicação TESTNET-10 no fundo da barra lateral, sem o
+rótulo NAVEGAÇÃO, banner repetido ou etiquetas de piloto em cada página. A revisão
+financeira mantém a rede, valores, destinos, taxa e consentimento. Os limites
+continuam documentados e disponíveis em Como funciona.
+
+O laboratório de autoria em http://127.0.0.1:5191/ usa agora esta navegação:
+
+- **Visão geral:** conta ligada, consulta de saldo/rede e totais do laboratório.
+- **Biblioteca:** publicações concluídas com nome, cartões expansíveis e versões.
+- **Nova publicação:** nome, ficheiro, plano calculado, armazenamento e revisão de autoria.
+- **Pagamentos de teste:** revisão financeira, assinatura, envio explícito e recibos.
+- **Como funciona:** explicação do piloto.
+
+O botão fixo do topo abre o seletor para ligar, trocar ou desligar a extensão sem
+abandonar o formulário atual. Saldo e pagamentos dependem de RPC configurado;
+o laboratório de autoria mantém RPC e envio desativados. Não é mostrado saldo fictício.
+
+## Criar, retomar e gerir
+
+Em Nova publicação, escolher um nome antes de guardar o ficheiro. O tamanho e o ZIP
+expandido determinam o plano; Heavy acima do limite do piloto continua indisponível.
+Depois do armazenamento verificado, a revisão e o consentimento de autoria ficam
+na mesma página. Só uma resposta de autoria verificada conclui o endereço assinado.
+
+Depois do upload, metadados mínimos do rascunho ficam no localStorage deste navegador,
+separados pela identidade da instância. Permitem retomar sem reenviar bytes. Não são
+guardados ficheiros, tokens, desafios ou assinaturas no rascunho. Não equivalem a prova
+de autoria, não fazem parte do backup do serviço e não sincronizam entre navegadores.
+Antes de concluir o upload, atualizar a página exige voltar a selecionar o ficheiro.
+
+Ficheiros antigos com author_pubkey, ainda sem aplicação assinada, podem ser retomados
+em Publicações avulsas / anteriores. Ficheiros sem chave não podem receber dono retroativo.
+Retirar um rascunho remove só metadados locais; não apaga conteúdo do armazenamento.
+
+Na Biblioteca, expandir o cartão para abrir, copiar o endereço/dados, verificar integridade,
+carregar uma atualização ou escolher Restaurar esta versão. A gestão exige a carteira do
+autor em testnet-10. Restaurar também requer revisão e uma nova assinatura; não executa
+uma alteração automaticamente. Hashes completos e mensagem integral ficam nos detalhes.
+
+UPDATE tem preço previsto de 10 KAS. O fluxo de atualização mostra essa taxa, em vez dos
+escalões de criação, mas UPDATE pago continua bloqueado. A autorização desta fase não cobra
+KAS. Pagamento testnet é um fluxo separado, com valores e destinatários revistos explicitamente.
+
+## Verificação
+
+Testes cobrem isolamento de rascunhos por instância, recuperação, remoção, metadados mínimos,
+conclusão baseada em provas do serviço, versões históricas ainda por autorizar, recusa de
+gestão pela conta errada/mainnet, nomes escapados e tradução. No navegador foram verificados
+o seletor sem perda do nome, o rascunho após reload, a retoma sem novo upload e a remoção só
+dos metadados de teste. As assinaturas nativas dos ciclos anteriores continuam no diário.
+O fluxo reorganizado ainda deve ser repetido pelo utilizador com as extensões reais.
+
+Os dados continuam a ser a visão do operador do piloto. Não existe filtragem autenticada
+por utilizador nem privacidade de ficheiros. O laboratório antigo 5190 é preservado;
+as novas alterações não foram publicadas no GitHub/Vercel.

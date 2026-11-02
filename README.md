@@ -8,21 +8,41 @@ Piloto funcional de publicação e recuperação verificável de aplicações we
 
 ## Interface integrada
 
-A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral dá acesso a aplicações, publicação, carteira, recibos e guia. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada.
+A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. No novo laboratório de autoria, a barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Deploy, Pagamentos e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
 
 O visual aprovado está integrado nos controlos reais de upload, versões, KasWare/Kastle e revisão/envio testnet. O upload guarda e verifica os dados sem cobrar KAS; preparar, assinar e enviar o pagamento continuam a ser passos separados. O plano é calculado pelo tamanho considerado, incluindo ZIP expandido. Uma redução manual incompatível bloqueia a publicação.
 
-**A lista é a visão do operador do laboratório.** Ligar uma carteira não prova a propriedade das publicações nem ativa filtragem por utilizador. A integração da prova de autoria ainda está em desenvolvimento. Não apresentar este piloto como serviço público multiutilizador.
+**A lista é a visão do operador do laboratório.** Ligar uma carteira não prova a propriedade das publicações nem ativa filtragem pessoal autenticada. O laboratório adicional permite autorizar novas aplicações com uma mensagem assinada. Não apresentar este piloto como serviço público multiutilizador.
 
 `public/design-preview.html` mantém a proposta visual sem operações. A compilação reutiliza esse layout, monta os painéis React reais e produz a app funcional em `dist/index.html`. Ver [interface](docs/DESIGN_PREVIEW.md).
 
 ## Propriedade e backups
 
-A API experimental verifica provas KIP-5 de CREATE/UPDATE, chave do autor, raiz original, versão atual, validade e repetição. Fica **desativada por defeito**. Ainda não controla todas as alterações de endereços estáveis, não está integrada no consentimento das extensões reais e não desbloqueia UPDATE pago. Ver [limites da autorização](docs/OWNERSHIP_DEVELOPMENT.md).
+A API experimental verifica provas KIP-5 de CREATE/UPDATE, chave do autor, raiz original, versão atual, validade e repetição. Fica **desativada por defeito**. O laboratório `node scripts/dev-ownership.mjs` abre em http://127.0.0.1:5191 com dados separados, revisão e consentimento nas carteiras reais. CREATE com KasWare e Kastle foi confirmado criptograficamente. Neste modo, apenas provas válidas alteram novos endereços assinados; endereços antigos ficam em leitura. UPDATE pago permanece bloqueado. Ver [limites da autorização](docs/OWNED_ALIASES.md).
 
-O backup persistente pode ser verificado e restaurado para um diretório novo, sem substituir os dados ativos. Um restauro isolado recuperou 1 aplicação estável, 2 publicações e 2 recibos, com leitura mesmo após desligar 4 dos 6 nós restaurados. O backup inclui identidade privada e deve ficar fora do Git, protegido e guardado também fora deste computador. Ver [backup e restauro](docs/BACKUP_RESTORE.md).
+O backup persistente pode ser verificado e restaurado para um diretório novo, sem substituir os dados ativos. O ensaio mais recente recuperou 2 aplicações assinadas, 6 provas reais de autoria (CREATE, UPDATE e rollback com KasWare e Kastle), 8 publicações e 4 ZIPs originais, com leitura mesmo após desligar 4 dos 6 nós restaurados. O backup inclui identidade privada e deve ficar fora do Git, protegido e guardado também fora deste computador. Ver [backup e restauro](docs/BACKUP_RESTORE.md).
+
+ZIPs sem `index.html` na raiz e ficheiros genéricos abrem em modo Drive, com lista de ficheiros e download exato do ZIP original. Ver [modo Drive e limites](docs/DRIVE_MODE.md).
 
 ## Arranque local
+
+### Fluxo atual com autoria — 5191
+
+Depois de instalar as dependências, `node scripts/dev-ownership.mjs` inicia o fluxo
+Deploy/Biblioteca com assinatura de autoria, sem RPC nem pagamentos. Os dados ficam
+em `.local/ownership-lab`. Criar um nome, carregar um ficheiro e autorizar na mesma
+página; depois expandir o cartão na Biblioteca para atualizar ou restaurar versões.
+
+Para os testes financeiros já configurados nesta máquina:
+
+    node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments
+
+O ficheiro privado não é distribuído. A opção exige RPC e destinos testnet válidos;
+cada envio requer revisão, assinatura e consentimento explícito. KasWare e Kastle
+completaram CREATE/UPDATE/rollback e pagamentos MICRO confirmados. Mainnet e UPDATE
+pago continuam desativados. Os ficheiros ficam nos nós; a transação inclui o manifesto.
+
+### Modo clássico — 5188
 
 Node.js 24 e pnpm 11.25.0:
 
@@ -50,15 +70,15 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Reed–Solomon 10+20, células 128 KiB | Implementado/testado; codec experimental sem auditoria |
 | SHA-256, Merkle e reconstrução verificada | Funcionais |
 | Armazenamento e tolerância a quatro nós desligados | Testados em seis processos na mesma máquina |
-| Endereços imutáveis, atualização e rollback | Funcionais; controlo por operador do piloto |
-| Histórico de endereços estáveis | Assinado pelo operador e replicado; recuperação sem cache com quatro nós concordantes |
+| Endereços imutáveis, atualização e rollback | Novos aliases exigem assinatura do autor no modo de autoria; legado em leitura |
+| Histórico de endereços estáveis | Diário de autoria local e em backup; registo legado do operador assinado/replicado |
 | Token de acesso e CORS para piloto privado | Implementados/testados |
-| Frontend Vercel e GitHub CI | Configurados; Vercel ainda não publicada |
+| Frontend Vercel e GitHub CI | Publicados; estas novas alterações locais ainda não publicadas |
 | Conectores nativos KasWare e Kastle | Ligação de ambas reportada; assinatura/envio/confirmação reais KasWare aprovados. Ciclo completo Kastle/Micro confirmado no RPC |
 | Revisão testnet, snapshot RPC e assinatura sem envio | Implementados e testados com RPC real; configuração vazia por defeito |
-| Transação testnet confirmada | Teste real KasWare aprovado; mainnet desativada |
+| Transação testnet confirmada | Testes reais KasWare e Kastle aprovados no fluxo atual; mainnet desativada |
 | Contratos de armazenamento | Ainda não implementados |
-| Cobrança por tamanho e proteção de repetição | Validação pelo manifesto e pelos recibos; UPDATE bloqueado por falta de autorização |
+| Cobrança por tamanho e proteção de repetição | Validação pelo manifesto e pelos recibos; faturação UPDATE ainda bloqueada |
 | Nós independentes por HTTP autenticado, réplicas de manifestos e reparação periódica | Implementados e testados localmente; instalação física entre máquinas pendente |
 | Kaspa: construção de transações testnet | SDK e fixtures; fluxo testnet real aprovado com KasWare |
 | Descoberta P2P, PoR e incentivos | Ainda não implementados |
@@ -66,6 +86,13 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 Limite experimental: 50 MiB por upload; Micro 5 MiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy mantém o preço previsto de 250 KAS mas esta fase ainda não aceita 500 MB. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
 
 ## GitHub e Vercel
+
+O candidato atual inclui Drive, criação/atualização/restauro assinados e o fluxo guiado
+Deploy/Biblioteca. O seletor de carteiras acompanha os dois temas. Para testar estas
+operações no domínio Vercel sem contratar serviços, usar o laboratório isolado e a
+[ponte HTTPS temporária](docs/LOCAL_TEST_BRIDGE.md). Este computador deve permanecer
+ligado; a ponte expira em duas horas e exige código privado. O diário de autoria local
+não é migrado para outro domínio. A integração pública não ativa mainnet nem broadcast.
 
 Repositório de destino: [bananaishere/kaspacellcloud](https://github.com/bananaishere/kaspacellcloud). A versão marcada `pilot-testnet-v0.2.0` é o candidato estável do piloto. Trabalho experimental de propriedade/backup fica numa branch de desenvolvimento separada.
 
@@ -97,3 +124,5 @@ Para testar o modo de nós independentes no mesmo computador: pnpm dev:network, 
 A preparação Kaspa offline constrói transações testnet com saídas exatas 95%/5% e compromisso do manifesto. Existe também um fluxo opcional de revisão com RPC de leitura e conectores nativos KasWare/Kastle. Sem configuração RPC/des­tinos, não há ligações à blockchain. Existe envio controlado opcional de testnet, com recibos e acompanhamento; pagamentos mainnet continuam inativos. Ver docs/TESTNET_SEND.md. Ver docs/KASPA_TESTNET.md e docs/WALLETS.md.
 
 Preparação Git local e exclusões privadas: [docs/GITHUB_RELEASE.md](docs/GITHUB_RELEASE.md).
+
+Critérios e trabalho ainda pendente para mainnet: [docs/MAINNET_READINESS.md](docs/MAINNET_READINESS.md).

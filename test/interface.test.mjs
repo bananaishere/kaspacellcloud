@@ -6,7 +6,9 @@ import {translate} from '../src/ui-translations.js';
 
 test('functional shell replaces demonstration controls with real operations and fails on incompatible templates',async()=>{
   const preview=await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),html=appShell(preview);
-  for(const name of ['status','deploy','wallet','apps'])assert.equal(html.split(`id="operations-${name}"`).length-1,1);
+  for(const name of ['status','deploy','wallet','apps','payments'])assert.equal(html.split(`id="operations-${name}"`).length-1,1);
+  assert.match(html.slice(html.indexOf('data-section="overview"'),html.indexOf('data-section="apps"')),/id="operations-wallet"/);
+  assert.match(html.slice(html.indexOf('data-section="receipts"')),/id="operations-payments"/);
   assert.match(html,/CELLCLOUD_APP_MODE=true/);assert.match(html,/src="\/main.js"/);
   assert.doesNotMatch(html,/id="concept-file"|id="wallet-preview"/);
   assert.doesNotMatch(html,/data-page="home"|WORKSPACE/);
@@ -20,4 +22,5 @@ test('English consent keeps signing separate from explicit testnet broadcast and
   assert.match(translate('Confirmo enviar estes KAS de teste na testnet-10, para os destinos acima, com a taxa apresentada.','en'),/confirm sending these test KAS/);
   for(const value of ['100.00000000 KAS','0.00282800 KAS','87970df486a1ad24d05502c14e48f115dba461d573e7960ccf61288180e2fa69','kaspatest:qzjcjy6emyjjayp44tqzdaflqja54ckxkqrcvwfejqyhgpkq8ukj6hmdrrqa2'])assert.equal(translate(value,'en'),value);
   assert.equal(translate('Preparar revisão testnet','pt'),'Preparar revisão testnet');
+  assert.equal(translate('Copiar dados','en'),'Copy data');
 });

@@ -9,6 +9,8 @@ import { inspectUpload } from './lib/archive.mjs';
 import {TIER_LIMITS,PILOT_UPLOAD_LIMIT} from './lib/upload-policy.mjs';
 import {publicationSize} from './lib/billing-policy.mjs';
 import {OwnershipRegistry} from './lib/ownership.mjs';
+import {manifestEntries} from './lib/manifest-entries.mjs';
+import {driveView,fileType,safeDriveInline,sendBytes} from './lib/drive-view.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
 import { Maintenance } from './lib/maintenance.mjs';
@@ -45,7 +47,7 @@ const deployments=[];let busy=false;
 await fs.mkdir(storage.root,{recursive:true});
 const knownIds=new Set((await fs.readdir(storage.root)).filter(f=>/^[a-f0-9]{64}\.json$/.test(f)).map(f=>f.slice(0,-5)));
 for(const id of await cluster.listManifests())knownIds.add(id);
-for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
+for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,mode:m.mode||'web',hasOriginalArchive:Boolean(m.originalArchive),files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
 const repairInterval=Number(process.env.CELLCLOUD_REPAIR_INTERVAL_MS??30000);
 if(!Number.isSafeInteger(repairInterval)||repairInterval<0||repairInterval>0&&repairInterval<5000)throw Error('INVALID_REPAIR_INTERVAL');
 const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy,registryRepair:()=>versions.repair(),intervalMs:repairInterval});
@@ -55,7 +57,6 @@ function appInfo(app){return {...app,url:originUrl('app-'+app.id)};}
 function allApps(){return [...versions.apps.map(app=>({...app,legacyReadOnly:ownedAliases})),...(ownership?.apps()||[])];}
 function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(value));}
 async function body(req,max=50*1024*1024){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('LIMIT_50_MB');chunks.push(b);}return Buffer.concat(chunks);}
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const dashboard=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1:'+apiPort);
   try{
@@ -69,6 +70,7 @@ const dashboard=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
     if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?ownership.state():{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
+    if(req.method==='GET'&&url.pathname==='/api/ownership/publication'&&ownership){json(res,await storage.manifest(url.searchParams.get('id')));return;}
     if(req.method==='POST'&&url.pathname.startsWith('/api/kaspa/')){
       const data=JSON.parse((await body(req,250000)).toString()||'{}');
       if(url.pathname==='/api/kaspa/status'){json(res,await kaspaRpc.status());return;}
@@ -82,27 +84,31 @@ const dashboard=http.createServer(async(req,res)=>{
     }
     if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
-    if(busy||maintenance.running){json(res,{error:'OPERATION_IN_PROGRESS'},409);return;}
+    // Ownership only reads immutable manifests and writes its own serialized journal.
+    // It may overlap shard repair, but never another foreground storage operation.
+    const ownershipRequest=Boolean(ownership)&&['/api/ownership/challenge','/api/ownership/authorize'].includes(url.pathname);
+    if(busy||maintenance.running&&!ownershipRequest){json(res,{error:'STORAGE_OPERATION_IN_PROGRESS'},409);return;}
     busy=true;
     try{
       if(url.pathname==='/api/inspect'){const {metadata}=inspectUpload(await body(req),url.searchParams.get('name')||'index.html');json(res,metadata);return;}
       if(url.pathname==='/api/publish'||url.pathname==='/api/demo'){
         const author_pubkey=url.searchParams.get('author_pubkey')??undefined;
         if(author_pubkey!==undefined&&!ownership)throw Error('EXPERIMENTAL_OWNERSHIP_DISABLED');
-        let files,sizeBytes;
+        let files,sizeBytes,originalArchive,mode;
         if(url.pathname==='/api/demo'){const bytes=await fs.readFile(demoPath);files={'index.html':bytes};sizeBytes=bytes.length;}
         else {
           const bytes=await body(req),name=url.searchParams.get('name')||'index.html';
-          const inspected=inspectUpload(bytes,name);files=inspected.files;sizeBytes=inspected.metadata.sizeBytes;
+          const inspected=inspectUpload(bytes,name);files=inspected.files;sizeBytes=inspected.metadata.sizeBytes;originalArchive=inspected.originalArchive;mode=inspected.mode;
         }
         const tier=url.searchParams.get('tier')||'STANDARD';
         if(!Object.hasOwn(TIER_LIMITS,tier))throw Error('INVALID_TIER');
         if(sizeBytes>TIER_LIMITS[tier])throw Error('PLAN_SIZE_EXCEEDED');
         if(sizeBytes>PILOT_UPLOAD_LIMIT)throw Error('LIMIT_50_MB');
-        const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey});
+        const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey,originalArchive,mode});
         // Only acknowledge success after verified reconstruction of every resource.
         for(const f of manifest.files)await storage.read(id,f.name);
-        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,merkleRoots:manifest.files.flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
+        if(manifest.originalArchive)await storage.readOriginalArchive(id);
+        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),mode:manifest.mode||'web',hasOriginalArchive:Boolean(manifest.originalArchive),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,merkleRoots:manifestEntries(manifest).flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
         if(!deployments.some(d=>d.id===id))deployments.push(result);json(res,result);return;
       }
       const data=JSON.parse((await body(req,4096)).toString()||'{}');
@@ -116,7 +122,8 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/repair'){json(res,await storage.repair(data.id));return;}
       if(url.pathname==='/api/verify'){
         const m=await storage.manifest(data.id),results=[];for(const f of m.files){const b=await storage.read(data.id,f.name);results.push({name:f.name,bytes:b.length,sha256:f.sha256,verified:true});}
-        json(res,{verified:true,files:results});return;
+        if(m.originalArchive)await storage.readOriginalArchive(data.id);
+        json(res,{verified:true,files:results,...(m.originalArchive?{originalArchiveVerified:true}:{})});return;
       }
       json(res,{error:'NOT_FOUND'},404);
     }finally{busy=false;}
@@ -128,10 +135,14 @@ const gateway=http.createServer(async(req,res)=>{
     const host=req.headers.host?.split(':')[0],app=allApps().find(a=>host==='app-'+a.id+'.'+domain),deployment=app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);
     if(!deployment){res.writeHead(404).end('Unknown deployment origin');return;}
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
-    const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname.slice(1)||'index.html');
-    const bytes=await storage.read(deployment.id,name);
-    res.writeHead(200,{'Content-Type':types[path.extname(name)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-CellCloud-Manifest':deployment.id,'X-CellCloud-Verified':'sha256','Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"});
-    res.end(req.method==='HEAD'?undefined:bytes);
+    const url=new URL(req.url,'http://localhost'),manifest=await storage.manifest(deployment.id),drive=manifest.mode==='drive'||!manifest.files.some(file=>file.name==='index.html');
+    const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-CellCloud-Manifest':deployment.id,'X-CellCloud-Verified':'sha256','Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"};
+    if(url.pathname==='/'&&url.searchParams.get('__cellcloud')==='original-zip'){
+      const bytes=await storage.readOriginalArchive(deployment.id);sendBytes(req,res,bytes,{type:'application/zip',name:manifest.originalArchive.name,attachment:true,headers:{...headers,'X-CellCloud-SHA256':manifest.originalArchive.sha256}});return;
+    }
+    if(url.pathname==='/'&&drive){const html=Buffer.from(driveView(manifest,deployment.id,url.searchParams.get('lang')||'pt'));res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8','Content-Length':html.length,'X-CellCloud-Verified':'manifest-sha256','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}).end(req.method==='HEAD'?undefined:html);return;}
+    const name=decodeURIComponent(url.pathname.slice(1)||'index.html'),bytes=await storage.read(deployment.id,name),attachment=url.searchParams.get('__cellcloud')==='download'||drive&&!safeDriveInline(name);
+    sendBytes(req,res,bytes,{type:drive&&!safeDriveInline(name)?'application/octet-stream':fileType(name),name,attachment,headers:{...headers,...(drive?{'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}:{})}});
   }catch(e){res.writeHead(e.message==='FILE_NOT_FOUND'?404:503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('CellCloud: '+e.message);}
 });
 try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}

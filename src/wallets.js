@@ -1,4 +1,5 @@
 import {accountScript,verifyPaymentReview,verifySignedReview} from './wallet-verifier.js';
+import {ownershipPublicKey,verifyOwnershipChallenge,ownershipSignature,walletOperationInProgress} from './ownership-client.js';
 export function normalizeNetwork(network){const value=typeof network==='string'?network:'';return ['testnet-10','kaspa_testnet_10','kaspa_testnet10'].includes(value)?'testnet-10':['mainnet','kaspa_mainnet'].includes(value)?'mainnet':value||'unknown';}
 export function detectWallets(host=window){
   const result=[];
@@ -11,12 +12,24 @@ export class WalletConnection {
   clear(){this.epoch++;for(const cleanup of this.cleanups)cleanup();this.cleanups=[];this.session=null;this.onChange(null);}
   dispose(){this.clear();}
   async read(wallet){
+    // Only repeat read-only queries. Never retry a signature or a transaction request.
+    for(let attempt=0;;attempt++){
+      try{return await this.readOnce(wallet);}catch(error){
+        if(!walletOperationInProgress(error)||attempt>=3)throw error;
+        await new Promise(resolve=>setTimeout(resolve,150*2**attempt));
+      }
+    }
+  }
+  async readOnce(wallet){
     if(typeof wallet.provider.getNetwork!=='function')throw Error('A carteira não permite verificar a rede.');
     if(wallet.id==='kasware'&&typeof wallet.provider.getAccounts!=='function')throw Error('Esta versão da KasWare não permite rever a conta ligada.');
     const network=normalizeNetwork(await wallet.provider.getNetwork());
-    const address=wallet.id==='kastle'?(await wallet.provider.getAccount())?.address:(await wallet.provider.getAccounts())?.[0];
+    const account=wallet.id==='kastle'?await wallet.provider.getAccount():null;
+    const address=wallet.id==='kastle'?account?.address:(await wallet.provider.getAccounts())?.[0];
+    const rawKey=wallet.id==='kastle'?account?.publicKey:typeof wallet.provider.getPublicKey==='function'?await wallet.provider.getPublicKey():null;
+    const publicKey=rawKey?ownershipPublicKey(address,rawKey):null;
     if(normalizeNetwork(await wallet.provider.getNetwork())!==network)throw Error('A rede mudou durante a leitura da carteira.');
-    accountScript(address);return {id:wallet.id,name:wallet.name,address,network,signingSupported:wallet.id==='kastle'?typeof wallet.provider.signTx==='function':typeof wallet.provider.signPskt==='function'};
+    accountScript(address);return {id:wallet.id,name:wallet.name,address,network,publicKey,messageSigningSupported:Boolean(publicKey)&&typeof wallet.provider.signMessage==='function',signingSupported:wallet.id==='kastle'?typeof wallet.provider.signTx==='function':typeof wallet.provider.signPskt==='function'};
   }
   async connect(id){
     this.clear();const epoch=this.epoch,wallet=detectWallets(this.host).find(w=>w.id===id);if(!wallet)throw Error('Carteira não detetada neste navegador.');
@@ -30,7 +43,7 @@ export class WalletConnection {
   async current(){
     const session=this.session,epoch=this.epoch;if(!session)throw Error('Liga primeiro a carteira.');
     const next=await this.read(session.wallet);
-    if(epoch!==this.epoch||this.session!==session||this.host[next.id]!==session.wallet.provider||next.address!==session.snapshot.address||next.network!==session.snapshot.network){this.clear();throw Error('Conta ou rede alterada. Liga novamente a carteira.');}
+    if(epoch!==this.epoch||this.session!==session||this.host[next.id]!==session.wallet.provider||next.address!==session.snapshot.address||next.network!==session.snapshot.network||next.publicKey!==session.snapshot.publicKey){this.clear();throw Error('Conta ou rede alterada. Liga novamente a carteira.');}
     return next;
   }
   async signReview(plan,expected,{approved=false}={}){
@@ -42,5 +55,15 @@ export class WalletConnection {
     else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}});}
     if(epoch!==this.epoch||this.session!==session)throw Error('A carteira mudou durante a assinatura.');await this.current();
     verifyPaymentReview(plan,expected);verifySignedReview(plan.unsignedJson,signed);return {signedJson:signed,broadcast:false};
+  }
+  async signOwnership(challenge,expected,{approved=false}={}){
+    if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');
+    const current=await this.current();if(current.network!=='testnet-10'||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
+    verifyOwnershipChallenge(challenge,expected);
+    const session=this.session,epoch=this.epoch;
+    const signature=ownershipSignature(await session.wallet.provider.signMessage(challenge.message));
+    if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');
+    await this.current();verifyOwnershipChallenge(challenge,expected);
+    return {challengeId:challenge.challengeId,author_pubkey:current.publicKey,signature};
   }
 }

@@ -1,4 +1,10 @@
-const english={
+import {publicationEnglish} from './publication-translations.js';
+const english={...publicationEnglish,
+  'O armazenamento está a concluir outra operação. Aguarda alguns segundos e prepara novamente a revisão. Não há um pedido pendente na carteira.':'Storage is completing another operation. Wait a few seconds and prepare the review again. There is no pending wallet request.',
+  'A processar…':'Processing…',
+  'A aguardar a carteira e a verificar os dados. Não precisas de clicar novamente.':'Waiting for the wallet and verifying the data. No need to click again.',
+  'Revisão preparada. Confirma os dados antes de assinar.':'Review ready. Check the details before signing.',
+  'A carteira ainda está ocupada. Conclui ou fecha o pedido pendente na extensão e tenta novamente.':'The wallet is still busy. Complete or close the pending request in the extension, then try again.',
   'Atualizar ligação':'Refresh connection','Acesso ao serviço':'Service access','Ligar':'Connect','A contactar armazenamento…':'Contacting storage…',
   'Micro App':'Micro App','Standard (Base)':'Standard','Heavy App':'Heavy App','Updates / Fixes':'Updates / Fixes',
   'Até 5 MB':'Up to 5 MiB','Até 50 MB':'Up to 50 MiB','Até 500 MB':'Up to 500 MiB','Até 50 MB neste piloto':'Up to 50 MiB in this pilot',
@@ -55,6 +61,38 @@ const english={
   'Estado indisponível. Não repitas o pagamento; volta a consultar o recibo.':'Status unavailable. Do not repeat the payment; check the receipt again.',
   'O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.':'File or ZIP size has not been validated for this tier. Check the warnings.'
 };
+Object.assign(english,{
+  'Modo Drive: lista de ficheiros, abertura e download do original.':'Drive mode: file list, open files and download the original.',
+  'Modo Web: index.html será apresentado diretamente no navegador.':'Web mode: index.html will be displayed directly in the browser.',
+  'Preparar autoria para criar versões assinadas':'Prepare authorship for signed versions',
+  'Se desmarcares, podes testar o armazenamento sem carteira, mas esta publicação não poderá receber autoria retroativamente.':'If unchecked, you can test storage without a wallet, but this publication cannot be assigned an author retroactively.',
+  'Falta assinar a autoria do endereço estável.':'The stable address still needs your authorship signature.',
+  'A carteira ligada identifica a conta. Para autorizar versões, continua para a revisão e assina a mensagem.':'Connecting identifies your account. To authorize versions, continue to the review and sign the message.',
+  'Continuar: rever e assinar autoria':'Continue: review and sign authorship',
+  'Seleciona um nome e prepara a revisão. A carteira só abre no passo de assinatura.':'Choose a name and prepare the review. The wallet opens only at the signing step.',
+  'Selecionar ficheiro ou ZIP':'Choose file or ZIP',
+  'Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.':'Upload a file or ZIP. Websites open directly; other content opens in Drive mode.',
+  'Qualquer ficheiro ou ZIP até 50 MiB (Micro: 5 MiB). ZIP com index.html na raiz abre como site; sem index.html abre como Drive. São necessários os seis nós online.':'Any file or ZIP up to 50 MiB (Micro: 5 MiB). A ZIP with index.html at its root opens as a website; without it, Drive mode opens. All six nodes must be online.',
+  'Publicação com autoria':'Publication prepared for authorship',
+  'A chave pública fica incluída no manifesto. Depois do upload, abre Aplicações para rever e assinar a autorização do endereço estável.':'Your public key is included in the manifest. After uploading, open Applications to review and sign the stable address authorization.',
+  'Ligar carteira para autoria':'Connect wallet for authorship','Autoria e versões assinadas':'Authorship and signed versions',
+  'Assinas uma mensagem de autorização. A prova liga a chave da carteira à aplicação e à versão escolhida. Não é uma transação nem movimenta KAS.':'You sign an authorization message binding your wallet key to the selected application and version. This is not a transaction and does not move KAS.',
+  'Liga uma carteira testnet-10 com chave pública e assinatura de mensagens compatível.':'Connect a testnet-10 wallet supporting public keys and compatible message signing.',
+  'Autor ligado:':'Connected author:','Aplicação assinada':'Signed application','Criar aplicação assinada':'Create signed application','Publicação com a tua chave':'Publication with your key','Preparar revisão de autoria':'Prepare authorship review',
+  'As publicações antigas não recebem proprietário retroativamente. Para testar autoria, publica novamente com a chave da carteira ligada.':'Legacy publications are not assigned an owner retroactively. To test authorship, publish again with your connected wallet key.',
+  'Revisão de autoria — sem pagamento':'Authorship review — no payment','Operação:':'Operation:','Domínio:':'Domain:','Aplicação:':'Application:','Raiz original:':'Original root:','Versão anterior:':'Previous version:','Nova versão:':'New version:','Merkle original:':'Original Merkle:','Merkle nova:':'New Merkle:','Autor:':'Author:',
+  'Mensagem integral a assinar':'Full message to sign','Confirmei a aplicação, a versão e a autorização. A assinatura permite aplicar esta alteração e não envia KAS.':'I checked the application, version and authorization. Signing allows this change to be applied and does not send KAS.',
+  'Assinar autoria e aplicar versão':'Sign authorship and apply version','A revisão de autoria expirou. Prepara uma nova.':'The authorship review expired. Prepare a new one.','Autoria verificada. Endereço estável atualizado sem pagamento.':'Authorship verified. Stable address updated without payment.',
+  'Os novos endereços exigem a assinatura do autor. Os antigos ficam em leitura. As provas são guardadas no coordenador e no backup; não são registos on-chain.':'New addresses require the author’s signature. Legacy addresses are read only. Proofs are stored in the coordinator and backup; they are not on-chain records.',
+  'A revisão não corresponde à seleção ou ao domínio desta página. Prepara uma nova revisão.':'The review does not match your selection or this page’s origin. Prepare a new review.',
+  'A chave pública não corresponde à conta ligada. Volta a ligar a carteira.':'The public key does not match the connected account. Reconnect your wallet.',
+  'A carteira mudou durante a assinatura. Prepara uma nova revisão.':'The wallet changed during signing. Prepare a new review.',
+  'A seleção mudou. Prepara uma nova revisão.':'The selection changed. Prepare a new review.',
+  'A assinatura não passou a verificação KIP-5. A autorização foi recusada.':'The signature failed KIP-5 verification. Authorization was rejected.',
+  'A carteira devolveu uma assinatura incompatível. É necessária uma assinatura Schnorr de 64 bytes.':'The wallet returned an incompatible signature. A 64-byte Schnorr signature is required.',
+  'Esta alteração exige a chave do autor original.':'This change requires the original author’s key.',
+  'Esta publicação antiga não tem chave de autoria. Publica novamente com a carteira ligada.':'This legacy publication has no author key. Publish again with your connected wallet.'
+});
 const patterns=[
   [/^Armazenamento ligado · (\d+)\/(\d+) nós online$/,(_,a,b)=>`Storage connected · ${a}/${b} nodes online`],
   [/^Escalão selecionado: (\w+) · (\d+) KAS previstos\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,a,b,c)=>`Selected tier: ${a} · ${b} KAS. Considered size: ${c} MiB.`],

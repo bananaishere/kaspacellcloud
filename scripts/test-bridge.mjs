@@ -6,8 +6,10 @@ import {randomBytes} from 'node:crypto';
 import {createTestBridge} from '../lab/lib/test-bridge.mjs';
 const root=path.resolve(import.meta.dirname,'..'),privateDir=path.join(root,'.local/bridge'),binary=path.join(root,'.local/tools/cloudflared.exe');
 const expiresAt=Date.now()+2*60*60*1000,token=randomBytes(32).toString('hex'),children=new Set(),tunnels=new Map(),origins=['https://kaspacellcloud.vercel.app','https://kaspacellcloud-bananalab360.vercel.app'];
+const upstreamApiPort=Number(process.env.CELLCLOUD_BRIDGE_API_PORT||5580),upstreamGatewayPort=Number(process.env.CELLCLOUD_BRIDGE_GATEWAY_PORT||5581);
+if([upstreamApiPort,upstreamGatewayPort].some(port=>!Number.isSafeInteger(port)||port<1024||port>65535))throw Error('INVALID_BRIDGE_UPSTREAM_PORT');
 await fs.mkdir(privateDir,{recursive:true});await fs.access(binary);
-const status=await fetch('http://127.0.0.1:5580/api/status').then(r=>r.json());if(!Array.isArray(status.nodes)||status.nodes.filter(n=>n.online).length!==6)throw Error('START_LOCAL_NETWORK_LAB_FIRST');
+const status=await fetch('http://127.0.0.1:'+upstreamApiPort+'/api/status').then(r=>r.json());if(!Array.isArray(status.nodes)||status.nodes.filter(n=>n.online).length!==6)throw Error('START_LOCAL_NETWORK_LAB_FIRST');
 function tunnel(port,host){
   if(tunnels.has(host))return tunnels.get(host);if(tunnels.size>=12)throw Error('TEST_BRIDGE_MAX_12_TUNNELS');
   const promise=new Promise((resolve,reject)=>{
@@ -19,10 +21,10 @@ function tunnel(port,host){
   });tunnels.set(host,promise);return promise;
 }
 async function expose(value){
-  const url=new URL(value);if(url.protocol!=='http:'||url.port!=='5581'||url.pathname!=='/'||url.search||url.hash||!/^([a-f0-9]{32}|app-[a-z0-9-]{1,58})\.localhost$/.test(url.hostname))throw Error('UNSAFE_GATEWAY_URL');
-  return tunnel(5581,url.host);
+  const url=new URL(value);if(url.protocol!=='http:'||url.port!==String(upstreamGatewayPort)||url.pathname!=='/'||url.search||url.hash||!/^([a-f0-9]{32}|app-[a-z0-9-]{1,58})\.localhost$/.test(url.hostname))throw Error('UNSAFE_GATEWAY_URL');
+  return tunnel(upstreamGatewayPort,url.host);
 }
-const bridge=http.createServer(createTestBridge({token,origins,expiresAt,expose}));await new Promise(resolve=>bridge.listen(5582,'127.0.0.1',resolve));
+const bridge=http.createServer(createTestBridge({token,origins,expiresAt,expose,upstream:'http://127.0.0.1:'+upstreamApiPort}));await new Promise(resolve=>bridge.listen(5582,'127.0.0.1',resolve));
 let publicApi;
 const admin=http.createServer((req,res)=>{
   if(!['127.0.0.1:5583','localhost:5583'].includes(req.headers.host)||req.headers.origin&&req.headers.origin!=='http://'+req.headers.host){res.writeHead(403).end();return;}

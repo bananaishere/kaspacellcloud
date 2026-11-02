@@ -3,6 +3,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {sdk} from '../kaspa/payment.mjs';
 import {merkle} from './integrity.mjs';
+import {manifestEntries} from './manifest-entries.mjs';
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const message=body=>'Kaspa CellCloud ownership authorization\n'+JSON.stringify(body);
 export class OwnershipRegistry {
@@ -22,8 +23,8 @@ export class OwnershipRegistry {
   async publication(id){
     if(!hex(id))throw Error('INVALID_OWNERSHIP_MANIFEST');const manifest=await this.storage.manifest(id);
     if(!hex(manifest.author_pubkey))throw Error('LEGACY_MANIFEST_HAS_NO_AUTHOR_PROOF');
-    if(!Array.isArray(manifest.files)||!manifest.files.length)throw Error('INVALID_OWNERSHIP_MANIFEST');
-    const roots=manifest.files.flatMap(file=>Array.isArray(file.stripes)?file.stripes.map(stripe=>stripe.root):[]);
+    if(!Array.isArray(manifest.files)||!manifestEntries(manifest).length)throw Error('INVALID_OWNERSHIP_MANIFEST');
+    const roots=manifestEntries(manifest).flatMap(file=>Array.isArray(file.stripes)?file.stripes.map(stripe=>stripe.root):[]);
     if(!roots.length||roots.some(root=>!hex(root)))throw Error('INVALID_OWNERSHIP_MERKLE_ROOT');
     return {author_pubkey:manifest.author_pubkey,merkleRoot:merkle(roots)};
   }

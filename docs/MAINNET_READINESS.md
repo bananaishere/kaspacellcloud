@@ -1,5 +1,36 @@
 # Critérios para terminar testnet e avaliar mainnet
 
+## Situação atual — 2 novembro 2026
+
+**Mainnet não pronta e continua bloqueada no código.** O utilizador confirmou que
+dispõe apenas deste computador. Não existem ainda nós em máquinas/falhas independentes
+nem ensaio de recuperação fora desta máquina. Não é necessário contratar serviços
+para continuar os testes locais; esses testes não substituem a validação externa.
+
+| Área | Evidência atual | Falta antes de avaliar mainnet |
+| --- | --- | --- |
+| Carteiras e pagamentos | KasWare e Kastle: MICRO, 95/5, assinaturas verificadas e confirmação RPC; recusa de repetição | Revisão independente de segurança e percurso mainnet com destinos/configuração próprios |
+| Autoria | CREATE, UPDATE e rollback reais com ambas; seis provas verificadas | Recuperação/replicação do diário entre operadores, autenticação individual e faturação UPDATE |
+| Conteúdo | Drive e Web, células, hashes, ZIP original exato e quatro nós desligados | Retenção e operação em máquinas independentes; política de capacidade e disponibilidade |
+| Backups | Restauro isolado com duas aplicações, oito publicações, seis provas e dois recibos | Cópia externa protegida e restauro numa máquina diferente |
+| Dependências | adm-zip atualizado de 0.5.18 para 0.6.1; auditoria de produção sem avisos conhecidos | Revisão do código/codec/SDK e monitorização contínua; auditoria de dependências não prova segurança completa |
+| Confirmação | Recibos persistentes e proteção contra repetição por carteira/manifesto | Substituir janela experimental de acompanhamento e validar recuperação prolongada/reorganizações |
+| Economia | Split atómico para tesouraria e endereço do pool | Retenção contratada, responsabilidade, incentivos/pagamentos aos operadores e regras de recuperação |
+
+### Próximas fases verificáveis
+
+1. Fechar a cópia de código reproduzível e o commit local, sem dados/identidades privadas.
+2. Continuar ensaios locais de reinício, indisponibilidade e restauro sem novos pagamentos.
+3. Quando existir outra máquina/operador, executar o procedimento de DISTRIBUTED.md,
+   testar TLS, perda de ligação, reinício e reconstrução a partir dos nós externos.
+4. Resolver as lacunas de retenção, recuperação do diário e confirmação duradoura;
+   definir o serviço que o pagamento efetivamente compra e testar a cobrança UPDATE.
+5. Obter revisão independente, repetir a matriz de falhas e só então preparar uma
+   configuração mainnet separada para aprovação. Não substituir strings testnet por mainnet.
+
+As secções seguintes conservam os critérios e o histórico inicial. Os pontos de
+autoria e carteiras que já passaram acima não devem ser tratados como por implementar.
+
 Estado em 1 novembro 2026: o fluxo Standard foi assinado pelo utilizador, verificado criptograficamente, enviado explicitamente e observado como aceite no RPC testnet-10. O recibo ficou associado ao manifesto Banana Arcade, com 5 KAS para tesouraria, 95 KAS para pool e 0,002828 KAS de taxa. Este sucesso valida o percurso do piloto; não valida o protocolo económico de armazenamento.
 
 ## Seleção e preços
@@ -8,11 +39,11 @@ Cada novo HTML escolhe o menor escalão compatível. Cada ZIP é previamente ins
 
 Micro: até 5 MiB, 50 KAS. Standard: acima de 5 até 50 MiB, 100 KAS. Heavy: acima de 50 até 500 MiB, 250 KAS previstos, mas o piloto continua limitado a 50 MiB de tamanho considerado. Mais de 500 MiB não cabe em nenhum escalão. UPDATE é uma operação explícita, não uma recomendação por tamanho, e conserva o teto experimental de 50 MiB. A inspeção ZIP tem ainda uma proteção de expansão de 100 MiB; arquivos acima desta proteção são rejeitados, não descomprimidos ilimitadamente.
 
-Atualização: o backend já calcula o plano obrigatório a partir do manifesto, volta a verificar esse tamanho na assinatura/envio e bloqueia repetição por conta/manifesto independentemente do escalão. Os metadados de arquivo que excedam o conteúdo expandido entram no hash do manifesto. UPDATE fica bloqueado até existir autorização de propriedade da aplicação; ainda não constitui um fluxo de atualização por carteira implementado.
+Atualização: o backend calcula o plano obrigatório a partir do manifesto, volta a verificar esse tamanho na assinatura/envio e bloqueia repetição por conta/manifesto independentemente do escalão. Os metadados de arquivo que excedam o conteúdo expandido entram no hash do manifesto. A autorização de UPDATE por carteira já foi implementada e testada; a sua faturação de 10 KAS continua bloqueada.
 
 ## Fechar a matriz testnet
 
-- Repetir revisão, assinatura, envio e confirmação com KasWare e Kastle, registando qual extensão/versão executou cada teste. As duas ligações foram testadas; o provedor de todos os envios reais não ficou identificado.
+- Revisão, assinatura, envio e confirmação com KasWare e Kastle já passaram. Registar também as versões das extensões numa campanha formal de homologação futura.
 - Testar Micro e o fluxo de atualização depois de vinculados à autorização correta. Heavy só depois de suportar e medir 500 MiB no backend ou ser explicitamente retirado da oferta pública.
 - Verificar cancelamento na extensão, troca de conta/rede, expiração, fundos insuficientes e tentativa de alterar plano/destinos.
 - Ensaiar reinício e perda de resposta após submit, RPC indisponível, duplo clique e tentativa de repetir pagamento. Os testes automatizados já simulam estes casos; completar ensaios operacionais sem repetir transações por engano.

@@ -1,8 +1,31 @@
 {
-  "name":"kaspa-cellcloud","version":"0.2.0","private":true,"type":"module",
-  "scripts":{"build":"node build.mjs","dev":"node scripts/dev.mjs","dev:network":"node scripts/dev-network.mjs","storage-node":"node lab/node.mjs","preview":"node serve.mjs","lab":"node lab/server.mjs","test":"node --test lab/test/lab.test.mjs test/*.test.mjs","test:http":"node lab/test/verify-http.mjs"},
-  "engines":{"node":"24.x"},
-  "dependencies":{"adm-zip":"0.5.18","lucide-react":"0.453.0","react":"18.3.1","react-dom":"18.3.1"},
-  "devDependencies":{"esbuild":"0.25.12","postcss":"8.5.31","tailwindcss":"3.4.19"},
-  "packageManager":"pnpm@11.25.0"
+  "name": "kaspa-cellcloud",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:network": "node scripts/dev-network.mjs",
+    "storage-node": "node lab/node.mjs",
+    "preview": "node serve.mjs",
+    "lab": "node lab/server.mjs",
+    "test": "node --test lab/test/lab.test.mjs test/*.test.mjs",
+    "test:http": "node lab/test/verify-http.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "adm-zip": "0.6.1",
+    "lucide-react": "0.453.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "postcss": "8.5.31",
+    "tailwindcss": "3.4.19"
+  },
+  "packageManager": "pnpm@11.25.0"
 }
