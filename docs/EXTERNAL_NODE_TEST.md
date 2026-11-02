@@ -1,5 +1,10 @@
 # Primeiro ensaio numa máquina e rede independentes
 
+**Arquivado por decisão do utilizador:** preparação externa/VPS cancelada em
+2 novembro 2026. Nenhum arranque está autorizado ou agendado por este guia.
+O trabalho atual segue [o fluxo local com carteira](LOCAL_TESTNET_FLOW.md).
+As secções seguintes preservam o plano anterior, não uma tarefa em curso.
+
 Estado em 2 novembro 2026: **preparação de código/configurações concluída para
 as duas etapas; standby à espera de infraestrutura WAN**. Ainda não executado
 externamente. A base do motor foi validada em `de209d0` com 77 testes; a preparação

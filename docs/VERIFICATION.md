@@ -1,5 +1,28 @@
 # Verificação local — 1 novembro 2026
 
+## Reorientação para UX local e carteira — 2 novembro 2026
+
+- Preparação de VPS cancelada; plano privado `plan-juOUwL` marcado como cancelado.
+  O instalador Ubuntu iniciado mas não publicado foi retirado. Nenhuma execução
+  --apply, instalação, certificado, firewall externa ou VM foi criada.
+- Deploy guarda/verifica e encaminha o mesmo manifesto para a revisão testnet,
+  sem nova escolha manual da publicação. Preparação não assina nem envia.
+  Assinatura na extensão e transmissão explícita continuam separadas e humanas.
+- Link associado ao recibo exige confirmação RPC atual, manifesto correspondente
+  e origem imutável válida. Pré-visualização anterior ao pagamento é identificada;
+  não se implementou um paywall nem hospedagem dos bytes na blockchain.
+- Encontrado 409 de manutenção na inspeção real do ZIP. Espera limitada aplicada
+  apenas a 409 pre-operation de inspeção/upload. Timeouts, falhas de rede, pedidos
+  de assinatura e transmissão de pagamentos não são repetidos automaticamente.
+- Bateria final: 83/83 aprovados; build concluído. PT/EN e light/dark revistos no
+  navegador. ZIP de 723 bytes selecionou MICRO, 50 KAS de teste, 47,5/2,5.
+- Preflight em leitura: seis nós online, RPC testnet-10, destinos e envio explícito
+  configurados. Fixture e logs: `.local/local-testnet/1793644505835/`.
+- Recibo anterior Kastle observado confirmado no RPC; novo link abriu Drive.
+  ZIP original reconstruído: 520040 bytes, SHA-256 igual ao esperado. Isto não é
+  um novo pagamento: zero assinaturas, drafts de pagamento ou envios reais nesta
+  preparação. A nova assinatura/envio aguarda o utilizador no Chrome com extensão.
+
 ## Configurações externas em standby — 2 novembro 2026
 
 - `scripts/prepare-external-lab.mjs` criou `.local/external-standby/plan-juOUwL`

@@ -2,6 +2,12 @@
 
 ## Situação atual — 2 novembro 2026
 
+Preparação externa/VPS cancelada pelo utilizador. A prioridade passou a
+[upload → revisão → assinatura → envio testnet → gateway local](LOCAL_TESTNET_FLOW.md).
+A rede pública de operadores, descoberta e incentivos continua por implementar;
+mineradores Kaspa não passam a executar armazenamento CellCloud ao confirmar
+uma transação. A configuração WAN anterior fica arquivada.
+
 **Mainnet não pronta e continua bloqueada no código.** O utilizador confirmou que
 dispõe apenas deste computador. Não existem ainda nós em máquinas/falhas independentes
 nem ensaio de recuperação fora desta máquina. Não é necessário contratar serviços

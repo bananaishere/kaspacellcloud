@@ -21,6 +21,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [sliceProgress, setSliceProgress] = useState(0);
   const [deployment, setDeployment] = useState(null);
+  const [testnetDeploy,setTestnetDeploy]=useState(true),[paymentRequest,setPaymentRequest]=useState(null);
   const [service, setService] = useState(null);
   const [error, setError] = useState('');
   const [serviceError, setServiceError] = useState('');
@@ -37,7 +38,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const targetApp=service?.apps?.find(app=>app.id===targetAppId);
   useEffect(()=>{setDrafts(readDrafts(localStorage,draftScope));setActiveDraft(null);},[draftScope]);
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
-  function startPublication(app){if(processingRef.current)return;setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);go('deploy');}
+  function startPublication(app){if(processingRef.current)return;setTestnetDeploy(!app);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);go('deploy');}
   function resumeDraft(draft){if(processingRef.current)return;setActiveDraft(draft);setPublicationName(draft.name);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go('deploy');}
   function renameDraft(value){setPublicationName(value);const next={...activeDraft,name:value};setActiveDraft(next);if(value.trim()){try{setDrafts(saveDraft(localStorage,draftScope,next));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}}}
   function discardDraft(){try{setDrafts(removeDraft(localStorage,draftScope,activeDraft.id));startPublication();}catch{setDraftWarning('Não foi possível atualizar o rascunho neste navegador. A autorização ficou guardada no serviço.');}}
@@ -81,10 +82,12 @@ export default function App({page,openRequest,onService,onWallet}) {
     if (!uploadedFile || processingRef.current) return;
     if(ownershipEnabled&&!publicationName.trim()){setError('Dá um nome à publicação antes de carregar o ficheiro.');return;}
     if(inspection!=='ready'||uploadValidation(checkedSize,selectedTier,service?.limits?.maxUploadBytes).blocked){setError('O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.');return;}
+    if(testnetDeploy&&(targetAppId||selectedTier==='UPDATE')){setError('O pagamento UPDATE continua desativado. Desmarca a preparação do pagamento para testar apenas autoria.');return;}
     processingRef.current=true;
     setIsProcessing(true);
     setSliceProgress(0);setError('');setDeployment(null);
     try{
+      if(testnetDeploy){const current=await walletConnection.current?.current();if(current?.network!=='testnet-10'||!current.signingSupported)throw Error('Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.');}
       const account=ownershipEnabled&&bindAuthor?await walletConnection.current?.current():null;
       if(ownershipEnabled&&bindAuthor&&(!account?.messageSigningSupported||account.network!=='testnet-10'))throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
       if(targetApp&&account?.publicKey!==targetApp.author_pubkey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
@@ -97,6 +100,7 @@ export default function App({page,openRequest,onService,onWallet}) {
         catch{setDrafts(previous=>[...previous.filter(item=>item.id!==draft.id),draft]);setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}
       }
       await refresh();
+      if(testnetDeploy){setPaymentRequest({manifestId:result.id,nonce:Date.now()});go('receipts');}
     }
     catch(e){setError(e.message);await refresh();}
     finally{setIsProcessing(false);processingRef.current=false;}
@@ -108,7 +112,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
     </div>}</div>,document.getElementById('operations-status'))}
-    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection}/></div>,document.getElementById('operations-wallet'))}
+    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest}/></div>,document.getElementById('operations-wallet'))}
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && (
           <div className="max-w-3xl mx-auto space-y-8">
@@ -183,13 +187,17 @@ export default function App({page,openRequest,onService,onWallet}) {
                 </div>
               </div>
 
+              <label className="wallet-confirm"><input type="checkbox" checked={testnetDeploy} disabled={isProcessing} onChange={event=>setTestnetDeploy(event.target.checked)}/>Preparar pagamento testnet após guardar</label>
+              <p>Deploy guarda e verifica o ficheiro, depois abre a revisão 95%/5%. A assinatura na carteira e o envio são confirmados por ti.</p>
               <button
                 onClick={handleProcessAndDeploy}
-                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || isProcessing || !service || online<6 || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
+                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || isProcessing || !service || online<6 || testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported) || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
                 className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 text-slate-950 font-bold rounded-xl transition flex justify-center items-center gap-2"
               >
-                {isProcessing ? <><RefreshCw className="w-5 h-5 animate-spin" /> A publicar e verificar…</> : 'Guardar ficheiro e continuar'}
+                {isProcessing ? <><RefreshCw className="w-5 h-5 animate-spin" /> A publicar e verificar…</> : testnetDeploy?'Deploy · rever pagamento testnet':'Guardar ficheiro e continuar'}
               </button>
+
+              {testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported)&&<p role="status">Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.</p>}
 
               {isProcessing && (
                 <div className="space-y-2">
@@ -217,7 +225,7 @@ export default function App({page,openRequest,onService,onWallet}) {
                     <strong>SHA-256 do manifesto:</strong> {deployment.id}
                   </div>
                   <div className="text-xs text-slate-400">
-                    <a className="app-link" href={deployment.url} target="_blank" rel="noopener noreferrer">Abrir app reconstruída →</a>
+                    <a className="app-link" href={deployment.url} target="_blank" rel="noopener noreferrer">Pré-visualizar conteúdo local (sem confirmação de pagamento)</a>
                   </div>
                 </div>
               )}

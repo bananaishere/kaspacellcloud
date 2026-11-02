@@ -1,16 +1,19 @@
 # Kaspa CellCloud
 
-**Estado verificado em 2 novembro 2026:** 78 testes locais e build aprovados,
-incluindo isolamento das configurações externas; base do motor `de209d0`.
+**Prioridade atual:** validação local do utilizador com KasWare/Kastle em
+testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
+certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
+
+**Estado verificado em 2 novembro 2026:** 83 testes locais e build aprovados,
+incluindo ligação do Deploy à revisão de pagamento e acesso pelo recibo confirmado.
 Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
-A próxima campanha é um [nó numa máquina/rede independente](docs/EXTERNAL_NODE_TEST.md);
-essa validação externa ainda não foi executada.
+O ensaio de [nó numa máquina/rede independente](docs/EXTERNAL_NODE_TEST.md) fica
+como referência histórica, sem execução ou preparação externa ativa.
 
-As duas etapas estão em **standby**, com configurações privadas separadas,
-tokens próprios e modelos HTTPS. Gerar nova preparação com
-`node scripts/prepare-external-lab.mjs`. Aguardar máquina externa, hostname/DNS
-e certificados; os serviços habituais em 5191 permanecem intactos.
+Os modelos externos anteriores permanecem arquivados e privados. O plano que
+estava em standby foi marcado como cancelado; os serviços habituais em 5191
+continuam locais, com RPC e envio testnet controlado configurados.
 
 **PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
 

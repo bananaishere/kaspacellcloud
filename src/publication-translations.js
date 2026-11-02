@@ -52,4 +52,13 @@ export const publicationEnglish={
   'Usa o botão no topo para ligar, trocar ou desligar a carteira. Os teus carregamentos e versões estão abaixo.':'Use the top button to connect, switch or disconnect your wallet. Your uploads and versions are below.',
   'Pagamentos de teste':'Test payments','Fluxo opcional e separado da publicação e da autoria. Assinar uma autorização de versão não paga KAS. Aqui podes rever, assinar e enviar uma transação testnet com confirmações separadas.':'An optional flow, separate from publication and authorship. Signing a version authorization does not pay KAS. Here you can review, sign and send a testnet transaction with separate confirmations.',
   'Conteúdo para o pagamento de teste':'Content for the test payment','Ligar carteira':'Connect wallet',
+  'Preparar pagamento testnet após guardar':'Prepare testnet payment after storing',
+  'Deploy guarda e verifica o ficheiro, depois abre a revisão 95%/5%. A assinatura na carteira e o envio são confirmados por ti.':'Deploy stores and verifies the file, then opens the 95%/5% review. You confirm wallet signing and sending.',
+  'Deploy · rever pagamento testnet':'Deploy · review testnet payment',
+  'Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.':'Connect KasWare or Kastle on testnet-10 before preparing Deploy.',
+  'O pagamento UPDATE continua desativado. Desmarca a preparação do pagamento para testar apenas autoria.':'UPDATE payment remains disabled. Uncheck payment preparation to test authorship only.',
+  'Pré-visualizar conteúdo local (sem confirmação de pagamento)':'Preview local content (without payment confirmation)',
+  'Pagamento confirmado para este manifesto.':'Payment confirmed for this manifest.',
+  'O gateway local verifica as Merkle roots e reconstrói o conteúdo a partir das células.':'The local gateway verifies the Merkle roots and reconstructs content from cells.',
+  'Abrir conteúdo no gateway local →':'Open content in the local gateway →',
 };

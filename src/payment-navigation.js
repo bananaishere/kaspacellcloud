@@ -1,0 +1,14 @@
+import {verifyPaymentReview} from './wallet-verifier.js';
+export async function prepareLinkedPayment({connection,request,publication,config}){
+  if(!publication||!config?.rpcConfigured||!config.destinationsConfigured)throw Error('TESTNET_REVIEW_NOT_READY');
+  const current=await connection.current();if(current.network!=='testnet-10')throw Error('TESTNET_WALLET_REQUIRED');
+  const expected={address:current.address,manifestId:publication.id,tier:publication.recommendedTier,sizeBytes:publication.sizeBytes,treasuryAddress:config.treasuryAddress,poolAddress:config.poolAddress};
+  const plan=await request('kaspa/prepare',expected),fresh=await connection.current();
+  if(fresh.address!==current.address||fresh.network!=='testnet-10')throw Error('A carteira mudou.');
+  verifyPaymentReview(plan,expected);return {plan,expected};
+}
+export function confirmedGatewayUrl(receipt,publications,now=Date.now()){
+  if(receipt?.state!=='CONFIRMED'||receipt.paymentConfirmed!==true||receipt.verificationFresh!==true||!Number.isFinite(receipt.checkedAt)||now-receipt.checkedAt>30000||receipt.checkedAt>now+1000)return null;
+  const publication=publications?.find(item=>item.id===receipt.manifestId);if(!/^[a-f0-9]{64}$/.test(publication?.id||''))return null;
+  try{const url=new URL(publication.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||url.hostname.split('.')[0]!==publication.id.slice(0,32))return null;return url.href;}catch{return null;}
+}
