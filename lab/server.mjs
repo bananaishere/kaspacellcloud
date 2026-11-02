@@ -30,7 +30,7 @@ const dataRoot=process.env.CELLCLOUD_DATA_DIR?path.resolve(process.env.CELLCLOUD
 const externalNodes=Boolean(process.env.CELLCLOUD_NODES_FILE);
 const cluster=externalNodes?await RemoteCluster.fromFile(process.env.CELLCLOUD_NODES_FILE):new Cluster(path.join(dataRoot,'nodes'),nodeBase);
 await cluster.startAll();
-const storage=new Storage(cluster,path.join(dataRoot,'manifests'));
+const storage=new Storage(cluster,path.join(dataRoot,'manifests'),{allowDegraded:process.env.CELLCLOUD_ALLOW_DEGRADED_WRITES==='true'});if(storage.allowDegraded)await storage.loadRepairs();
 const ownershipEnabled=process.env.CELLCLOUD_ENABLE_EXPERIMENTAL_OWNERSHIP==='true';
 const ownedAliases=process.env.CELLCLOUD_ENABLE_OWNED_ALIASES==='true';
 if(ownedAliases&&!ownershipEnabled)throw Error('OWNED_ALIASES_REQUIRE_OWNERSHIP');
@@ -52,6 +52,7 @@ for(const id of await cluster.listManifests())knownIds.add(id);
 for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,mode:m.mode||'web',hasOriginalArchive:Boolean(m.originalArchive),files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
 const repairInterval=Number(process.env.CELLCLOUD_REPAIR_INTERVAL_MS??30000);
 if(!Number.isSafeInteger(repairInterval)||repairInterval<0||repairInterval>0&&repairInterval<5000)throw Error('INVALID_REPAIR_INTERVAL');
+if(storage.allowDegraded&&repairInterval===0)throw Error('DEGRADED_WRITES_REQUIRE_AUTOMATIC_REPAIR');
 const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy,registryRepair:()=>versions.repair(),intervalMs:repairInterval});
 function originUrl(label){return `${scheme}://${label}.${domain}${publicPort?':'+publicPort:''}/`;}
 function siteUrl(id){return originUrl(id.slice(0,32));}
@@ -69,6 +70,7 @@ const dashboard=http.createServer(async(req,res)=>{
     if(req.method==='OPTIONS'){res.writeHead(204).end();return;}
     if(token){const digest=value=>createHash('sha256').update(value).digest();if(!timingSafeEqual(digest(req.headers.authorization||''),digest('Bearer '+token))){json(res,{error:'Acesso privado: introduz o código do serviço.'},401);return;}}
     res.setHeader('X-Content-Type-Options','nosniff');
+    if(req.method==='GET'&&url.pathname==='/api/storage/repairs'){json(res,{degradedWritesEnabled:storage.allowDegraded,pending:storage.repairStatus()});return;}
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
     if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?{...ownership.state(),replication:ownershipPropagation?ownershipPropagation.last:{enabled:false}}:{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
@@ -106,11 +108,11 @@ const dashboard=http.createServer(async(req,res)=>{
         if(!Object.hasOwn(TIER_LIMITS,tier))throw Error('INVALID_TIER');
         if(sizeBytes>TIER_LIMITS[tier])throw Error('PLAN_SIZE_EXCEEDED');
         if(sizeBytes>PILOT_UPLOAD_LIMIT)throw Error('LIMIT_50_MB');
-        const t=performance.now(),{id,manifest}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey,originalArchive,mode});
+        const t=performance.now(),{id,manifest,writeStatus}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey,originalArchive,mode});
         // Only acknowledge success after verified reconstruction of every resource.
         for(const f of manifest.files)await storage.read(id,f.name);
         if(manifest.originalArchive)await storage.readOriginalArchive(id);
-        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),mode:manifest.mode||'web',hasOriginalArchive:Boolean(manifest.originalArchive),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,merkleRoots:manifestEntries(manifest).flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
+        const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),mode:manifest.mode||'web',hasOriginalArchive:Boolean(manifest.originalArchive),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,...(writeStatus?{writeStatus}:{}),merkleRoots:manifestEntries(manifest).flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256})),milliseconds:Math.round(performance.now()-t)};
         if(!deployments.some(d=>d.id===id))deployments.push(result);json(res,result);return;
       }
       const data=JSON.parse((await body(req,4096)).toString()||'{}');

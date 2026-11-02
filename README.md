@@ -35,6 +35,11 @@ propagados automaticamente aos seis nós, com validação independente e atualiz
 do gateway B antes do failover. A âncora inicial é provisionada pelo operador;
 não há consenso distribuído. Ver [propagação de autoria](docs/OWNERSHIP_SYNC.md).
 
+O ensaio `node scripts/verify-degraded-writes.mjs` permite uploads novos com uma
+instância desligada, verificando o limiar 10/30 por stripe, manifestos e reparação
+persistente após o regresso dos nós. É opt-in; o modo estrito mantém-se por
+defeito. Ver [escrita degradada](docs/DEGRADED_WRITES.md).
+
 ## Arranque local
 
 ### Fluxo atual com autoria — 5191

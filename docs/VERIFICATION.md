@@ -1,5 +1,25 @@
 # Verificação local — 1 novembro 2026
 
+## Escrita degradada e reparação persistente — 2 novembro 2026
+
+- Modo opt-in; modo estrito e IDs dos manifestos preservados. Quórum de escrita
+  exige 10 posições relidas por stripe e duas cópias verificadas do manifesto.
+- B desligado antes de dois ZIPs novos. CREATE e UPDATE assinados no fixture,
+  com 15 posições por stripe e três manifestos; site e ZIP original exato legíveis.
+- Reinício de A preservou duas reservas. Ao regressar B, a manutenção automática
+  reparou 58 células físicas nesta execução. Todas as posições e manifestos dos
+  dois conteúdos foram verificados e a fila ficou vazia. Sem repair manual.
+- Com A desligado após reparação, B serviu o site atualizado e ZIP original.
+- Testes negativos: cinco posições, ACKs inválidos, um só manifesto, nove
+  posições na segunda stripe e falha de escrita da reserva. Limiar exato de dez
+  posições passou. Falhas parciais mantêm reparação pendente.
+- Bateria final: 77/77 aprovados; build aprovado. Na primeira execução, um teste
+  existente de carteira recusou uma validade temporal; passou isoladamente e a
+  bateria completa voltou a passar, sem alterações na lógica de carteiras.
+- Evidência privada: `.local/degraded-writes/run-anJihG/result.json` e logs A/B.
+  Zero RPCs blockchain e zero transações. Processos do ensaio terminados; 5191
+  não foi reconfigurado. Ver [política e limites](DEGRADED_WRITES.md).
+
 ## Reconciliação pós-partição — 2 novembro 2026
 
 - Troca de cabeçalhos por HTTP autenticado e descarga/verificação da cadeia

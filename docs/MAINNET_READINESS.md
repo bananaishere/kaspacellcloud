@@ -14,6 +14,7 @@ para continuar os testes locais; esses testes não substituem a validação exte
 | Conteúdo | Drive e Web, células, hashes, ZIP original exato e quatro nós desligados | Retenção e operação em máquinas independentes; política de capacidade e disponibilidade |
 | Gateway | Dois gateways locais, failover A→B, estado assinado propagado e router recuperado sem histórico | Tratamento de partições/quórum, redundância do ponto de entrada e operação HTTPS em máquinas independentes |
 | Reconciliação | Partição HTTP local, UPDATE durante isolamento e recuperação automática de estado, 11 células e três manifestos | Ensaiar redes/máquinas independentes, retenção durante isolamento e política de quórum/conflitos entre escritores |
+| Escrita degradada | ZIP novo, CREATE/UPDATE com B desligado, 10/30 posições mínimas e reparação persistente automática testados | Medir margem de falha, durabilidade física, perdas simultâneas e operação entre máquinas; distinguir limiar de reconstrução de consenso |
 | Backups | Restauro isolado com duas aplicações, oito publicações, seis provas e dois recibos | Cópia externa protegida e restauro numa máquina diferente |
 | Dependências | adm-zip atualizado de 0.5.18 para 0.6.1; auditoria de produção sem avisos conhecidos | Revisão do código/codec/SDK e monitorização contínua; auditoria de dependências não prova segurança completa |
 | Confirmação | Histórico separado, recuperação após reinício, backoff e falhas de processo testados sem reenvio | Fonte histórica adequada para recibos antigos, escala e verificação independente |

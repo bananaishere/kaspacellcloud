@@ -93,7 +93,9 @@ preservando a sua versão anterior. Durante o isolamento, A assina a ativação 
 v1.2 e regista entrega pendente (3/6); B continua na revisão anterior. Ao
 reconectar, B recupera automaticamente o novo estado, 11 células e três réplicas
 de manifesto. Não se chama reparação manual nem se volta a copiar o diário.
-Uploads novos com nós indisponíveis não são habilitados por este ensaio.
+Esse ensaio de reconciliação não habilita uploads novos durante o isolamento.
+O ensaio adicional de [escrita degradada](DEGRADED_WRITES.md) cobre uploads novos
+com B desligado, através de um modo opt-in com limiar verificado e reparação diferida.
 
 Limites atuais: um coordenador escritor por namespace, 1000 provas por diário,
 32 namespaces por nó e pacotes até 8 MiB, sujeitos à quota do nó. A transmissão

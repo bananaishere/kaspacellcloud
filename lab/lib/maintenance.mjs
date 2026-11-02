@@ -8,11 +8,12 @@ export class Maintenance {
     try{const nodes=await this.cluster.status();
       if(nodes.filter(n=>n.online).length<2){this.last={state:'insufficient_nodes',at:new Date().toISOString()};return this.last;}
       if(this.registryRepair){const registry=await this.registryRepair();this.totals.registryReplicasRepaired+=registry.registryReplicasRepaired||0;}
-      for(const d of this.deployments()){
+      const candidates=new Map([...this.deployments(),...(this.storage.allowDegraded?this.storage.repairStatus():[])].map(entry=>[entry.id,entry]));
+      for(const d of candidates.values()){
         if(this.isBusy())break;
         try{const result=await this.storage.repair(d.id);this.totals.shardsRepaired+=result.repaired;this.totals.manifestsRepaired+=result.manifestReplicasRepaired||0;results.push({id:d.id,...result});}catch(e){results.push({id:d.id,error:e.message});}
       }
-      this.last={state:results.some(r=>r.error)||nodes.some(n=>!n.online)?'degraded':'ok',onlineNodes:nodes.filter(n=>n.online).length,at:new Date().toISOString(),results};return this.last;
+      this.last={state:results.some(r=>r.error||r.missingCells||r.missingManifestNodes?.length)||nodes.some(n=>!n.online)?'degraded':'ok',onlineNodes:nodes.filter(n=>n.online).length,at:new Date().toISOString(),results};return this.last;
     }catch(e){this.last={state:'error',at:new Date().toISOString(),error:e.message};return this.last;}
     finally{this.running=false;}
   }
