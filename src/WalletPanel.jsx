@@ -11,7 +11,7 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
   const [signedReview,setSignedReview]=useState(null);
 
   const picker=useRef(null),pickerTrigger=useRef(null);
-  const connection=useRef(null),[wallet,setWallet]=useState(null),[detected,setDetected]=useState([]),[config,setConfig]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[manifestId,setManifestId]=useState(''),[review,setReview]=useState(null),[approved,setApproved]=useState(false),[clock,setClock]=useState(Date.now());
+  const connection=useRef(null),[wallet,setWallet]=useState(null),[detected,setDetected]=useState([]),[config,setConfig]=useState(null),[message,setMessage]=useState(''),[configError,setConfigError]=useState(''),[busy,setBusy]=useState(false),[manifestId,setManifestId]=useState(''),[review,setReview]=useState(null),[approved,setApproved]=useState(false),[clock,setClock]=useState(Date.now());
   const publication=service?.deployments.find(d=>d.id===manifestId),paymentTier=publication?.recommendedTier,updateRequested=tier==='UPDATE';
   useEffect(()=>{let live=true;const c=new WalletConnection(window,value=>{if(!live)return;setWallet(value);onWallet(value);setReview(null);setSignedReview(null);setApproved(false);});connection.current=c;
     const detect=()=>{const next=detectWallets(window).map(({id,name})=>({id,name}));setDetected(previous=>previous.map(w=>w.id).join()===next.map(w=>w.id).join()?previous:next);};
@@ -20,7 +20,7 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
     window.addEventListener('focus',detect);window.addEventListener('kasware#initialized',detect);window.addEventListener('kastle#initialized',detect);
     return()=>{live=false;if(sharedConnection?.current===c)sharedConnection.current=null;clearInterval(timer);window.removeEventListener('focus',detect);window.removeEventListener('kasware#initialized',detect);window.removeEventListener('kastle#initialized',detect);c.dispose();};
   },[onWallet,sharedConnection]);
-  useEffect(()=>{if(!visible&&!paymentVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(setConfig).catch(e=>{if(e.name!=='AbortError')setMessage(e.message);});return()=>controller.abort();},[visible,paymentVisible,service]);
+  useEffect(()=>{if(!visible&&!paymentVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,service]);
   function openPicker(){setDetected(detectWallets(window).map(({id,name})=>({id,name})));if(picker.current&&!picker.current.open){setMessage('');pickerTrigger.current=document.activeElement;picker.current.showModal();}}
   useEffect(()=>{if(openRequest>0)openPicker();},[openRequest]);
   useEffect(()=>{setReview(null);setSignedReview(null);setApproved(false);},[manifestId,tier,paymentTier,publication?.sizeBytes]);
@@ -47,7 +47,7 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
     {config&&!config.rpcConfigured&&<p className="text-sm text-slate-400">RPC testnet ainda por configurar. A ligação à extensão pode ser testada localmente.</p>}
     {wallet&&wallet.network!=='testnet-10'&&<p className="text-sm text-slate-400">Seleciona testnet-10 na carteira e volta a ligá-la para rever transações de teste.</p>}
     </details>
-    <p role="status" aria-live="polite" className="text-sm text-slate-400">{message}</p>
+    <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
   </section>{createPortal(<div className="operations"><section className="wallet-panel space-y-4"><p>Seleciona a publicação, revê os valores e assina. O envio exige uma confirmação separada.</p>
     {!wallet&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira</button>}
     {config&&!config.destinationsConfigured&&<p className="text-sm text-slate-400">Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.</p>}
@@ -60,6 +60,6 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
       {clock>=review.plan.expiresAt&&<p>A revisão expirou. Prepara uma nova transação.</p>}
     </div>}
     <TestnetPayments visible={paymentVisible} publications={service?.deployments||[]} enabled={config?.testnetBroadcastEnabled===true} signedReview={signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Tentativa de envio registada. Consulta o recibo para ver o resultado e a confirmação.');}}/>
-    <p role="status" aria-live="polite" className="text-sm text-slate-400">{message}</p>
+    <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
   </section></div>,document.getElementById('operations-payments'))}</>;
 }
