@@ -1,5 +1,10 @@
 # Publicação do piloto
 
+Para o ensaio atual sem VPS, seguir [Vercel com túnel local](VERCEL_LOCAL_TUNNEL.md).
+Há suporte de build a `VITE_API_URL` e `VITE_GATEWAY_URL`; a ponte só permite
+broadcast testnet com `--payments` explícito. As instruções de servidores abaixo
+são referências de arquitetura, não preparação externa ativa.
+
 ## Arquitetura
 
 Vercel serve o frontend estático. Um backend Node.js com volume persistente conserva manifestos, versões e células. O piloto cria seis nós no mesmo servidor: ainda não é uma rede entre operadores independentes.

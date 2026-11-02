@@ -51,3 +51,11 @@ O backend verifica agora criptograficamente todas as assinaturas Schnorr SIGHASH
 pnpm test, pnpm build e a validação do pacote limpo têm de passar. Falta o teste manual com as versões reais das extensões. Até lá o estado é piloto local, sem cobrança. Código/configuração privada e dados continuam fora do Git/ZIP; nada foi publicado externamente nesta etapa.
 
 Publicar ficheiros e criar um endereço estável são operações locais de armazenamento/coordenador. Não solicitam assinatura Kaspa. O sucesso da publicação agora apresenta explicitamente que nenhuma transação foi assinada/enviada e não houve cobrança. Para rever/assinar o plano testnet é necessário configurar RPC e destinos e utilizar o fluxo separado no painel da carteira.
+
+## KasWare: janela de assinatura bloqueada
+
+O vídeo de 02/11/2026 mostra a janela nativa a carregar sem apresentar a transação; o utilizador confirmou espera superior a um minuto. A causa interna da extensão ainda não foi identificada. Os parâmetros da app correspondem ao provider oficial: signPskt({txJsonString, options:{signInputs}}).
+
+A app limita agora a espera por assinatura a 60 segundos, tanto em pagamentos como em autoria. Não repete o pedido. Após timeout, descarta respostas tardias e mantém bloqueados novos pedidos nessa página, mesmo depois de desligar/voltar a ligar. O timeout não cancela o pedido dentro da extensão: o utilizador deve fechar a janela pendente, recarregar a página, voltar a ligar e preparar nova revisão. Não há envio automático.
+
+O pagamento anteriormente selecionado nos recibos não prova sucesso de uma nova tentativa. Confirmar o manifesto e o tx_hash do recibo correspondente. Se a janela continuar bloqueada após a recuperação, recolher a versão da KasWare e o erro da extensão antes de alterar o formato da transação. Não mudar para sendKaspa como fallback: perderia o fluxo atómico revisto de dois destinatários.

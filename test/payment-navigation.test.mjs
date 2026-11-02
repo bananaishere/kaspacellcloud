@@ -21,3 +21,10 @@ test('gateway receipt link requires current RPC confirmation and the matching im
   for(const changed of [{state:'SUBMITTED'},{state:'ACCEPTED'},{paymentConfirmed:false},{verificationFresh:false},{checkedAt:now-30001},{manifestId:'cd'.repeat(32)}])assert.equal(confirmedGatewayUrl({...receipt,...changed},[publication],now),null);
   for(const url of ['javascript:alert(1)','https://evil.example/','http://user:secret@'+manifestId.slice(0,32)+'.localhost:6071/'])assert.equal(confirmedGatewayUrl(receipt,[{...publication,url}],now),null);
 });
+
+test('confirmed receipt accepts only the configured HTTPS bridge resolver and exact manifest label',()=>{
+  const now=Date.now(),receipt={state:'CONFIRMED',paymentConfirmed:true,verificationFresh:true,checkedAt:now,manifestId},base='https://bridge.trycloudflare.com',url=base+'/gateway/'+manifestId.slice(0,32)+'/';
+  assert.equal(confirmedGatewayUrl(receipt,[{...publication,url}],now,base),url);
+  for(const wrong of [url.replace('/gateway/','/other/'),url.replace(base,'https://evil.example'),url.replace(manifestId.slice(0,32),'cd'.repeat(16))])assert.equal(confirmedGatewayUrl(receipt,[{...publication,url:wrong}],now,base),null);
+  assert.equal(confirmedGatewayUrl({...receipt,verificationFresh:false},[{...publication,url}],now,base),null);
+});

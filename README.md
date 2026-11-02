@@ -4,7 +4,7 @@
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
 
-**Estado verificado em 2 novembro 2026:** 83 testes locais e build aprovados,
+**Estado verificado em 2 novembro 2026:** 89 testes locais e build aprovados,
 incluindo ligação do Deploy à revisão de pagamento e acesso pelo recibo confirmado.
 Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
@@ -18,6 +18,29 @@ continuam locais, com RPC e envio testnet controlado configurados.
 **PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
 
 O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
+
+Para testar pela Vercel mantendo o motor neste computador, seguir os comandos de
+[túnel HTTPS local](docs/VERCEL_LOCAL_TUNNEL.md). A API exige código temporário;
+`--payments` autoriza apenas o percurso testnet explícito. Configurar as URLs
+públicas `VITE_API_URL` e `VITE_GATEWAY_URL` no build. Os testes de rede usam fixtures;
+o novo ensaio com o túnel real ainda não foi executado. Autoria de endereços mantém
+o domínio local 5191; pagamentos e leitura imutável são o foco do ensaio Vercel.
+
+O ensaio local mais recente confirmou o pagamento testnet
+`58e9be58e97ffb6678871bd5bf6c8eec8b0fb1b68fe966b12aca97e58aa5b5bd`
+para o manifesto `f887f1f210825d6081f60097711ce29216fe5eade56677f08a4b00caa3281c56`.
+O gateway respondeu HTTP 200 e o ZIP original reconstruído (723 bytes) correspondeu
+ao SHA-256 do manifesto. A KasWare voltou a apresentar a aprovação após a recuperação
+da sessão; a causa interna da indisponibilidade anterior não ficou comprovada.
+Pedidos de assinatura agora têm limite de espera, não são repetidos automaticamente,
+e os erros distinguem carteira de laboratório.
+
+Publicar este frontend não autoriza ativar mainnet. Continuam pendentes a aplicação
+da política de pagamento ao ciclo de publicação/UPDATE, a distribuição verificável
+das recompensas aos operadores e validação em máquinas/redes independentes.
+O envio de 95% para um endereço de pool é uma transferência, não prova de remuneração
+dos nós nem de armazenamento duradouro. Os bytes permanecem nos nós CellCloud;
+a transação inclui o compromisso do manifesto.
 
 Piloto funcional de publicação e recuperação verificável de aplicações web. Interface React dark/light com logótipo CellCloud; backend Node.js e seis processos com armazenamento em disco. Este diretório é autónomo e não depende de outros projetos da máquina.
 

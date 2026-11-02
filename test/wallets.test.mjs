@@ -25,6 +25,39 @@ test('both native signing APIs preserve the independently reviewed transaction a
     assert.equal(verifyPaymentReview(plan,expected).verified,true);await assert.rejects(()=>c.signReview(plan,expected),/Confirma/);
     const signed=await c.signReview(plan,expected,{approved:true});assert.equal(signed.broadcast,false);assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);c.dispose();}
 });
+
+test('stalled native signatures time out, never retry and discard late results even after reconnect',async()=>{
+  for(const kind of ['kasware','kastle']){
+    const p=provider(kind),method=kind==='kasware'?'signPskt':'signTx';let resolveSignature;
+    p[method]=()=>{p.signCalls++;return new Promise(resolve=>{resolveSignature=resolve;});};
+    const c=new WalletConnection({[kind]:p},()=>{},{signingTimeoutMs:15});await c.connect(kind);
+    const plan=fixture(),first=c.signReview(plan,expected,{approved:true});
+    await assert.rejects(first,/não respondeu/);
+    const late=k.signTransaction(k.Transaction.deserializeFromSafeJSON(plan.unsignedJson),[key],true).serializeToSafeJSON();
+    resolveSignature(late);await new Promise(resolve=>setTimeout(resolve,0));
+    c.clear();await c.connect(kind);
+    await assert.rejects(()=>c.signReview(fixture(),expected,{approved:true}),/Já existe/);
+    assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);c.dispose();
+  }
+});
+
+test('concurrent signature requests are blocked and explicit rejection releases the request lock',async()=>{
+  const p=provider('kasware');let rejectSignature;
+  p.signPskt=()=>{p.signCalls++;return new Promise((_,reject)=>{rejectSignature=reject;});};
+  const c=new WalletConnection({kasware:p});await c.connect('kasware');
+  const first=c.signReview(fixture(),expected,{approved:true});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await assert.rejects(()=>c.signReview(fixture(),expected,{approved:true}),/Já existe/);
+  rejectSignature(Object.assign(Error('Rejected'),{code:4001}));await assert.rejects(first,e=>e.message==='Rejected'&&e.code===4001&&e.source==='wallet');
+  assert.equal(c.signatureRequest,null);assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);c.dispose();
+});
+
+test('native RPC disconnection identifies the wallet as its source without retrying or broadcasting',async()=>{
+  const p=provider('kasware');p.signPskt=async()=>{p.signCalls++;throw Error('RPC Server (remote error) -> WebSocket disconnected');};
+  const c=new WalletConnection({kasware:p});await c.connect('kasware');
+  await assert.rejects(()=>c.signReview(fixture(),expected,{approved:true}),error=>error.source==='wallet'&&error.message.includes('WebSocket disconnected'));
+  assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);assert.equal(c.signatureRequest,null);c.dispose();
+});
 test('disconnect then reconnect works repeatedly for both providers without stale listeners or automatic prompts',async()=>{
   for(const kind of ['kasware','kastle']){
     const p=provider(kind),method=kind==='kastle'?'connect':'requestAccounts',original=p[method];let requests=0;

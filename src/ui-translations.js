@@ -1,5 +1,8 @@
 import {publicationEnglish} from './publication-translations.js';
 const english={...publicationEnglish,
+  'Pedido de assinatura enviado à carteira. Se a janela ficar a carregar, a espera termina ao fim de 60 segundos. Não cliques novamente.':'Signature requested from the wallet. If its window keeps loading, the wait ends after 60 seconds. Do not click again.',
+  'A carteira não respondeu em 60 segundos. Fecha a janela da extensão, recarrega esta página e volta a ligar a carteira. Prepara uma nova revisão. Nenhum envio foi iniciado por este pedido.':'The wallet did not respond within 60 seconds. Close the extension window, reload this page and reconnect your wallet. Prepare a new review. This request did not initiate a broadcast.',
+  'Já existe um pedido de assinatura nesta página. Fecha o pedido na extensão e recarrega a página antes de tentar novamente.':'There is already a signature request on this page. Close it in the extension and reload this page before trying again.',
   'O armazenamento está a concluir outra operação. Aguarda alguns segundos e prepara novamente a revisão. Não há um pedido pendente na carteira.':'Storage is completing another operation. Wait a few seconds and prepare the review again. There is no pending wallet request.',
   'A processar…':'Processing…',
   'A aguardar a carteira e a verificar os dados. Não precisas de clicar novamente.':'Waiting for the wallet and verifying the data. No need to click again.',
@@ -94,6 +97,8 @@ Object.assign(english,{
   'Esta publicação antiga não tem chave de autoria. Publica novamente com a carteira ligada.':'This legacy publication has no author key. Publish again with your connected wallet.'
 });
 const patterns=[
+  [/^Falha na carteira: (.*)$/,(_,error)=>`Wallet error: ${translate(error,'en')}`],
+  [/^Falha no laboratório: (.*)$/,(_,error)=>`Lab error: ${translate(error,'en')}`],
   [/^Armazenamento ligado · (\d+)\/(\d+) nós online$/,(_,a,b)=>`Storage connected · ${a}/${b} nodes online`],
   [/^Escalão selecionado: (\w+) · (\d+) KAS previstos\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,a,b,c)=>`Selected tier: ${a} · ${b} KAS. Considered size: ${c} MiB.`],
   [/^(KasWare|Kastle) ligada\.$/,(_,name)=>`${name} connected.`],

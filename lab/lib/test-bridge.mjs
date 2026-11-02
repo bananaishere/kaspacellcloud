@@ -2,7 +2,7 @@ import {createHash,timingSafeEqual} from 'node:crypto';
 const digest=value=>createHash('sha256').update(String(value||'')).digest();
 const readRoutes=new Set(['/api/status','/api/kaspa/config','/api/ownership/state','/api/ownership/publication']);
 const writeRoutes=new Set(['/api/inspect','/api/publish','/api/verify','/api/version','/api/ownership/challenge','/api/ownership/authorize','/api/kaspa/status','/api/kaspa/snapshot','/api/kaspa/prepare','/api/kaspa/validate','/api/kaspa/receipts','/api/kaspa/payment-status']);
-export function createTestBridge({token,origins,upstream='http://127.0.0.1:5580',expiresAt,expose,fetcher=fetch}){
+export function createTestBridge({token,origins,upstream='http://127.0.0.1:5580',expiresAt,expose,fetcher=fetch,allowTestnetBroadcast=false,gatewayTargets=new Map()}){
   if(typeof token!=='string'||token.length<32||!Number.isFinite(expiresAt)||!Array.isArray(origins)||!origins.length||origins.some(origin=>new URL(origin).origin!==origin||!origin.startsWith('https://')))throw Error('INVALID_BRIDGE_CONFIG');
   const target=new URL(upstream);if(!['127.0.0.1','localhost'].includes(target.hostname)||target.protocol!=='http:'||target.pathname!=='/')throw Error('BRIDGE_REQUIRES_LOCAL_UPSTREAM');
   let active=0,windowStart=Date.now(),requests=0;
@@ -21,7 +21,16 @@ export function createTestBridge({token,origins,upstream='http://127.0.0.1:5580'
       if(origin)res.setHeader('Access-Control-Allow-Origin',origin);
       res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Access-Control-Max-Age','300');
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
-      const methodAllowed=req.method==='GET'?readRoutes.has(route):req.method==='POST'?writeRoutes.has(route):req.method==='OPTIONS'&&(readRoutes.has(route)||writeRoutes.has(route));
+      // Public links only redirect to already provisioned, isolated content
+      // origins. Never proxy HTML onto the authenticated API origin.
+      if(req.method==='GET'&&/^\/gateway\/([a-f0-9]{32}|app-[a-z0-9-]{1,58})\/$/.test(route)){
+        const destination=gatewayTargets.get(route.split('/')[2]);
+        if(!destination){json(404,{error:'GATEWAY_NOT_PREPARED'});return;}
+        const content=new URL(destination);if(content.protocol!=='https:'||content.username||content.password||content.pathname!=='/'||content.search||content.hash||!content.hostname.endsWith('.trycloudflare.com'))throw Error('INVALID_CONTENT_ORIGIN');
+        res.writeHead(302,{Location:content.href,'Referrer-Policy':'no-referrer'}).end();return;
+      }
+      const broadcast=route==='/api/kaspa/broadcast'&&allowTestnetBroadcast===true;
+      const methodAllowed=req.method==='GET'?readRoutes.has(route):req.method==='POST'?writeRoutes.has(route)||broadcast:req.method==='OPTIONS'&&(readRoutes.has(route)||writeRoutes.has(route)||broadcast);
       if(!methodAllowed){json(403,{error:'TEST_BRIDGE_ROUTE_DENIED'});return;}
       if(req.method==='OPTIONS'){res.writeHead(204).end();return;}
       if(!timingSafeEqual(digest(req.headers.authorization),digest('Bearer '+token))){json(401,{error:'Ponte de teste: introduz o código temporário mostrado neste computador.'});return;}
@@ -30,9 +39,16 @@ export function createTestBridge({token,origins,upstream='http://127.0.0.1:5580'
       active++;
       try{
         const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>50*1024*1024)throw Error('LIMIT_50_MB');chunks.push(chunk);}
+        if(broadcast){
+          const payload=JSON.parse(Buffer.concat(chunks).toString()||'{}');
+          if(payload.confirmTestnetBroadcast!==true||!/^[a-f0-9]{64}$/.test(payload.transactionId||'')||typeof payload.draftId!=='string'||payload.draftId.length>100||!payload.draftId.length){json(400,{error:'EXPLICIT_TESTNET_SEND_REQUIRED'});return;}
+          const check=await fetcher(target.origin+'/api/kaspa/config',{signal:AbortSignal.timeout(12000)});
+          const config=await check.json();
+          if(!check.ok||config.networkId!=='testnet-10'||config.testnetBroadcastEnabled!==true||config.updatePaymentsEnabled!==false){json(403,{error:'TESTNET_BRIDGE_BROADCAST_NOT_READY'});return;}
+        }
         const response=await fetcher(target.origin+url.pathname+url.search,{method:req.method,headers:req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{},body:req.method==='POST'?Buffer.concat(chunks):undefined,signal:AbortSignal.timeout(120000)});
         const data=await response.json();
-        if(response.ok){if(route==='/api/kaspa/config'){data.testnetBroadcastEnabled=false;data.broadcastEnabled=false;data.updatePaymentsEnabled=false;}if(route!=='/api/ownership/publication')await rewrite(data);}
+        if(response.ok){if(route==='/api/kaspa/config'){const enabled=allowTestnetBroadcast===true&&data.networkId==='testnet-10'&&data.testnetBroadcastEnabled===true&&data.updatePaymentsEnabled===false;data.testnetBroadcastEnabled=enabled;data.broadcastEnabled=enabled;data.updatePaymentsEnabled=false;}if(route!=='/api/ownership/publication')await rewrite(data);}
         json(response.status,data);
       }finally{active--;}
     }catch(e){json(502,{error:'TEST_BRIDGE_ERROR: '+e.message+'. Se estavas a publicar, consulta a lista antes de repetir.'});}

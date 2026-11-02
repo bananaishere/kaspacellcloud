@@ -18,11 +18,19 @@ primeiro um endpoint externo com fixtures, depois três nós externos para testa
 a perda de um grupo. Estado documentado com base no código `de209d0` e 77 testes;
 não representa aprovação de uma campanha externa ou consolidação total do motor.
 
-As configurações das duas etapas foram agora geradas em standby, sem arrancar
-serviços: um nó HTTPS externo primeiro, depois 3/6 nós remotos (15 posições) e
-3/6 locais (15 posições). Há 78 testes locais aprovados com a verificação de
-isolamento das configurações. Aguardar máquina/IP/hostname real, DNS e TLS;
-handshake, falha de máquina física e autocura WAN continuam por executar.
+As configurações históricas das duas etapas foram geradas sem arrancar serviços:
+um nó HTTPS externo primeiro, depois 3/6 nós remotos e 3/6 locais. Essa preparação
+foi posteriormente cancelada e está arquivada; não existe infraestrutura externa
+ativa. Handshake WAN, falha de máquina física e autocura WAN continuam por executar.
+
+A revisão atual passou 86 testes e build. O novo ciclo de pagamento do ZIP
+`f887f1f2…`, transação `58e9be58…`, foi confirmado na testnet-10; o gateway devolveu
+HTTP 200 e o ZIP reconstruído correspondeu ao hash do manifesto. Estes resultados
+permitem preparar o piloto para GitHub/Vercel, mas não alteram os bloqueios mainnet
+descritos abaixo. A Vercel serve apenas o frontend desta configuração: operações
+completas requerem ligação HTTPS privada à API e ao gateway enquanto os nós locais
+estiverem ligados; a ponte antiga bloqueia broadcasts e não deve ser reutilizada
+como se já suportasse pagamentos públicos.
 
 | Área | Evidência atual | Falta antes de avaliar mainnet |
 | --- | --- | --- |

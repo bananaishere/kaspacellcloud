@@ -7,8 +7,12 @@ export async function prepareLinkedPayment({connection,request,publication,confi
   if(fresh.address!==current.address||fresh.network!=='testnet-10')throw Error('A carteira mudou.');
   verifyPaymentReview(plan,expected);return {plan,expected};
 }
-export function confirmedGatewayUrl(receipt,publications,now=Date.now()){
+export function confirmedGatewayUrl(receipt,publications,now=Date.now(),gatewayBase=globalThis.window?.CELLCLOUD_CONFIG?.gatewayBase||''){
   if(receipt?.state!=='CONFIRMED'||receipt.paymentConfirmed!==true||receipt.verificationFresh!==true||!Number.isFinite(receipt.checkedAt)||now-receipt.checkedAt>30000||receipt.checkedAt>now+1000)return null;
   const publication=publications?.find(item=>item.id===receipt.manifestId);if(!/^[a-f0-9]{64}$/.test(publication?.id||''))return null;
-  try{const url=new URL(publication.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||url.hostname.split('.')[0]!==publication.id.slice(0,32))return null;return url.href;}catch{return null;}
+  try{
+    const url=new URL(publication.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)return null;
+    if(gatewayBase){const base=new URL(gatewayBase);if(base.protocol==='https:'&&base.pathname==='/'&&!base.search&&!base.hash&&!base.username&&!base.password&&url.origin===base.origin&&url.pathname==='/gateway/'+publication.id.slice(0,32)+'/')return url.href;}
+    if(url.pathname!=='/'||url.hostname.split('.')[0]!==publication.id.slice(0,32))return null;return url.href;
+  }catch{return null;}
 }

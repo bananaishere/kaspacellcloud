@@ -8,7 +8,22 @@ export function detectWallets(host=window){
   return result;
 }
 export class WalletConnection {
-  constructor(host,onChange=()=>{}){this.host=host;this.onChange=onChange;this.epoch=0;this.session=null;this.cleanups=[];}
+  constructor(host,onChange=()=>{},{signingTimeoutMs=60000}={}){this.host=host;this.onChange=onChange;this.epoch=0;this.session=null;this.cleanups=[];this.signingTimeoutMs=signingTimeoutMs;this.signatureRequest=null;}
+  async requestSignature(action){
+    if(this.signatureRequest)throw Error('Já existe um pedido de assinatura nesta página. Fecha o pedido na extensão e recarrega a página antes de tentar novamente.');
+    const request={expired:false};this.signatureRequest=request;
+    let timer;
+    try{
+      const pending=Promise.resolve().then(action);
+      // A timed-out provider request cannot be cancelled by the dApp. Keep the
+      // lock even if it settles later; never reuse or retry its late signature.
+      return await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{request.expired=true;reject(Error('A carteira não respondeu em 60 segundos. Fecha a janela da extensão, recarrega esta página e volta a ligar a carteira. Prepara uma nova revisão. Nenhum envio foi iniciado por este pedido.'));},this.signingTimeoutMs);})]);
+    }catch(error){
+      // Preserve the original rejection code (including user cancellation), but
+      // distinguish provider failures from the independent backend RPC checks.
+      throw Object.assign(Error(error?.message||String(error)),{code:error?.code,source:'wallet',cause:error});
+    }finally{clearTimeout(timer);if(!request.expired&&this.signatureRequest===request)this.signatureRequest=null;}
+  }
   clear(){this.epoch++;for(const cleanup of this.cleanups)cleanup();this.cleanups=[];this.session=null;this.onChange(null);}
   dispose(){this.clear();}
   async read(wallet){
@@ -51,8 +66,8 @@ export class WalletConnection {
     const current=await this.current();if(current.network!=='testnet-10'||current.address!==expected.address)throw Error('É necessária a conta revista na testnet-10.');
     verifyPaymentReview(plan,expected);
     const session=this.session,epoch=this.epoch,p=session.wallet.provider;let signed;
-    if(current.id==='kastle'){if(typeof p.signTx!=='function')throw Error('Esta versão da Kastle não permite assinar sem enviar.');signed=await p.signTx('testnet-10',plan.unsignedJson);}
-    else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}});}
+    if(current.id==='kastle'){if(typeof p.signTx!=='function')throw Error('Esta versão da Kastle não permite assinar sem enviar.');signed=await this.requestSignature(()=>p.signTx('testnet-10',plan.unsignedJson));}
+    else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await this.requestSignature(()=>p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}}));}
     if(epoch!==this.epoch||this.session!==session)throw Error('A carteira mudou durante a assinatura.');await this.current();
     verifyPaymentReview(plan,expected);verifySignedReview(plan.unsignedJson,signed);return {signedJson:signed,broadcast:false};
   }
@@ -61,7 +76,7 @@ export class WalletConnection {
     const current=await this.current();if(current.network!=='testnet-10'||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
     verifyOwnershipChallenge(challenge,expected);
     const session=this.session,epoch=this.epoch;
-    const signature=ownershipSignature(await session.wallet.provider.signMessage(challenge.message));
+    const signature=ownershipSignature(await this.requestSignature(()=>session.wallet.provider.signMessage(challenge.message)));
     if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');
     await this.current();verifyOwnershipChallenge(challenge,expected);
     return {challengeId:challenge.challengeId,author_pubkey:current.publicKey,signature};
