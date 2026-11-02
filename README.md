@@ -24,6 +24,12 @@ O backup persistente pode ser verificado e restaurado para um diretório novo, s
 
 ZIPs sem `index.html` na raiz e ficheiros genéricos abrem em modo Drive, com lista de ficheiros e download exato do ZIP original. Ver [modo Drive e limites](docs/DRIVE_MODE.md).
 
+Os recibos retomam a verificação após reinício e falhas de rede sem novos pagamentos.
+O histórico guardado fica separado da confirmação atual; ver [recuperação de
+recibos](docs/RECEIPT_RECOVERY.md). O ensaio `node scripts/verify-isolated-instances.mjs`
+valida seis nós lógicos em dois processos locais, com pastas e credenciais
+separadas, falhas, reparação e autoria; ver [instâncias isoladas](docs/ISOLATED_INSTANCES.md).
+
 ## Arranque local
 
 ### Fluxo atual com autoria — 5191

@@ -145,8 +145,8 @@ const gateway=http.createServer(async(req,res)=>{
     sendBytes(req,res,bytes,{type:drive&&!safeDriveInline(name)?'application/octet-stream':fileType(name),name,attachment,headers:{...headers,...(drive?{'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}:{})}});
   }catch(e){res.writeHead(e.message==='FILE_NOT_FOUND'?404:503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('CellCloud: '+e.message);}
 });
-try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}
+try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();if(testnet.config().rpcConfigured)submissions.startTracking();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}
 catch(e){await cluster.close();dashboard.close();gateway.close();throw e;}
-async function shutdown(){maintenance.stop();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}
+async function shutdown(){maintenance.stop();await submissions.stopTracking();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);process.on('exit',()=>{for(const child of cluster.children?.values()||[])child.kill();});
 process.on('disconnect',shutdown);

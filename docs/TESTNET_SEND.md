@@ -28,7 +28,9 @@ Repetir o mesmo ID devolve o recibo sem submeter novamente. Outra transação pa
 
 Antes do envio, obter getSink e verificar que getVirtualChainFromBlock está disponível. Guardar esse ponto de partida. Consultas posteriores pedem os IDs aceites, encontram o bloco aceitante entre addedChainBlockHashes e calculam quantos blocos existem depois. Um ID só devolvido por submit, ausente da cadeia selecionada ou associado a bloco removido não confirma pagamento. Uma reorganização pode retirar a confirmação; erro RPC deixa o resultado por verificar. Recibos confirmados com mais de 30 segundos sem verificação são apresentados como pendentes de rever.
 
-O painel consulta a cada 5 segundos enquanto visível. Janela experimental de acompanhamento: 15 minutos por tentativa; máximo de 20 000 blocos por resposta, 1000 recibos guardados e 100 apresentados. Depois da janela, exige investigação externa; não declara perda, não reenvia e não usa UTXOs gastos como prova de sucesso. A profundidade de 10 blocos é uma política do piloto, não uma garantia de finalidade económica ou validação independente do RPC. Ainda não há reconciliação de contratos, créditos de armazenamento ou recompensas.
+O backend retoma consultas em segundo plano quando existe RPC configurado, mesmo com o painel fechado. Já não termina o acompanhamento após 15 minutos. Falhas usam backoff persistente de 5 segundos até 5 minutos; o painel permite repetir apenas a consulta de leitura. Histórico e última confirmação observada ficam separados da confirmação atual. Ver [Recuperação de recibos](RECEIPT_RECOVERY.md).
+
+Mantêm-se o limite de 20 000 blocos por resposta, 1000 recibos guardados e 100 apresentados. Um RPC sem histórico suficiente pode impedir a reverificação; nesse caso o histórico é preservado e a confirmação atual fica indisponível. Não reenvia e não usa UTXOs gastos como prova de sucesso. A profundidade de 10 blocos é uma política do piloto, não uma garantia de finalidade económica ou validação independente do RPC. Ainda não há reconciliação de contratos, créditos de armazenamento ou recompensas.
 
 ## Verificação desta etapa
 

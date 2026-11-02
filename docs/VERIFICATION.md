@@ -1,5 +1,36 @@
 # Verificação local — 1 novembro 2026
 
+## Recuperação de recibos e duas instâncias — 2 novembro 2026
+
+- `pnpm test`: 63 testes aprovados. A execução restrita encontrou EACCES nas
+  ligações locais; a bateria completa passou com permissão para os sockets de teste.
+- Build aprovado. Interface de recibos revista em PT/EN e dark/light.
+- Recibos: migração da janela antiga, sete dias simulados de indisponibilidade,
+  processo terminado à força, backoff persistente, confirmação separada do
+  histórico, reorganizações, concorrência e falha de escrita depois de submit.
+  Nenhum teste de recuperação chama preparar, assinar ou transmitir pagamentos.
+- Duas instâncias OS com três nós lógicos cada, mantendo os seis papéis e células
+  de 128 KiB. Gateway recuperou bytes e manifesto com B desligado. No regresso,
+  célula e manifesto apagados no fixture foram reparados e verificados por hash.
+  A reiniciou preservando UPDATE e provas; rollback assinado resultou em revisão 3.
+  Credenciais anónimas/cruzadas e assinatura de outro autor foram rejeitadas.
+- O gateway está alojado em A: parar A tornou-o indisponível, enquanto B continuou
+  acessível. Não se demonstrou failover de gateway nem independência de hardware.
+- Laboratório 5191 reiniciado após backup verificado de 638 ficheiros. Restauro
+  numa pasta isolada recuperou 2 aplicações, 6 provas, 8 publicações, 21 ficheiros,
+  4 ZIPs originais e 2 recibos, inclusive com quatro nós desligados; zero RPCs.
+- Os dois recibos reais foram conservados e o motor retomou a consulta RPC.
+  O recibo Kastle foi observado confirmado com 1441 blocos após o aceitante.
+  Oito verificações de repetição passaram: zero novos recibos, pedidos de carteira
+  ou transmissões. Evidências privadas em `.local/review`, `.local/restore-tests`
+  e `lab/.local/two-instances-*/result.json`, excluídas do Git.
+
+Limites: RPC podado/limite de 20 000 blocos pode impedir reverificação antiga;
+histórico de transições limitado a 64 entradas, última confirmação preservada à
+parte. Um escritor por diretório. Mainnet continua bloqueada. Ver
+[recibos](RECEIPT_RECOVERY.md), [instâncias](ISOLATED_INSTANCES.md) e
+[critérios mainnet](MAINNET_READINESS.md).
+
 ## Fecho do código local — 2 novembro 2026
 
 - adm-zip fixado em 0.6.1 e lockfile atualizado. A auditoria de dependências de

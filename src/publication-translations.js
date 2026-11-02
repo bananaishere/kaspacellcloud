@@ -1,4 +1,9 @@
 export const publicationEnglish={
+  'Recibos':'Receipts','Estado indisponível. A verificação será retomada sem reenviar o pagamento.':'Status unavailable. Verification will resume without resending payment.',
+  'Confirmação observada anteriormente:':'Previously observed confirmation:','blocos. Este histórico não substitui a verificação atual.':'blocks. This history does not replace current verification.',
+  'A verificar na rede…':'Checking the network…','Voltar a verificar na rede':'Check the network again','Histórico do recibo':'Receipt history',
+  'O registo é preservado após falhas e reinícios. Esta ação não reenvia a transação.':'The record is preserved across failures and restarts. This action does not resend the transaction.',
+  'São apresentadas as últimas 64 alterações; a última confirmação observada é conservada separadamente.':'The latest 64 changes are shown; the last observed confirmation is retained separately.',
   'Seleciona a publicação, revê os valores e assina. O envio exige uma confirmação separada.':'Select the publication, review the amounts and sign. Sending requires a separate confirmation.',
   'Atualização / restauro: 10 KAS previstos. A cobrança UPDATE está desativada; assinar a autorização não movimenta KAS.':'Update / restore: 10 KAS planned. UPDATE charges are disabled; signing authorization does not transfer KAS.',
   'Taxa UPDATE prevista: 10 KAS. Cobrança desativada; a autorização não movimenta KAS.':'Planned UPDATE fee: 10 KAS. Charges are disabled; authorization does not transfer KAS.',

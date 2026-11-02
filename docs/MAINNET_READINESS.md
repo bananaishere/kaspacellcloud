@@ -14,7 +14,7 @@ para continuar os testes locais; esses testes não substituem a validação exte
 | Conteúdo | Drive e Web, células, hashes, ZIP original exato e quatro nós desligados | Retenção e operação em máquinas independentes; política de capacidade e disponibilidade |
 | Backups | Restauro isolado com duas aplicações, oito publicações, seis provas e dois recibos | Cópia externa protegida e restauro numa máquina diferente |
 | Dependências | adm-zip atualizado de 0.5.18 para 0.6.1; auditoria de produção sem avisos conhecidos | Revisão do código/codec/SDK e monitorização contínua; auditoria de dependências não prova segurança completa |
-| Confirmação | Recibos persistentes e proteção contra repetição por carteira/manifesto | Substituir janela experimental de acompanhamento e validar recuperação prolongada/reorganizações |
+| Confirmação | Histórico separado, recuperação após reinício, backoff e falhas de processo testados sem reenvio | Fonte histórica adequada para recibos antigos, escala e verificação independente |
 | Economia | Split atómico para tesouraria e endereço do pool | Retenção contratada, responsabilidade, incentivos/pagamentos aos operadores e regras de recuperação |
 
 ### Próximas fases verificáveis
@@ -54,7 +54,7 @@ Não é necessário gastar KAS de teste em todos os cenários negativos: transa�
 ## Lacunas que impedem mainnet
 
 1. **Cobrança e propriedade:** manter a vinculação implementada de preço/tamanho/manifesto; comprovar propriedade por utilizador nas atualizações/rollback; definir idempotência económica e regras de recuperação de reservas incertas.
-2. **Confirmação duradoura:** substituir a janela experimental de 15 minutos por acompanhamento persistente e escalável, com recuperação após indisponibilidade, histórico de reorganizações e fonte de verificação adequada. Uma política de 10 blocos num RPC não é garantia de finalidade económica.
+2. **Confirmação duradoura:** acompanhamento persistente, recuperação e histórico limitado já implementados e testados localmente. Falta resolver limites de histórico do RPC, escala e verificação independente. Uma política de 10 blocos num RPC não é garantia de finalidade económica.
 3. **Protocolo de armazenamento:** definir retenção, responsabilidade dos nós, remuneração, PoR e mecanismos contratuais. Hoje, mandar 95% para um endereço não paga automaticamente aos operadores nem garante permanência. Covenant/escrow ainda não implementados.
 4. **Infraestrutura real:** operar nós em máquinas/falhas independentes, backend persistente, backups externos e gateway HTTPS/wildcard DNS. Seis processos neste computador não toleram perda da máquina. Publicar só o frontend na Vercel não cria esta infraestrutura.
 5. **Segurança e operação:** autorização por utilizador, quotas, proteção de recursos/uploads, revisão independente de transações e codec, observabilidade e procedimento de recuperação. O piloto atual é de operador único por token.
