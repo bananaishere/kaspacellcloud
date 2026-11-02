@@ -12,7 +12,8 @@ credenciais autenticam o acesso ao nó; não são identidades de consenso Kaspa.
 
 As pastas `data_node_a` (Nós 01–03) e `data_node_b` (Nós 04–06) ficam num diretório novo sob
 `.local/isolated-instances/`. Os ficheiros `*.private.json` contêm credenciais
-descartáveis e ficam excluídos do Git. API 6240, gateway 6241, nós 6251–6256;
+descartáveis e ficam excluídos do Git. API 6240, gateways A 8001 e B 8002,
+entrada com failover 8000, nós 6251–6256;
 usar portas livres. O laboratório do utilizador em 5191/6070/6071 não é alterado.
 O teste termina ambos os processos e conserva os dados e `result.json` para
 inspeção. A função exportada permite selecionar outras portas e diretório.
@@ -33,8 +34,9 @@ com o número do nó lógico. As credenciais são omitidas dos logs.
    bytes exatos. Não se substituem respostas HTTP por células simuladas.
 4. Regresso de B, conferência explícita da `author_pubkey` na aplicação e numa
    réplica de manifesto de B, e reparação de uma célula e réplica eliminadas.
-5. Com A desligado, B permanece acessível. O gateway, alojado em A, fica
-   indisponível: este ensaio não implementa failover de gateways.
+5. Com A desligado, B permanece acessível e o gateway B reconstrói os bytes
+   mesmo depois de apagar a sua cache de manifestos. A entrada 8000 tenta A e
+   encaminha automaticamente para B, preservando o Host e a versão esperada.
 6. Reinício de A, recuperação da versão e provas persistidas, rollback assinado
    e verificação criptográfica das três provas guardadas.
 
@@ -51,3 +53,41 @@ test/submissions.test.mjs` (numa única linha). Estes testes usam RPC simulado,
 terminam o processo do motor de recibos e retomam o mesmo ficheiro. Conferem os
 mesmos hashes, inputs reservados, histórico e ausência de nova transmissão.
 O ensaio de células não usa os recibos reais do utilizador nem permite pagamentos.
+
+## Dual Gateway e consistência
+
+O gateway A integra o coordenador. O gateway B é exclusivamente de leitura:
+não tem API de uploads, autorização, revisão ou transmissão de pagamentos.
+Cada gateway usa a sua cache e os endpoints dos seis nós. O serviço de entrada
+corre no supervisor do ensaio, fora dos processos A/B; por isso sobrevive à
+paragem de qualquer um deles. No fim, também é terminado.
+
+Cada pedido GET/HEAD funciona como healthcheck passivo: indisponibilidade,
+timeout (15 segundos por tentativa) ou resposta 502/503/504 permite tentar B.
+O router mantém a mesma origem para o cliente, preserva Host e Range e só envia
+a resposta depois de a receber completamente, com teto de 64 MiB. Escritas
+são recusadas; não são repetidas operações de autoria ou pagamentos.
+
+B recebe uma cópia do diário de autoria com SHA-256 provisionado pelo operador.
+Antes de servir, verifica as assinaturas, encadeamento de revisões, autor,
+manifestos e Merkle roots usando o mesmo verificador do coordenador. O router
+recebe a versão esperada do estado assinado verificado. Uma resposta com outro
+`X-CellCloud-Manifest` é recusada; sem alternativa correta, devolve HTTP 503,
+`X-CellCloud-Error: VERSION_CONSISTENCY_ERROR`, e regista `STALE_GATEWAY_VERSION`.
+
+O ensaio prova o failover após UPDATE, o regresso a A e a recusa da cópia antiga
+de B após um rollback assinado. Também recusa provas adulteradas mesmo com um
+novo hash do ficheiro. Testes adicionais cobrem timeout, ambos indisponíveis,
+HEAD/Range, snapshot adulterado e bloqueio de POST.
+
+**Limite de atualidade:** o estado é o último estado assinado conhecido e
+provisionado no router, não um consenso global. O ensaio transfere e verifica
+explicitamente snapshots; ainda não existe distribuição contínua dos novos
+diários de autoria entre operadores. Para servir uma nova versão por B é
+necessário atualizar a sua cópia verificada. Um snapshot antigo é recusado
+quando o router já conhece a versão nova; uma alteração que o router desconhece
+não pode ser detetada só comparando hashes.
+
+O supervisor/router continua a ser um ponto de falha, e os processos partilham
+hardware. Este ensaio não constitui alta disponibilidade em máquinas distintas,
+failover de DNS/HTTPS público ou autorização para ativar mainnet.

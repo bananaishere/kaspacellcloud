@@ -29,6 +29,9 @@ O histórico guardado fica separado da confirmação atual; ver [recuperação d
 recibos](docs/RECEIPT_RECOVERY.md). O ensaio `node scripts/verify-isolated-instances.mjs`
 valida seis nós lógicos em dois processos locais, com pastas e credenciais
 separadas, falhas, reparação e autoria; ver [instâncias isoladas](docs/ISOLATED_INSTANCES.md).
+O mesmo ensaio inclui gateways A/B em 8001/8002, entrada com failover em 8000 e
+recusa de uma versão diferente do estado assinado conhecido pelo router. A
+transferência de snapshots de autoria ainda é explícita, sem consenso distribuído.
 
 ## Arranque local
 

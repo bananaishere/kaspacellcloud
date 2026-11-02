@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import {Worker} from 'node:worker_threads';
 import {RemoteCluster} from './lib/remote-cluster.mjs';
+import {startReadGateway} from './lib/read-gateway.mjs';
 const config=JSON.parse(await fs.readFile(process.argv[2],'utf8')),workers=[];
 // Deterministic fault barrier in this test runner only. Production nodes/codec
 // are unchanged: the parent stops B after reconstruction starts reading cells.
@@ -25,7 +26,9 @@ for(const node of config.nodes){
 for(const node of config.nodes){let ready=false;for(let attempt=0;attempt<100;attempt++){try{const response=await fetch('http://127.0.0.1:'+node.port+'/health',{headers:{Authorization:'Bearer '+node.token},signal:AbortSignal.timeout(500)});if(response.ok&&(await response.json()).id===node.id){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,25));}if(!ready)throw Error('ISOLATED_NODE_START_TIMEOUT');}
 process.send?.({nodesReady:true});
 let coordinatorStarted=false;
+let readGateway;
 process.on('message',async message=>{
+  if(message?.startReadGateway&& !readGateway){try{readGateway=await startReadGateway(message.startReadGateway);process.send?.({readGatewayReady:true});}catch(error){console.error(error.message);process.send?.({readGatewayError:error.message});}return;}
   if(message?.armCellReadPause===true){pauseRemoteCells=true;process.send?.({pauseArmed:true});return;}
   if(message?.releaseCellReads===true){pauseRemoteCells=false;releaseRemoteCells?.();releaseRemoteCells=undefined;return;}
   if(message?.startCoordinator!==true||coordinatorStarted||!config.coordinator)return;coordinatorStarted=true;

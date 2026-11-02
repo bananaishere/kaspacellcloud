@@ -10,7 +10,7 @@ import {TIER_LIMITS,PILOT_UPLOAD_LIMIT} from './lib/upload-policy.mjs';
 import {publicationSize} from './lib/billing-policy.mjs';
 import {OwnershipRegistry} from './lib/ownership.mjs';
 import {manifestEntries} from './lib/manifest-entries.mjs';
-import {driveView,fileType,safeDriveInline,sendBytes} from './lib/drive-view.mjs';
+import {createGateway} from './lib/gateway.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
 import { Maintenance } from './lib/maintenance.mjs';
@@ -129,22 +129,7 @@ const dashboard=http.createServer(async(req,res)=>{
     }finally{busy=false;}
   }catch(e){json(res,{error:e.message},400);}
 });
-// Each deployment has its own origin; HTML cannot access dashboard controls.
-const gateway=http.createServer(async(req,res)=>{
-  try{
-    const host=req.headers.host?.split(':')[0],app=allApps().find(a=>host==='app-'+a.id+'.'+domain),deployment=app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);
-    if(!deployment){res.writeHead(404).end('Unknown deployment origin');return;}
-    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
-    const url=new URL(req.url,'http://localhost'),manifest=await storage.manifest(deployment.id),drive=manifest.mode==='drive'||!manifest.files.some(file=>file.name==='index.html');
-    const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-CellCloud-Manifest':deployment.id,'X-CellCloud-Verified':'sha256','Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"};
-    if(url.pathname==='/'&&url.searchParams.get('__cellcloud')==='original-zip'){
-      const bytes=await storage.readOriginalArchive(deployment.id);sendBytes(req,res,bytes,{type:'application/zip',name:manifest.originalArchive.name,attachment:true,headers:{...headers,'X-CellCloud-SHA256':manifest.originalArchive.sha256}});return;
-    }
-    if(url.pathname==='/'&&drive){const html=Buffer.from(driveView(manifest,deployment.id,url.searchParams.get('lang')||'pt'));res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8','Content-Length':html.length,'X-CellCloud-Verified':'manifest-sha256','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}).end(req.method==='HEAD'?undefined:html);return;}
-    const name=decodeURIComponent(url.pathname.slice(1)||'index.html'),bytes=await storage.read(deployment.id,name),attachment=url.searchParams.get('__cellcloud')==='download'||drive&&!safeDriveInline(name);
-    sendBytes(req,res,bytes,{type:drive&&!safeDriveInline(name)?'application/octet-stream':fileType(name),name,attachment,headers:{...headers,...(drive?{'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}:{})}});
-  }catch(e){res.writeHead(e.message==='FILE_NOT_FOUND'?404:503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('CellCloud: '+e.message);}
-});
+const gateway=createGateway({storage,domain,resolveDeployment:host=>{const app=allApps().find(a=>host==='app-'+a.id+'.'+domain);return app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);}});
 try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();if(testnet.config().rpcConfigured)submissions.startTracking();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}
 catch(e){await cluster.close();dashboard.close();gateway.close();throw e;}
 async function shutdown(){maintenance.stop();await submissions.stopTracking();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}

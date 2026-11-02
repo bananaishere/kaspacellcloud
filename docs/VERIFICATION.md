@@ -1,5 +1,25 @@
 # Verificação local — 1 novembro 2026
 
+## Dual Gateway com failover — 2 novembro 2026
+
+- Gateway A 8001, B 8002, router no supervisor 8000. Seis nós mantidos.
+- B usa cache própria e snapshot de autoria com hash provisionado, verificado
+  criptograficamente. Não oferece APIs de gestão, assinatura ou pagamentos.
+- Com A terminado e cache B apagada, B reconstruiu o ficheiro exato usando os
+  seus três nós. O mesmo pedido pela entrada mudou automaticamente de A para B,
+  com `X-CellCloud-Gateway: B` e manifesto esperado. Após reiniciar A voltou a A.
+- Depois de rollback assinado, o router verificou o novo estado. Com A parado,
+  rejeitou a versão anterior de B: HTTP 503, `VERSION_CONSISTENCY_ERROR`, log
+  `STALE_GATEWAY_VERSION`. Prova adulterada com hash recalculado também recusada.
+- Healthcheck passivo por pedido, timeout e falhas HTTP, HEAD/Range e bloqueio
+  de escrita testados. Bateria completa: 65/65 aprovados; build aprovado.
+- Evidência: `lab/.local/two-instances-71OaFL/result.json` e logs A/B adjacentes.
+  Zero ligações blockchain e zero transações. Processos de teste terminados.
+- Limites: estado assinado transferido explicitamente, sem sincronização contínua;
+  router e hardware ainda são pontos de falha. As conclusões de ausência de
+  failover nas secções históricas abaixo referem-se à implementação anterior.
+  Ver [procedimento e limites atuais](ISOLATED_INSTANCES.md).
+
 ## Precisão do ensaio de duas instâncias — 2 novembro 2026
 
 - Mapeamento explícito `data_node_a` → Nós 01–03, portas 6251–6253;
