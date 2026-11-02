@@ -7,6 +7,11 @@ dispõe apenas deste computador. Não existem ainda nós em máquinas/falhas ind
 nem ensaio de recuperação fora desta máquina. Não é necessário contratar serviços
 para continuar os testes locais; esses testes não substituem a validação externa.
 
+A preparação do próximo ensaio está em [EXTERNAL_NODE_TEST.md](EXTERNAL_NODE_TEST.md):
+primeiro um endpoint externo com fixtures, depois três nós externos para testar
+a perda de um grupo. Estado documentado com base no código `de209d0` e 77 testes;
+não representa aprovação de uma campanha externa ou consolidação total do motor.
+
 | Área | Evidência atual | Falta antes de avaliar mainnet |
 | --- | --- | --- |
 | Carteiras e pagamentos | KasWare e Kastle: MICRO, 95/5, assinaturas verificadas e confirmação RPC; recusa de repetição | Revisão independente de segurança e percurso mainnet com destinos/configuração próprios |

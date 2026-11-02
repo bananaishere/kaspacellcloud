@@ -1,5 +1,19 @@
 # Verificação local — 1 novembro 2026
 
+## Preparação da campanha externa — 2 novembro 2026
+
+- Estado consolidado na documentação a partir do código `de209d0`: 77 testes
+  locais e build aprovados. Esta atualização altera apenas documentação.
+- Guia EXTERNAL_NODE_TEST.md define versão/cópia limpa, nó 5 HTTPS, autenticação,
+  laboratório separado em 5192/6420/6421, dados descartáveis, matriz de falhas e
+  critérios de evidência. A segunda etapa distribui os papéis em dois grupos de três.
+- Limites documentados: cinco posições num nó não bastam para reconstruir;
+  Dual Gateway/router atuais são loopback; imagem Docker básica não inclui a
+  sincronização de autoria; fonte remota GitHub pode não refletir commits locais.
+- Nenhuma máquina externa foi ligada, nenhum token foi criado, nenhuma porta foi
+  exposta e nenhum ensaio externo foi marcado como aprovado nesta preparação.
+  O laboratório 5191 mantém a sua configuração.
+
 ## Escrita degradada e reparação persistente — 2 novembro 2026
 
 - Modo opt-in; modo estrito e IDs dos manifestos preservados. Quórum de escrita

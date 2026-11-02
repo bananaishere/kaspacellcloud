@@ -1,5 +1,11 @@
 # Kaspa CellCloud
 
+**Estado verificado em 2 novembro 2026:** 77 testes locais e build aprovados;
+código de referência `de209d0`. Propagação assinada, reconciliação pós-partição,
+Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
+A próxima campanha é um [nó numa máquina/rede independente](docs/EXTERNAL_NODE_TEST.md);
+essa validação externa ainda não foi executada.
+
 **PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
 
 O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
