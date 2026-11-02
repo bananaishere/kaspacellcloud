@@ -1,8 +1,49 @@
 # Primeiro ensaio numa máquina e rede independentes
 
-Estado em 2 novembro 2026: preparado, **ainda não executado externamente**.
-O último código validado é `de209d0`: 77 testes aprovados e build concluído.
+Estado em 2 novembro 2026: **preparação de código/configurações concluída para
+as duas etapas; standby à espera de infraestrutura WAN**. Ainda não executado
+externamente. A base do motor foi validada em `de209d0` com 77 testes; a preparação
+isolada acrescenta um teste, totalizando 78 aprovados e build concluído.
 Não é necessário novo pagamento para validar armazenamento, autoria ou reparação.
+
+## Configurações em standby
+
+Executar `node scripts/prepare-external-lab.mjs` gera um plano novo sob
+`.local/external-standby/`, sem arrancar processos, abrir portas ou pedir
+certificados. Uma preparação já foi criada em `plan-juOUwL`. O gerador nunca
+reescreve o laboratório 5191 nem um plano anterior.
+
+| Plano | Local | Remoto | Portas locais |
+| --- | --- | --- | --- |
+| `stage-1` | Nós 0–4 | Nó 5 | Frontend 5192, API 6420, gateway 6421, nós 6431–6435 |
+| `stage-2` | Nós 0–2, 15 posições/stripe | Nós 3–5, 15 posições/stripe | Frontend 5193, API 6540, gateway 6541, nós 6551–6553 |
+
+Cada pasta contém `local/` com os envs dos nós, `.env.coordinator.local` e
+`nodes.private.json`; `remote/` contém os envs remotos e os modelos NGINX HTTPS.
+Os tokens aleatórios foram gerados em ficheiros privados e não aparecem no
+`plan.json` de acompanhamento. Todo o diretório `.local` está excluído do Git.
+Não copiar os envs privados para relatórios ou commits.
+
+Os hostnames `*.example.invalid` são marcadores de espera. Antes de arrancar,
+substituí-los no ficheiro privado de endpoints e nos modelos HTTPS pelo hostname
+real e disponibilizar os certificados correspondentes. O plano regista
+`servicesStarted: false` e `tlsValidated: false`: configuração preparada não é
+prova de handshake TLS, conectividade WAN ou alta disponibilidade.
+
+Nos envs gerados, os dados locais usam caminhos absolutos novos. Os caminhos
+remotos são relativos à raiz da cópia do projeto no destino. Para arrancar depois
+da validação da infraestrutura, usar os comandos das secções seguintes com o
+caminho do env gerado, em vez de criar novamente tokens ou ficheiros. Começar
+sempre em modo estrito; RPC e pagamentos estão desativados nos dois planos.
+
+O modelo `config/external/nginx-node.conf.example` conserva `Authorization` e
+`Origin`. Não contorna CORS: o coordenador comunica por HTTP entre serviços,
+enquanto o nó continua a recusar pedidos de browser com `Origin`. O modelo segue
+as diretivas documentadas de [HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html),
+[proxy](https://nginx.org/en/docs/http/ngx_http_proxy_module.html) e
+[limite de corpo](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size).
+Executar `nginx -t` no destino após adaptar DNS/certificados; a sintaxe instalada
+e o handshake ainda não foram testados neste ambiente.
 
 ## Objetivo e topologia
 
@@ -10,7 +51,6 @@ Não é necessário novo pagamento para validar armazenamento, autoria ou repara
 | --- | --- | --- | --- |
 | 1 | Coordenador, gateway e nós 0–4 | Nó 5, dados novos | HTTPS, autenticação, leitura/escrita, reinício e reparação através da Internet |
 | 2 | Coordenador e nós 0–2 | Nós 3–5, diretórios e tokens distintos | Reconstrução com um grupo de três nós indisponível |
-| 3 | Gateway/entrada local | Gateway e entrada externos adicionais | Continuidade de acesso fora do computador atual |
 
 Um nó guarda cinco posições por stripe, enquanto Reed–Solomon exige dez. Um
 único nó externo não consegue recuperar sozinho um ficheiro após perder os cinco
@@ -166,6 +206,21 @@ tokens, portas e hostnames HTTPS distintos. Criar um conjunto novo de fixtures
 ou realizar migração verificada; não trocar os destinos de dados únicos sem cópia.
 Com os seis nós completos, desligar o grupo local e reconstruir através dos
 três externos. Repetir no sentido inverso e durante uma partição.
+
+O caso principal aprovado para a Etapa 2 é desligar a **máquina remota inteira**,
+parando simultaneamente os nós 3–5. Antes da falha, confirmar publicação estrita
+completa, 30 posições e seis manifestos. Na falha, verificar os três nós locais
+online e os três remotos indisponíveis; reconstruir todos os recursos e ZIPs
+originais pelo gateway local, comparar SHA-256 e confirmar 15 posições disponíveis
+por stripe, acima do limiar de dez. No regresso da máquina remota, usar os mesmos
+IDs, tokens e volumes; esperar pela autocura e conferir todas as células,
+manifestos e provas sem repair manual. Guardar logs dos dois lados.
+
+Desligar a máquina simula indisponibilidade, não destruição permanente do disco.
+Um ensaio adicional de substituição deve usar apenas fixtures e novos volumes
+vazios, preservando os volumes anteriores e backups. Não apagar dados únicos
+para simular perda total. A recuperação é aprovada apenas após ler e verificar
+os conteúdos a partir das réplicas reconstruídas.
 
 Para acesso público e failover de gateway entre redes, ainda falta preparar a
 exposição HTTPS/DNS do gateway externo e redundância do ponto de entrada. O

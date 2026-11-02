@@ -1,10 +1,16 @@
 # Kaspa CellCloud
 
-**Estado verificado em 2 novembro 2026:** 77 testes locais e build aprovados;
-código de referência `de209d0`. Propagação assinada, reconciliação pós-partição,
+**Estado verificado em 2 novembro 2026:** 78 testes locais e build aprovados,
+incluindo isolamento das configurações externas; base do motor `de209d0`.
+Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
 A próxima campanha é um [nó numa máquina/rede independente](docs/EXTERNAL_NODE_TEST.md);
 essa validação externa ainda não foi executada.
+
+As duas etapas estão em **standby**, com configurações privadas separadas,
+tokens próprios e modelos HTTPS. Gerar nova preparação com
+`node scripts/prepare-external-lab.mjs`. Aguardar máquina externa, hostname/DNS
+e certificados; os serviços habituais em 5191 permanecem intactos.
 
 **PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
 

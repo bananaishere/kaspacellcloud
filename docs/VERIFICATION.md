@@ -1,5 +1,22 @@
 # Verificação local — 1 novembro 2026
 
+## Configurações externas em standby — 2 novembro 2026
+
+- `scripts/prepare-external-lab.mjs` criou `.local/external-standby/plan-juOUwL`
+  com planos distintos: Etapa 1 (cinco nós locais/um remoto) e Etapa 2 (três locais/
+  três remotos, 15+15 posições). Env/config de 5191 e o seu supervisor não alterados.
+- Tokens exclusivos por nó/coordenador, dados isolados, RPC/pagamentos desligados
+  e escrita estrita inicial. Credenciais apenas em ficheiros privados excluídos;
+  metadados do plano não as contêm. Nenhum serviço desse plano foi iniciado.
+- Modelos HTTPS preservam Authorization/Origin, sem bypass de TLS ou CORS.
+  Hostnames de espera e certificados ainda por aprovisionar; não foi executado
+  nginx -t nem handshake externo. Referências oficiais no guia de teste externo.
+- 78/78 testes aprovados e build concluído. O teste novo valida IDs, tokens,
+  TLS configurado, separação de dados e mapeamento, não conectividade WAN.
+- Estado: preparação de código/configurações concluída e em standby. Aguardam-se
+  máquina externa, IP/hostname, DNS/certificado e execução da matriz de falhas.
+  Não se regista garantia de prontidão total nem ensaio externo aprovado.
+
 ## Preparação da campanha externa — 2 novembro 2026
 
 - Estado consolidado na documentação a partir do código `de209d0`: 77 testes

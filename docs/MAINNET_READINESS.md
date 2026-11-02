@@ -12,6 +12,12 @@ primeiro um endpoint externo com fixtures, depois três nós externos para testa
 a perda de um grupo. Estado documentado com base no código `de209d0` e 77 testes;
 não representa aprovação de uma campanha externa ou consolidação total do motor.
 
+As configurações das duas etapas foram agora geradas em standby, sem arrancar
+serviços: um nó HTTPS externo primeiro, depois 3/6 nós remotos (15 posições) e
+3/6 locais (15 posições). Há 78 testes locais aprovados com a verificação de
+isolamento das configurações. Aguardar máquina/IP/hostname real, DNS e TLS;
+handshake, falha de máquina física e autocura WAN continuam por executar.
+
 | Área | Evidência atual | Falta antes de avaliar mainnet |
 | --- | --- | --- |
 | Carteiras e pagamentos | KasWare e Kastle: MICRO, 95/5, assinaturas verificadas e confirmação RPC; recusa de repetição | Revisão independente de segurança e percurso mainnet com destinos/configuração próprios |

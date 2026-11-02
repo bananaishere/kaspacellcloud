@@ -1,7 +1,8 @@
 # Nós independentes e laboratório de rede
 
-Estado atual: 77 testes locais aprovados no código `de209d0`, incluindo gateways,
-autoria propagada, reconciliação e escrita degradada opt-in. Nenhum ensaio em
+Estado atual: 78 testes locais aprovados, incluindo preparação isolada das
+configurações; base do motor `de209d0` com gateways, autoria propagada,
+reconciliação e escrita degradada opt-in. Nenhum ensaio em
 máquinas/redes independentes foi ainda concluído. Para a próxima fase seguir
 o [guia do primeiro nó externo](EXTERNAL_NODE_TEST.md), com dados novos e sem
 reconfigurar o laboratório habitual.
