@@ -4,7 +4,7 @@ import {hash} from './integrity.mjs';
 import {Storage} from './storage.mjs';
 import {RemoteCluster} from './remote-cluster.mjs';
 import {createGateway} from './gateway.mjs';
-import {verifyOwnershipState,OwnershipReplica} from './ownership-sync.mjs';
+import {verifyOwnershipState,OwnershipReplica,reconcileOwnershipContent} from './ownership-sync.mjs';
 
 // A trusted snapshot digest is provisioned by the operator, never by HTTP clients.
 // This replica has no review, broadcast or ownership-write API.
@@ -18,7 +18,7 @@ export async function startReadGateway({port,nodeFile,directory,ownershipFile,ow
   const cluster=await RemoteCluster.fromFile(nodeFile);await cluster.startAll();
   const storage=new Storage(cluster,path.join(directory,'manifests'));
   const ownership=await verifyGatewaySnapshot(bytes,ownershipSha256,storage);
-  const replica=ownershipSync?new OwnershipReplica({cluster,storage,file:path.join(directory,'ownership-active.json'),bootstrap:JSON.parse(bytes)}):null;
+  const replica=ownershipSync?new OwnershipReplica({cluster,storage,file:path.join(directory,'ownership-active.json'),bootstrap:JSON.parse(bytes),reconcile:args=>reconcileOwnershipContent({storage,cluster,...args})}):null;
   if(replica){await replica.load();await replica.refresh();replica.start();}
   const ids=await cluster.listManifests();
   const server=createGateway({storage,domain,resolveDeployment:async host=>{

@@ -13,7 +13,7 @@ credenciais autenticam o acesso ao nó; não são identidades de consenso Kaspa.
 As pastas `data_node_a` (Nós 01–03) e `data_node_b` (Nós 04–06) ficam num diretório novo sob
 `.local/isolated-instances/`. Os ficheiros `*.private.json` contêm credenciais
 descartáveis e ficam excluídos do Git. API 6240, gateways A 8001 e B 8002,
-entrada com failover 8000, nós 6251–6256;
+entrada com failover 8000, nós 6251–6256 e relays de partição 6261–6266;
 usar portas livres. O laboratório do utilizador em 5191/6070/6071 não é alterado.
 O teste termina ambos os processos e conserva os dados e `result.json` para
 inspeção. A função exportada permite selecionar outras portas e diretório.
@@ -47,6 +47,13 @@ partilhar computador, disco e rede; não demonstram tolerância à perda da máq
 É uma etapa local útil antes de testar operadores e equipamentos independentes.
 
 ## Recibos e idempotência
+
+O ensaio inclui isolamento HTTP entre A/B, ativação assinada de v1.2 em A e
+reconciliação automática de B após reconexão. Os relays bloqueiam apenas ligações
+entre grupos, mantendo os processos e o acesso aos nós do próprio grupo ativos.
+São verificadas as células e manifestos recuperados antes da adoção do índice.
+O conteúdo é preparado antes da partição; só a ativação assinada ocorre durante
+o isolamento. Ver o cenário detalhado em [reconciliação](OWNERSHIP_SYNC.md).
 
 Executar também `node --test test/receipt-process-recovery.test.mjs
 test/submissions.test.mjs` (numa única linha). Estes testes usam RPC simulado,

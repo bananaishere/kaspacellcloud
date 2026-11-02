@@ -12,7 +12,7 @@ if(!directory||!Number.isInteger(nodeId)||nodeId<0||nodeId>5||!Number.isSafeInte
 if(!['127.0.0.1','localhost'].includes(host)&&token.length<32)throw Error('PUBLIC_NODE_REQUIRES_32_CHARACTER_TOKEN');
 const manifests=path.join(directory,'manifests'),registry=path.join(directory,'registry');await fs.mkdir(manifests,{recursive:true});await fs.mkdir(registry,{recursive:true});
 const ownershipSync=process.env.CELLCLOUD_ENABLE_OWNERSHIP_SYNC==='true',ownershipDirectory=path.join(directory,'ownership'),ownershipIndices=new Map();
-const {verifyOwnershipState,extendsOwnership,saveOwnershipState,OWNERSHIP_SYNC_LIMIT}=ownershipSync?await import('./lib/ownership-sync.mjs'):{};
+const {verifyOwnershipState,extendsOwnership,saveOwnershipState,ownershipHead,OWNERSHIP_SYNC_LIMIT}=ownershipSync?await import('./lib/ownership-sync.mjs'):{};
 const localOwnershipStorage={async manifest(id){if(!/^[a-f0-9]{64}$/.test(id))throw Error('INVALID_MANIFEST_ID');const bytes=await fs.readFile(path.join(manifests,id));if(hash(bytes)!==id)throw Error('MANIFEST_TAMPERED');return JSON.parse(bytes);}};
 let used=0,files=0,manifestCount=0,registryCount=0;
 for(const dir of [directory,manifests,registry])for(const name of await fs.readdir(dir))if(/^[a-f0-9]{64}$/.test(name)){const stat=await fs.stat(path.join(dir,name));if(stat.isFile()){used+=stat.size;if(dir===directory)files++;else if(dir===registry)registryCount++;else manifestCount++;}}
@@ -26,7 +26,8 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&req.url==='/health'){json(res,{id:nodeId,files,bytes:used,manifestCount,registryCount,quotaBytes:quota});return;}
     if(req.method==='GET'&&req.url==='/inventory'){const ids=(await fs.readdir(manifests)).filter(n=>/^[a-f0-9]{64}$/.test(n));if(ids.length>10000)throw Error('INVENTORY_LIMIT');json(res,{ids});return;}
     if(ownershipSync&&req.url.startsWith('/ownership/')){
-      const id=req.url.slice(11);if(!/^[a-z0-9-]{1,64}$/.test(id))throw Error('INVALID_OWNERSHIP_NAMESPACE');const file=path.join(ownershipDirectory,id);
+      const headRequest=req.url.endsWith('/head'),id=req.url.slice(11,headRequest?-5:undefined);if(!/^[a-z0-9-]{1,64}$/.test(id))throw Error('INVALID_OWNERSHIP_NAMESPACE');const file=path.join(ownershipDirectory,id);
+      if(headRequest){if(req.method!=='GET'){res.writeHead(405).end();return;}const book=ownershipIndices.get(id);if(!book){json(res,{error:'OWNERSHIP_INDEX_UNAVAILABLE'},404);return;}json(res,ownershipHead({version:1,domain:book.domain,instanceId:book.instanceId,records:book.records}));return;}
       if(req.method==='GET'){if(!ownershipIndices.has(id)){try{await fs.access(file);}catch(error){if(error.code==='ENOENT'){json(res,{error:'NOT_FOUND'},404);return;}throw error;}throw Error('OWNERSHIP_INDEX_UNVERIFIED');}res.setHeader('Content-Type','application/json');res.end(await fs.readFile(file));return;}
       if(req.method!=='PUT'){res.writeHead(405).end();return;}
       const chunks=[];let size=0;for await(const bytes of req){size+=bytes.length;if(size>OWNERSHIP_SYNC_LIMIT)throw Error('OWNERSHIP_STATE_TOO_LARGE');chunks.push(bytes);}

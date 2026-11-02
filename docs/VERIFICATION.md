@@ -1,5 +1,26 @@
 # Verificação local — 1 novembro 2026
 
+## Reconciliação pós-partição — 2 novembro 2026
+
+- Troca de cabeçalhos por HTTP autenticado e descarga/verificação da cadeia
+  completa quando o hash difere. Cabeçalhos são pistas, não autorização de adoção.
+- Ambos os processos mantidos ligados, com ligações cruzadas bloqueadas por
+  relays locais. A ativou v1.2 com UPDATE revisão 3 enquanto B manteve revisão 2;
+  a entrega a B ficou pendente (3/6). Conteúdo preparado antes do isolamento.
+- Após reconectar, sem copiar diário ou chamar repair manual, B verificou a
+  extensão e recuperou 11 células e três manifestos. Só depois guardou o índice
+  ativo. Hashes e leitura da v1.2 pelo gateway B confirmados.
+- Reinício, failover e rollback posteriores passaram. Quatro provas persistentes
+  verificadas; um router novo recuperou a revisão 4 através dos nós de B.
+- Timestamps assinados regressivos recusados. Forks continuam bloqueados, mesmo
+  com data mais recente. Falha de recuperação impede ativar o novo índice.
+- 72/72 testes aprovados; build aprovado. Evidência privada em
+  `lab/.local/two-instances-98ziOQ/result.json` e logs A/B adjacentes. Zero RPCs
+  blockchain e zero transações; processos de teste terminados.
+- Mantêm-se os limites de escritor único, âncora inicial, ausência de quórum e
+  falta de prova de atualidade global durante partições. Não se habilitou upload
+  degradado nem operação mainnet.
+
 ## Propagação de autoria entre instâncias — 2 novembro 2026
 
 - Após CREATE/UPDATE persistido, propagação automática aos seis nós autenticados.

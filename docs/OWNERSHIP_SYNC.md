@@ -23,6 +23,10 @@ Reutiliza as provas KIP-5 existentes: `manifestId`, `merkleRoot`,
 instância e datas estão vinculados à mensagem assinada. Não cria uma assinatura
 diferente nem um novo pagamento. O horário recebido não decide qual versão vence.
 
+Cada UPDATE recusa um `issuedAt` assinado inferior ao da versão anterior da mesma
+aplicação; datas iguais são permitidas. Este controlo complementa o predecessor
+e a revisão, sem transformar o relógio em mecanismo de consenso.
+
 Cada nó, independentemente, verifica toda a cadeia e as assinaturas com o SDK,
 lê os manifestos locais, confere o seu hash e recalcula as Merkle roots.
 Recusa outro autor, assinatura inválida, predecessor em falta, reescrita de uma
@@ -51,6 +55,22 @@ consultando os nós em cada pedido; já não recebe manualmente os novos heads d
 Pode reconstruir o estado a partir de B usando apenas a âncora inicial, mesmo
 sem histórico anterior do router ou acesso ao disco de A.
 
+### Reconciliação após partição
+
+Na reconexão, as consultas periódicas trocam cabeçalhos por
+`GET /ownership/<instanceId>/head`. Incluem hash do diário, número de provas e a
+última autorização com a sua assinatura. Hash e contagem são pistas de
+transferência: não são uma nova assinatura sobre o diário inteiro. Quando o hash
+difere, a réplica descarrega e verifica a cadeia completa. Um cabeçalho forjado
+não autoriza adoção nem salta a validação dos manifestos.
+
+A réplica escolhe apenas uma extensão compatível mais longa, validando revisão,
+predecessor, autor e timestamps assinados. Antes de a tornar ativa, verifica os
+bytes dos novos recursos, reconstrói células em falta com Reed–Solomon, repara
+os nós alcançáveis e as cópias de manifesto, e propaga novamente as provas.
+Depois guarda o índice e atualiza a memória. Falhar a recuperação ou a escrita
+mantém a versão anterior ativa e permite nova tentativa na consulta seguinte.
+
 Uma assinatura forjada é ignorada pelo consumidor e recusada pelo nó. Duas
 cadeias válidas incompatíveis originam `OWNERSHIP_STATE_FORK`: a réplica guarda
 um ficheiro `.conflict.json`, bloqueia a resolução e mantém o bloqueio após
@@ -65,6 +85,15 @@ de B mudar em segundo plano **antes do failover**, sem copiar novamente o diári
 Confere seis confirmações de entrega e recusa de assinatura adulterada em todos
 os nós. Repete com rollback, desliga A e reconstrói o estado num router novo
 usando os três nós de B. Gateway, bytes e manifesto atual são verificados.
+
+O cenário de partição mantém ambos os processos ligados e bloqueia as ligações
+HTTP entre grupos em relays locais (6261–6266). O conteúdo imutável v1.2 é
+preparado enquanto ligados. Apagam-se apenas células novas e manifestos de B,
+preservando a sua versão anterior. Durante o isolamento, A assina a ativação de
+v1.2 e regista entrega pendente (3/6); B continua na revisão anterior. Ao
+reconectar, B recupera automaticamente o novo estado, 11 células e três réplicas
+de manifesto. Não se chama reparação manual nem se volta a copiar o diário.
+Uploads novos com nós indisponíveis não são habilitados por este ensaio.
 
 Limites atuais: um coordenador escritor por namespace, 1000 provas por diário,
 32 namespaces por nó e pacotes até 8 MiB, sujeitos à quota do nó. A transmissão

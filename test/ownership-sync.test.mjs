@@ -5,7 +5,7 @@ import path from 'node:path';
 import {sdk} from '../lab/kaspa/payment.mjs';
 import {Storage} from '../lab/lib/storage.mjs';
 import {OwnershipRegistry} from '../lab/lib/ownership.mjs';
-import {OwnershipReplica,OwnershipPropagation,verifyOwnershipState,extendsOwnership} from '../lab/lib/ownership-sync.mjs';
+import {OwnershipReplica,OwnershipPropagation,verifyOwnershipState,extendsOwnership,ownershipHead} from '../lab/lib/ownership-sync.mjs';
 
 // Public unfunded fixture, no wallet APIs or blockchain connections.
 const key=new sdk.PrivateKey('01'.repeat(32)),pub=key.toPublicKey().toString().slice(-64);
@@ -50,4 +50,26 @@ test('failed replica persistence cannot publish an uncommitted active version',a
   const replica=new OwnershipReplica({cluster:{async getOwnership(){return f.latest;}},storage:f.storage,file:path.join(parent,'state.json'),bootstrap:f.bootstrap});
   replica.snapshot=f.bootstrap;replica.book=await verifyOwnershipState(f.bootstrap,f.storage);
   await assert.rejects(()=>replica.refresh());assert.equal(replica.apps()[0].revision,1);assert.equal(replica.snapshot.records.length,1);
+});
+
+test('head exchange avoids unchanged transfers but unsigned header hints cannot authorize a new state',async()=>{
+  const f=await fixture();let reads=0,source=f.bootstrap;
+  const cluster={async getOwnershipHead(){return {...ownershipHead(source),records:999999};},async getOwnership(){reads++;return source;}};
+  const replica=new OwnershipReplica({cluster,storage:f.storage,file:path.join(f.root,'heads/state.json'),bootstrap:f.bootstrap});await replica.load();await replica.refresh();assert.equal(reads,0);
+  source=structuredClone(f.latest);source.records[1].body.merkleRoot='ff'.repeat(32);await assert.rejects(()=>replica.refresh(),/SOURCES_UNAVAILABLE/);assert.equal(reads,6);assert.equal(replica.apps()[0].revision,1);
+  source=f.latest;await replica.refresh();assert.equal(replica.apps()[0].revision,2);const before=reads;await replica.refresh();assert.equal(reads,before);
+});
+
+test('missing cell recovery must finish before a reconciled head becomes active',async()=>{
+  const f=await fixture();let fail=true,calls=0;const replica=new OwnershipReplica({cluster:{async getOwnership(){return f.latest;}},storage:f.storage,file:path.join(f.root,'cells/state.json'),bootstrap:f.bootstrap,reconcile:async()=>{calls++;if(fail)throw Error('MISSING_CELLS');return {repaired:3};}});
+  await replica.load();await assert.rejects(()=>replica.refresh(),/MISSING_CELLS/);assert.equal(replica.apps()[0].revision,1);
+  fail=false;await replica.refresh();assert.equal(replica.apps()[0].revision,2);assert.equal(replica.lastReconciliation.repaired,3);assert.equal(calls,2);
+});
+
+test('author signed timestamp regression is refused; timestamps never override ancestry',async()=>{
+  const f=await fixture(),regression=structuredClone(f.latest),record=regression.records[1];
+  record.body.issuedAt=500;record.body.expiresAt=120500;record.acceptedAt=500;
+  record.signature=sdk.signMessage({message:'Kaspa CellCloud ownership authorization\n'+JSON.stringify(record.body),privateKey:key});
+  await assert.rejects(()=>verifyOwnershipState(regression,f.storage),/OWNERSHIP_TIMESTAMP_REGRESSION/);
+  assert.equal((await verifyOwnershipState(f.latest,f.storage)).apps()[0].revision,2);
 });

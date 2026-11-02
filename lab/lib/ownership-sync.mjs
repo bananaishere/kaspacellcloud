@@ -2,9 +2,20 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {OwnershipRegistry} from './ownership.mjs';
+import {hash} from './integrity.mjs';
 
 export const OWNERSHIP_SYNC_LIMIT=8*1024*1024;
 export const sameRecord=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function ownershipHead(snapshot){return {version:1,instanceId:snapshot.instanceId,domain:snapshot.domain,records:snapshot.records.length,digest:hash(JSON.stringify(snapshot)),last:snapshot.records.at(-1)||null};}
+export async function reconcileOwnershipContent({storage,cluster,previous,snapshot}){
+  const ids=[...new Set(snapshot.records.slice(previous.records.length).map(record=>record.body.manifestId))];let repaired=0,manifests=0;
+  await cluster.status();
+  for(const id of ids){const manifest=await storage.manifest(id);for(const file of manifest.files)await storage.read(id,file.name);if(manifest.originalArchive)await storage.readOriginalArchive(id);const result=await storage.repair(id);repaired+=result.repaired;manifests+=result.manifestReplicasRepaired;}
+  const results=await Promise.allSettled(Array.from({length:6},(_,node)=>cluster.putOwnership(node,snapshot.instanceId,snapshot)));
+  const acknowledged=results.filter(result=>result.status==='fulfilled').length;
+  console.log('Ownership reconciliation records='+snapshot.records.length+' cellsRepaired='+repaired+' manifestsRepaired='+manifests+' peers='+acknowledged+'/6');
+  return {repaired,manifests,acknowledged};
+}
 export function extendsOwnership(previous,next){
   if(previous.domain!==next.domain||previous.instanceId!==next.instanceId)throw Error('OWNERSHIP_NAMESPACE_MISMATCH');
   const common=Math.min(previous.records.length,next.records.length);
@@ -35,7 +46,7 @@ export class OwnershipPropagation {
 // Every consumer verifies proofs itself; length only orders compatible chains.
 // An original-author fork is rejected, never resolved by timestamps.
 export class OwnershipReplica {
-  constructor({cluster,storage,file,bootstrap}){Object.assign(this,{cluster,storage,file,bootstrap});this.queue=Promise.resolve();}
+  constructor({cluster,storage,file,bootstrap,reconcile}){Object.assign(this,{cluster,storage,file,bootstrap,reconcile});this.queue=Promise.resolve();}
   async load(){
     try{await fs.access(this.file+'.conflict.json');throw Error('OWNERSHIP_STATE_FORK');}catch(error){if(error.code!=='ENOENT')throw error;}
     let snapshot;try{snapshot=JSON.parse(await fs.readFile(this.file,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;snapshot=this.bootstrap;}
@@ -45,7 +56,14 @@ export class OwnershipReplica {
   refresh(){const next=this.queue.then(()=>this.refreshOne());this.queue=next.catch(()=>{});return next;}
   async refreshOne(){
     if(this.conflict)throw Error('OWNERSHIP_STATE_FORK');
-    const results=await Promise.allSettled(Array.from({length:6},(_,id)=>this.cluster.getOwnership(id,this.bootstrap.instanceId)));
+    const results=await Promise.allSettled(Array.from({length:6},async(_,id)=>{
+      if(this.cluster.getOwnershipHead){const head=await this.cluster.getOwnershipHead(id,this.bootstrap.instanceId);if(!head)return null;
+        // Headers are transfer hints, never sufficient proof for adopting state.
+        if(head.instanceId!==this.bootstrap.instanceId||head.domain!==this.bootstrap.domain)throw Error('OWNERSHIP_NAMESPACE_MISMATCH');
+        if(head.digest===ownershipHead(this.snapshot).digest)return this.snapshot;
+      }
+      return this.cluster.getOwnership(id,this.bootstrap.instanceId);
+    }));
     let candidate=this.snapshot,book=this.book,valid=0;
     for(const result of results){if(result.status!=='fulfilled'||!result.value)continue;
       const incoming=result.value;
@@ -53,7 +71,10 @@ export class OwnershipReplica {
       let checked;try{checked=await verifyOwnershipState(incoming,this.storage);}catch{continue;}
       valid++;try{if(extendsOwnership(candidate,incoming)){candidate=incoming;book=checked;}}catch(error){this.conflict=true;await saveOwnershipState(this.file+'.conflict.json',{error:error.message,previous:candidate,incoming});throw error;}
     }
-    if(candidate.records.length>this.snapshot.records.length){await saveOwnershipState(this.file,candidate);this.snapshot=candidate;this.book=book;}
+    if(candidate.records.length>this.snapshot.records.length){
+      const reconciliation=this.reconcile?await this.reconcile({previous:this.snapshot,snapshot:candidate}):null;
+      await saveOwnershipState(this.file,candidate);this.snapshot=candidate;this.book=book;this.lastReconciliation=reconciliation;
+    }
     if(!valid)throw Error('SIGNED_STATE_SOURCES_UNAVAILABLE');
     this.conflict=false;return {records:this.snapshot.records.length,validSources:valid};
   }

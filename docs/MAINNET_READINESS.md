@@ -13,6 +13,7 @@ para continuar os testes locais; esses testes não substituem a validação exte
 | Autoria | CREATE, UPDATE e rollback reais; propagação automática e verificação independente nos seis nós testadas localmente | Validar entre operadores, aprovisionamento de confiança, autenticação individual e faturação UPDATE |
 | Conteúdo | Drive e Web, células, hashes, ZIP original exato e quatro nós desligados | Retenção e operação em máquinas independentes; política de capacidade e disponibilidade |
 | Gateway | Dois gateways locais, failover A→B, estado assinado propagado e router recuperado sem histórico | Tratamento de partições/quórum, redundância do ponto de entrada e operação HTTPS em máquinas independentes |
+| Reconciliação | Partição HTTP local, UPDATE durante isolamento e recuperação automática de estado, 11 células e três manifestos | Ensaiar redes/máquinas independentes, retenção durante isolamento e política de quórum/conflitos entre escritores |
 | Backups | Restauro isolado com duas aplicações, oito publicações, seis provas e dois recibos | Cópia externa protegida e restauro numa máquina diferente |
 | Dependências | adm-zip atualizado de 0.5.18 para 0.6.1; auditoria de produção sem avisos conhecidos | Revisão do código/codec/SDK e monitorização contínua; auditoria de dependências não prova segurança completa |
 | Confirmação | Histórico separado, recuperação após reinício, backoff e falhas de processo testados sem reenvio | Fonte histórica adequada para recibos antigos, escala e verificação independente |

@@ -54,11 +54,12 @@ export class OwnershipRegistry {
     if(b.operation==='CREATE'){
       if(original||b.rootManifestId!==b.manifestId||b.previousManifestId!==null||b.revision!==1||b.originalMerkleRoot!==b.merkleRoot)throw Error('INVALID_OWNERSHIP_GENESIS');
     }else if(b.operation==='UPDATE'){
+      if(original&&b.issuedAt<original.issuedAt)throw Error('OWNERSHIP_TIMESTAMP_REGRESSION');
       if(!original||b.author_pubkey!==original.author_pubkey||b.originalMerkleRoot!==original.originalMerkleRoot||b.previousManifestId!==original.currentManifestId||b.manifestId===original.currentManifestId||b.revision!==original.revision+1)throw Error('ORIGINAL_AUTHOR_OR_CURRENT_REVISION_REQUIRED');
     }else throw Error('INVALID_OWNERSHIP_OPERATION');
     let valid=false;try{valid=sdk.verifyMessage({message:message(b),signature,publicKey:b.author_pubkey});}catch{}
     if(!valid)throw Error('OWNERSHIP_SIGNATURE_INVALID');
-    roots.set(b.rootManifestId,{rootManifestId:b.rootManifestId,originalMerkleRoot:b.originalMerkleRoot,author_pubkey:b.author_pubkey,currentManifestId:b.manifestId,merkleRoot:b.merkleRoot,revision:b.revision,...(b.version===2?{appId:b.appId,name:b.name}:{})});nonces.add(b.nonce);
+    roots.set(b.rootManifestId,{rootManifestId:b.rootManifestId,originalMerkleRoot:b.originalMerkleRoot,author_pubkey:b.author_pubkey,currentManifestId:b.manifestId,merkleRoot:b.merkleRoot,revision:b.revision,issuedAt:b.issuedAt,...(b.version===2?{appId:b.appId,name:b.name}:{})});nonces.add(b.nonce);
   }
   authorize(args){const operation=this.queue.then(()=>this.authorizeOne(args));this.queue=operation.catch(()=>{});return operation;}
   async authorizeOne({challengeId,signature,author_pubkey}){
