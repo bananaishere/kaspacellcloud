@@ -6,4 +6,11 @@ import {verifyIsolatedInstances} from '../scripts/verify-isolated-instances.mjs'
 test('two OS instances retain six logical node roles, recover cells and gateway data, and preserve signed ownership across restart',async()=>{
   const parent=path.resolve('lab/.local');await fs.mkdir(parent,{recursive:true});const root=await fs.mkdtemp(path.join(parent,'two-instances-'));
   const result=await verifyIsolatedInstances({root});assert.equal(result.passed,true);assert.equal(result.instanceProcesses,2);assert.equal(result.logicalNodes,6);assert.equal(result.proofsAfterRestart,3);assert.equal(result.transactionSubmissions,0);
+  assert.equal(result.processBStoppedDuringReconstruction,true);assert.equal(result.authorPublicKeyPreservedAfterBRestart,true);
+  for(const [index,instance] of result.instanceMapping.entries()){
+    assert.equal(path.basename(instance.directory),index===0?'data_node_a':'data_node_b');
+    const log=await fs.readFile(instance.log,'utf8');assert.match(log,/START pid=/);assert.match(log,/EXIT pid=/);assert.match(log,/PASS/);
+    const config=JSON.parse(await fs.readFile(path.join(instance.directory,'instance.private.json'),'utf8'));
+    for(const node of config.nodes)assert.equal(log.includes(node.token),false);
+  }
 });

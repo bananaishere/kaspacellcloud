@@ -1,5 +1,26 @@
 # Verificação local — 1 novembro 2026
 
+## Precisão do ensaio de duas instâncias — 2 novembro 2026
+
+- Mapeamento explícito `data_node_a` → Nós 01–03, portas 6251–6253;
+  `data_node_b` → Nós 04–06, portas 6254–6256. Cada execução usa um diretório
+  privado novo, sem tocar no laboratório 5191.
+- Processo B terminado com uma reconstrução já em curso, usando uma barreira
+  determinística exclusiva do runner antes do transporte das células de B.
+  Leituras HTTP reais falharam e A recuperou o SHA-256 exato do conteúdo.
+- Após reiniciar B, a chave `author_pubkey` foi conferida na aplicação e no
+  manifesto persistido num nó de B. Reparação e rollback continuaram aprovados.
+- Logs separados em `data_node_a/process.log` e `data_node_b/process.log`, com
+  datas, PIDs, saídas dos nós, falha, reconstrução e reinício. Credenciais não
+  aparecem nos logs; essa ausência é também verificada pelo teste.
+- Recuperação de recibos com terminação forçada repetida com sucesso. Mantidos
+  os hashes e a reserva, sem novas chamadas ao pagamento.
+- Bateria completa: 63/63 aprovados; build aprovado. Evidência desta execução:
+  `lab/.local/two-instances-3uEVxK/result.json` e logs adjacentes, privados.
+- Os processos descartáveis terminam no fim. O gateway continua dependente de A;
+  replicação entre endpoints HTTP não equivale a descoberta P2P ou independência
+  de hardware. Ver [limites e procedimento](ISOLATED_INSTANCES.md).
+
 ## Recuperação de recibos e duas instâncias — 2 novembro 2026
 
 - `pnpm test`: 63 testes aprovados. A execução restrita encontrou EACCES nas
