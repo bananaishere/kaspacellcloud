@@ -68,25 +68,28 @@ O router mantém a mesma origem para o cliente, preserva Host e Range e só envi
 a resposta depois de a receber completamente, com teto de 64 MiB. Escritas
 são recusadas; não são repetidas operações de autoria ou pagamentos.
 
-B recebe uma cópia do diário de autoria com SHA-256 provisionado pelo operador.
+B recebe uma âncora inicial do diário com SHA-256 provisionado pelo operador.
 Antes de servir, verifica as assinaturas, encadeamento de revisões, autor,
-manifestos e Merkle roots usando o mesmo verificador do coordenador. O router
-recebe a versão esperada do estado assinado verificado. Uma resposta com outro
+manifestos e Merkle roots usando o mesmo verificador do coordenador. CREATE/UPDATE
+são propagados aos seis nós, que verificam as provas independentemente. Gateway B
+atualiza o índice em segundo plano. O router consulta e verifica o estado dos
+nós, incluindo se iniciar sem histórico. Uma resposta com outro
 `X-CellCloud-Manifest` é recusada; sem alternativa correta, devolve HTTP 503,
 `X-CellCloud-Error: VERSION_CONSISTENCY_ERROR`, e regista `STALE_GATEWAY_VERSION`.
 
-O ensaio prova o failover após UPDATE, o regresso a A e a recusa da cópia antiga
-de B após um rollback assinado. Também recusa provas adulteradas mesmo com um
-novo hash do ficheiro. Testes adicionais cobrem timeout, ambos indisponíveis,
-HEAD/Range, snapshot adulterado e bloqueio de POST.
+O ensaio prova a atualização automática de B antes do failover após UPDATE,
+o regresso a A e a propagação de rollback. Depois, um router sem histórico
+recupera a revisão atual dos nós de B com A desligado. Recusa assinaturas
+adulteradas nos seis nós, regressão e replay que altere provas. Testes adicionais
+cobrem timeout, versão antiga, ambos indisponíveis, HEAD/Range, snapshot
+adulterado, forks assinados, falha de disco e bloqueio de POST.
 
-**Limite de atualidade:** o estado é o último estado assinado conhecido e
-provisionado no router, não um consenso global. O ensaio transfere e verifica
-explicitamente snapshots; ainda não existe distribuição contínua dos novos
-diários de autoria entre operadores. Para servir uma nova versão por B é
-necessário atualizar a sua cópia verificada. Um snapshot antigo é recusado
-quando o router já conhece a versão nova; uma alteração que o router desconhece
-não pode ser detetada só comparando hashes.
+**Limite de atualidade:** as novas provas são distribuídas automaticamente,
+mas não existe consenso global nem quórum de escritores. Peers inacessíveis ou
+que ocultem uma atualização podem impedir observar o estado mais recente. A
+âncora inicial continua confiada ao operador. Forks válidos são bloqueados e
+registados para investigação; não são resolvidos por timestamps.
+Ver [protocolo, configuração e limites](OWNERSHIP_SYNC.md).
 
 O supervisor/router continua a ser um ponto de falha, e os processos partilham
 hardware. Este ensaio não constitui alta disponibilidade em máquinas distintas,

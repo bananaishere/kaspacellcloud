@@ -1,5 +1,30 @@
 # Verificação local — 1 novembro 2026
 
+## Propagação de autoria entre instâncias — 2 novembro 2026
+
+- Após CREATE/UPDATE persistido, propagação automática aos seis nós autenticados.
+  Cada destinatário verifica assinaturas, cadeia de revisões, manifesto e Merkle
+  root antes de guardar e atualizar o índice. Retentativa de entrega usa o mesmo
+  diário persistente, não uma assinatura ou transação financeira nova.
+- Gateway B iniciado com a criação; o seu índice mudou em segundo plano para
+  revisão 2 após UPDATE em A, antes de qualquer failover ou nova cópia do diário.
+  Seis confirmações de entrega. Assinatura adulterada recusada pelos seis nós.
+- Replay idêntico aceite sem nova versão; regressão recusada. Reinício de B
+  preservou a autoria e recuperou os dados após reparação de manifesto/célula.
+- Rollback como UPDATE revisão 3 propagado automaticamente. Com A desligado,
+  um router novo, com apenas a âncora inicial e sem histórico, recuperou a revisão
+  3 dos nós de B e serviu os bytes corretos pelo gateway B.
+- Testes negativos: provas forjadas, predecessor em falta, falha de persistência,
+  peer indisponível e duas cadeias válidas incompatíveis. O último caso produz
+  alarme persistente e bloqueia a réplica mesmo após reinício.
+- Bateria completa: 69/69 aprovados; build aprovado. Evidência privada em
+  `lab/.local/two-instances-K5gJRy/result.json` e logs A/B adjacentes.
+  Zero ligações blockchain e transações; processos do ensaio terminados.
+- Esta propagação push/pull usa peers configurados e um escritor por namespace.
+  Não é consenso de quórum nem prova de atualidade global durante partições.
+  Os limites antigos de cópia manual nas secções seguintes são históricos;
+  ver [propagação de autoria](OWNERSHIP_SYNC.md) para o comportamento atual.
+
 ## Dual Gateway com failover — 2 novembro 2026
 
 - Gateway A 8001, B 8002, router no supervisor 8000. Seis nós mantidos.

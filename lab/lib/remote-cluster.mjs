@@ -26,6 +26,8 @@ export class RemoteCluster {
   async putManifest(i,id,bytes){if(!this.isOnline(i))throw Error('NODE_NOT_VERIFIED');await boundedBytes(await this.call(i,'manifests/'+id,{method:'PUT',body:bytes}),1024);}
   async putRegistry(i,id,chain){if(!this.isOnline(i))throw Error('NODE_NOT_VERIFIED');await boundedBytes(await this.call(i,'registry/'+id,{method:'PUT',body:JSON.stringify(chain)}),1024);}
   async getRegistry(i,id){const r=await this.call(i,'registry/'+id);if(r.status===404){await r.body?.cancel();return null;}return JSON.parse((await boundedBytes(r,4*1024*1024)).toString());}
+  async putOwnership(i,id,snapshot){await boundedBytes(await this.call(i,'ownership/'+id,{method:'PUT',body:JSON.stringify(snapshot)}),4096);}
+  async getOwnership(i,id){const response=await this.call(i,'ownership/'+id);if(response.status===404){await response.body?.cancel();return null;}return JSON.parse((await boundedBytes(response,8*1024*1024)).toString());}
   async getManifest(i,id){const bytes=await boundedBytes(await this.call(i,'manifests/'+id),4*1024*1024);if(hash(bytes)!==id)throw Error('MANIFEST_TAMPERED');return bytes;}
   async listManifests(){const lists=await Promise.all(this.nodes.map(async(_,i)=>{try{const value=JSON.parse((await boundedBytes(await this.call(i,'inventory'),1024*1024)).toString());return Array.isArray(value.ids)?value.ids:[];}catch{return [];}}));return [...new Set(lists.flat())].filter(id=>/^[a-f0-9]{64}$/.test(id));}
 }

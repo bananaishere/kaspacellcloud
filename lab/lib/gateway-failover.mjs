@@ -13,7 +13,7 @@ export function createGatewayFailover({upstreams,expectedManifest,timeoutMs=1500
   return http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
     let target;try{target=new URL(req.url,'http://gateway.invalid');if(target.origin!=='http://gateway.invalid')throw Error();}catch{res.writeHead(400).end();return;}
-    const host=req.headers.host||'',manifest=expectedManifest(host.split(':')[0]);
+    const host=req.headers.host||'';let manifest;try{manifest=await expectedManifest(host.split(':')[0]);}catch{res.writeHead(503,{'X-CellCloud-Error':'SIGNED_STATE_UNAVAILABLE','Cache-Control':'no-store'}).end('CellCloud: SIGNED_STATE_UNAVAILABLE');return;}
     if(!/^[a-f0-9]{64}$/.test(manifest||'')){res.writeHead(404).end('Unknown gateway route');return;}
     let versionMismatch=false;
     for(const [index,origin] of origins.entries()){

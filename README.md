@@ -30,8 +30,10 @@ recibos](docs/RECEIPT_RECOVERY.md). O ensaio `node scripts/verify-isolated-insta
 valida seis nós lógicos em dois processos locais, com pastas e credenciais
 separadas, falhas, reparação e autoria; ver [instâncias isoladas](docs/ISOLATED_INSTANCES.md).
 O mesmo ensaio inclui gateways A/B em 8001/8002, entrada com failover em 8000 e
-recusa de uma versão diferente do estado assinado conhecido pelo router. A
-transferência de snapshots de autoria ainda é explícita, sem consenso distribuído.
+recusa de uma versão diferente do estado assinado verificado. CREATE/UPDATE são
+propagados automaticamente aos seis nós, com validação independente e atualização
+do gateway B antes do failover. A âncora inicial é provisionada pelo operador;
+não há consenso distribuído. Ver [propagação de autoria](docs/OWNERSHIP_SYNC.md).
 
 ## Arranque local
 

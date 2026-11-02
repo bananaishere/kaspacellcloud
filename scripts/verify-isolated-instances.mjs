@@ -12,6 +12,8 @@ import {hash} from '../lab/lib/integrity.mjs';
 import {CELL} from '../lab/lib/codec.mjs';
 import {createGatewayFailover} from '../lab/lib/gateway-failover.mjs';
 import {verifyGatewaySnapshot} from '../lab/lib/read-gateway.mjs';
+import {OwnershipReplica} from '../lab/lib/ownership-sync.mjs';
+import {RemoteCluster} from '../lab/lib/remote-cluster.mjs';
 
 export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=8001,replicaGatewayPort=8002,routerPort=8000,nodeBase=6251}={}){
   const project=path.resolve(import.meta.dirname,'..');
@@ -23,7 +25,7 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
   await fs.writeFile(nodeFile,JSON.stringify(nodes),{mode:0o600});const configs=[];
   for(let group=0;group<2;group++){
     const config={nodes:nodes.slice(group*3,group*3+3).map(node=>({...node,port:Number(new URL(node.url).port),directory:path.join(directories[group],'node-'+node.id)}))};
-    if(group===0)config.coordinator={CELLCLOUD_API_PORT:String(apiPort),CELLCLOUD_GATEWAY_PORT:String(gatewayPort),CELLCLOUD_GATEWAY_PUBLIC_PORT:String(gatewayPort),CELLCLOUD_DATA_DIR:data,CELLCLOUD_NODES_FILE:nodeFile,CELLCLOUD_BIND_HOST:'127.0.0.1',CELLCLOUD_ALLOWED_ORIGINS:base,CELLCLOUD_ACCESS_TOKEN:apiToken,CELLCLOUD_GATEWAY_DOMAIN:'localhost',CELLCLOUD_GATEWAY_SCHEME:'http',CELLCLOUD_ENABLE_EXPERIMENTAL_OWNERSHIP:'true',CELLCLOUD_ENABLE_OWNED_ALIASES:'true',CELLCLOUD_OWNERSHIP_DOMAIN:base,CELLCLOUD_KASPA_RPC_URL:'',CELLCLOUD_ENABLE_TESTNET_BROADCAST:'false',CELLCLOUD_REPAIR_INTERVAL_MS:'0'};
+    if(group===0)config.coordinator={CELLCLOUD_API_PORT:String(apiPort),CELLCLOUD_GATEWAY_PORT:String(gatewayPort),CELLCLOUD_GATEWAY_PUBLIC_PORT:String(gatewayPort),CELLCLOUD_DATA_DIR:data,CELLCLOUD_NODES_FILE:nodeFile,CELLCLOUD_BIND_HOST:'127.0.0.1',CELLCLOUD_ALLOWED_ORIGINS:base,CELLCLOUD_ACCESS_TOKEN:apiToken,CELLCLOUD_GATEWAY_DOMAIN:'localhost',CELLCLOUD_GATEWAY_SCHEME:'http',CELLCLOUD_ENABLE_EXPERIMENTAL_OWNERSHIP:'true',CELLCLOUD_ENABLE_OWNED_ALIASES:'true',CELLCLOUD_ENABLE_OWNERSHIP_SYNC:'true',CELLCLOUD_OWNERSHIP_DOMAIN:base,CELLCLOUD_KASPA_RPC_URL:'',CELLCLOUD_ENABLE_TESTNET_BROADCAST:'false',CELLCLOUD_REPAIR_INTERVAL_MS:'0'};
     const file=path.join(directories[group],'instance.private.json');await fs.writeFile(file,JSON.stringify(config),{mode:0o600});configs.push(file);
   }
   const children=new Map(),logs=new Map();
@@ -41,20 +43,20 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
   // Public unfunded fixture keys, solely for cryptographic authorization tests.
   const key=new sdk.PrivateKey('01'.repeat(32)),wrongKey=new sdk.PrivateKey('02'.repeat(32)),publicKey=key.toPublicKey().toString().slice(-64);
   const sign=(challenge,signer=key)=>({challengeId:challenge.challengeId,author_pubkey:publicKey,signature:sdk.signMessage({message:challenge.message,privateKey:signer})});
-  let evidence,router;const routeHeads=new Map(),routerEvents=[];
-  async function pinLatestSignedRoutes(){
-    const bytes=await fs.readFile(path.join(data,'ownership.json')),storage=new Storage({},path.join(data,'manifests'));
-    const registry=await verifyGatewaySnapshot(bytes,hash(bytes),storage);
-    const altered=JSON.parse(bytes);altered.records.at(-1).signature='00'.repeat(64);const forged=Buffer.from(JSON.stringify(altered));
-    await assert.rejects(()=>verifyGatewaySnapshot(forged,hash(forged),storage),/OWNERSHIP_SIGNATURE_INVALID/);
-    routeHeads.clear();for(const app of registry.apps())routeHeads.set('app-'+app.id+'.localhost',app.current);
-    log(1,'ROUTER signed state pinned SHA256='+hash(bytes)+' records='+registry.records.length);
+  let evidence,router,bootstrap,routerState;const routerEvents=[];
+  async function waitReplica(revision,manifestId){
+    for(let attempt=0;attempt<100;attempt++){
+      const snapshot=await fs.readFile(path.join(directories[1],'gateway/ownership-active.json'),'utf8').then(JSON.parse).catch(()=>null);
+      if(snapshot?.records.length===revision&&snapshot.records.at(-1).body.manifestId===manifestId){log(1,'BACKGROUND state updated revision='+revision+' manifest='+manifestId+' BEFORE failover');return;}
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }throw Error('AUTOMATIC_OWNERSHIP_SYNC_TIMEOUT');
   }
   async function startReplica(){
     const ownershipFile=path.join(directories[1],'gateway/ownership.json');await fs.mkdir(path.dirname(ownershipFile),{recursive:true});
-    const bytes=await fs.readFile(path.join(data,'ownership.json'));await fs.writeFile(ownershipFile,bytes);
+    if(!bootstrap){const bytes=await fs.readFile(path.join(data,'ownership.json'));bootstrap=JSON.parse(bytes);await fs.writeFile(ownershipFile,bytes);}
+    const bytes=await fs.readFile(ownershipFile);
     const child=children.get(1),ready=message(child,'readGatewayReady');
-    child.send({startReadGateway:{port:replicaGatewayPort,nodeFile,directory:path.join(directories[1],'gateway'),ownershipFile,ownershipSha256:hash(bytes)}});await ready;
+    child.send({startReadGateway:{port:replicaGatewayPort,nodeFile,directory:path.join(directories[1],'gateway'),ownershipFile,ownershipSha256:hash(bytes),ownershipSync:true}});await ready;
     log(1,'GATEWAY ready port='+replicaGatewayPort+' ownership snapshot SHA256='+hash(bytes));
   }
   try{
@@ -68,8 +70,15 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
     assert.equal((await request('ownership/authorize',sign(creation,wrongKey))).status,400);
     assert.equal((await request('ownership/authorize',sign(creation))).status,200);
     let app=(await request('status')).data.apps[0];assert.equal(hash((await get(app)).bytes),hash(original));
+    await startReplica();
     const secondBytes=Buffer.concat([original,Buffer.from('\nupdated')]),second=await publish(secondBytes);
-    const update=(await request('ownership/challenge',{operation:'UPDATE',rootManifestId:first.id,manifestId:second.id,author_pubkey:publicKey})).data;assert.equal((await request('ownership/authorize',sign(update))).status,200);
+    const update=(await request('ownership/challenge',{operation:'UPDATE',rootManifestId:first.id,manifestId:second.id,author_pubkey:publicKey})).data,authorization=await request('ownership/authorize',sign(update));assert.equal(authorization.status,200);assert.equal(authorization.data.replication.acknowledged,6);
+    await waitReplica(2,second.id);
+    const stateCluster=await RemoteCluster.fromFile(nodeFile);
+    for(let node=0;node<6;node++){const received=await stateCluster.getOwnership(node,bootstrap.instanceId);assert.equal(received.records.length,2);const altered=structuredClone(received);altered.records[1].signature='00'.repeat(64);await assert.rejects(()=>stateCluster.putOwnership(node,bootstrap.instanceId,altered),/NODE_HTTP_400/);assert.equal((await stateCluster.getOwnership(node,bootstrap.instanceId)).records.length,2);}
+    const replay=await stateCluster.getOwnership(3,bootstrap.instanceId);await stateCluster.putOwnership(3,bootstrap.instanceId,replay);
+    await assert.rejects(()=>stateCluster.putOwnership(3,bootstrap.instanceId,bootstrap),/NODE_HTTP_400/);assert.equal((await stateCluster.getOwnership(3,bootstrap.instanceId)).records.length,2);
+    assert.equal(hash((await get(app,replicaGatewayPort)).bytes),hash(secondBytes));
     app=(await request('status')).data.apps[0];assert.equal(app.revision,2);
     await fs.unlink(path.join(data,'manifests',second.id+'.json'));
     const armed=message(a,'pauseArmed');a.send({armCellReadPause:true});await armed;
@@ -84,8 +93,9 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
     assert.equal((await request('status')).data.apps[0].author_pubkey,publicKey);
     const restoredManifest=JSON.parse(await fs.readFile(path.join(directories[1],'node-4/manifests',second.id),'utf8'));assert.equal(restoredManifest.author_pubkey,publicKey);log(1,'RESTART author_pubkey preserved='+publicKey);
     const repair=await request('repair',{id:second.id});assert.equal(repair.status,200);assert.ok(repair.data.repaired>0&&repair.data.manifestReplicasRepaired>0);assert.equal(hash(await fs.readFile(damaged)),digest);
-    await startReplica();await pinLatestSignedRoutes();
-    router=createGatewayFailover({upstreams:['http://127.0.0.1:'+gatewayPort,'http://127.0.0.1:'+replicaGatewayPort],expectedManifest:host=>routeHeads.get(host),onAttempt:event=>{routerEvents.push(event);log(1,'ROUTER '+JSON.stringify(event));}});
+    await startReplica();
+    routerState=new OwnershipReplica({cluster:stateCluster,storage:new Storage(stateCluster,path.join(root,'router/manifests')),file:path.join(root,'router/state.json'),bootstrap});await routerState.load();
+    router=createGatewayFailover({upstreams:['http://127.0.0.1:'+gatewayPort,'http://127.0.0.1:'+replicaGatewayPort],expectedManifest:async host=>{await routerState.refresh();return routerState.apps().find(app=>'app-'+app.id+'.localhost'===host)?.current;},onAttempt:event=>{routerEvents.push(event);log(1,'ROUTER '+JSON.stringify(event));}});
     await new Promise((resolve,reject)=>router.once('error',reject).listen(routerPort,'127.0.0.1',resolve));
     assert.equal((await get(app,routerPort)).headers['x-cellcloud-gateway'],'A');
     await stop(0);await assert.rejects(()=>get(app));assert.equal((await fetch(nodes[3].url+'/health',{headers:{Authorization:'Bearer '+nodes[3].token}})).status,200);
@@ -98,10 +108,12 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
     assert.equal((await get(app,routerPort)).headers['x-cellcloud-gateway'],'A');
     const rollback=(await request('ownership/challenge',{operation:'UPDATE',rootManifestId:first.id,manifestId:first.id,author_pubkey:publicKey})).data;assert.equal((await request('ownership/authorize',sign(rollback))).status,200);
     app=(await request('status')).data.apps[0];assert.equal(app.revision,3);assert.equal(hash((await get(app)).bytes),hash(original));
-    await pinLatestSignedRoutes();assert.equal(hash((await get(app,routerPort)).bytes),hash(original));
-    await stop(0);const stale=await get(app,routerPort);assert.equal(stale.status,503);assert.equal(stale.headers['x-cellcloud-error'],'VERSION_CONSISTENCY_ERROR');log(1,'STALE snapshot rejected after rollback; no older version silently served');
+    await waitReplica(3,first.id);assert.equal(hash((await get(app,routerPort)).bytes),hash(original));
+    await stop(0);
+    routerState=new OwnershipReplica({cluster:stateCluster,storage:new Storage(stateCluster,path.join(root,'fresh-router/manifests')),file:path.join(root,'fresh-router/state.json'),bootstrap});await routerState.load();
+    const afterRollback=await get(app,routerPort);assert.equal(afterRollback.status,200);assert.equal(afterRollback.headers['x-cellcloud-gateway'],'B');assert.equal(hash(afterRollback.bytes),hash(original));log(1,'FRESH ROUTER recovered latest signed revision from B nodes without router history');
     const book=new OwnershipRegistry({file:path.join(data,'ownership.json'),storage:new Storage({},path.join(data,'manifests')),domain:base,ownedAliases:true});await book.load();assert.equal(book.records.length,3);assert.equal(book.apps()[0].current,first.id);
-    evidence={passed:true,root,instanceProcesses:2,logicalNodes:6,gatewayPorts:{A:gatewayPort,B:replicaGatewayPort,router:routerPort},automaticGatewayFailover:true,replicaReconstructedWithoutACache:true,staleReplicaRejected:true,instanceMapping:directories.map((directory,group)=>({instance:group===0?'A':'B',directory,logicalNodes:configNodes(group),ports:nodes.slice(group*3,group*3+3).map(node=>Number(new URL(node.url).port)),log:logFiles[group]})),cellBytes:CELL,credentialsDistinct:true,unauthorizedAccessRejected:true,originalAuthorVerified:true,authorPublicKeyPreservedAfterBRestart:true,wrongAuthorRejected:true,processBStoppedDuringReconstruction:true,gatewayRecoveredWithOneInstanceOffline:true,otherInstanceRemainedOnline:true,repairVerified:true,proofsAfterRestart:book.records.length,revision:app.revision,transactionSubmissions:0,blockchainConnections:0};
+    evidence={passed:true,root,instanceProcesses:2,logicalNodes:6,gatewayPorts:{A:gatewayPort,B:replicaGatewayPort,router:routerPort},automaticGatewayFailover:true,replicaReconstructedWithoutACache:true,statePropagatedBeforeFailover:true,independentNodeSignatureChecks:6,freshRouterRecoveredLatestState:true,rollbackPropagatedAutomatically:true,instanceMapping:directories.map((directory,group)=>({instance:group===0?'A':'B',directory,logicalNodes:configNodes(group),ports:nodes.slice(group*3,group*3+3).map(node=>Number(new URL(node.url).port)),log:logFiles[group]})),cellBytes:CELL,credentialsDistinct:true,unauthorizedAccessRejected:true,originalAuthorVerified:true,authorPublicKeyPreservedAfterBRestart:true,wrongAuthorRejected:true,processBStoppedDuringReconstruction:true,gatewayRecoveredWithOneInstanceOffline:true,otherInstanceRemainedOnline:true,repairVerified:true,proofsAfterRestart:book.records.length,revision:app.revision,transactionSubmissions:0,blockchainConnections:0};
     for(let group=0;group<2;group++)log(group,'PASS reconstruction, repair, ownership and restart checks completed');
     await fs.writeFile(path.join(root,'result.json'),JSON.stringify(evidence,null,2));return evidence;
   }finally{if(router){router.closeAllConnections();await new Promise(resolve=>router.close(resolve));}await Promise.all([stop(0),stop(1)]);}
