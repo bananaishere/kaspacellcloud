@@ -22,3 +22,15 @@ html[data-theme="light"] .operations :is(.rounded-2xl,.rounded-xl,.rounded-lg,.w
 .operations .pricing-availability{margin-top:8px;font-size:10px;color:var(--teal)}
 .operations .vault-workspace{display:grid;gap:22px}.operations .vault-form{display:grid;gap:16px}.operations .vault-form>details>summary{cursor:pointer}.operations .vault-experiment{font-size:11px;color:var(--muted);line-height:1.8}.operations .vault-list{display:grid;gap:18px}.operations .vault-list .surface{display:grid;gap:12px}.operations .vault-preview{max-width:100%;max-height:500px;object-fit:contain}.operations .vault-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:500px;overflow:auto}
 .operations .publication-privacy button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--strong)}
+/* Fine sand texture shared by the canvas, fixed chrome and modal surfaces. */
+:root{--sand-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.12' filter='url(%23g)'/%3E%3C/svg%3E")}
+body.functional-app{background-image:var(--sand-grain)}
+.functional-app :is(.sidebar,.topbar,.landing-header){background-color:var(--surface);background-image:var(--sand-grain);backdrop-filter:none}
+.functional-app :is(.surface,.metric,.publication-entry,.wallet-panel,dialog){background-image:var(--sand-grain)}
+.checkout-phases{list-style:none;display:flex;gap:8px;padding:0;margin:24px 0;counter-reset:none}
+.checkout-phases li{flex:1;border-bottom:2px solid var(--line);padding:0 0 12px;color:var(--muted);font-size:11px;display:grid;gap:8px;min-width:0}
+.checkout-phases li b{display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:50%}
+.checkout-phases li.active{border-color:var(--teal);color:var(--ink)}
+.checkout-phases li.active b,.checkout-phases li.done b{background:var(--teal);color:var(--strong);border-color:var(--teal)}
+.node-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}.nodes-workspace>.surface{margin:24px 0}.nodes-workspace .metric strong{display:block;font-size:36px;margin:20px 0}.nodes-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:var(--surface2)}
+@media(max-width:720px){.node-detail-grid{grid-template-columns:1fr 1fr}.checkout-phases{gap:4px}.checkout-phases li{font-size:9px}}

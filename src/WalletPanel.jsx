@@ -4,12 +4,13 @@ import {uiReact as React} from './ui-language.jsx';
 import {WalletConnection,detectWallets} from './wallets.js';
 import {prepareLinkedPayment} from './payment-navigation.js';
 import {request} from './service.js';
+import {checkoutStage} from './checkout-stage.js';
 import {TestnetPayments} from './TestnetPayments.jsx';
 import {WalletPicker} from './WalletPicker.jsx';
 import {publicationName,receiptMatchesPublication} from './publication-progress.js';
 import {verifyOwnershipManifest} from './ownership-client.js';
 const kas=value=>{const n=BigInt(value);return (n/100000000n)+'.'+(n%100000000n).toString().padStart(8,'0')+' KAS';};
-export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,onReceipt,onBusyChange}){
+export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,checkoutProgress,onPause,onReceipt,onBusyChange}){
   const [signedReview,setSignedReview]=useState(null);
   const [manifestProof,setManifestProof]=useState(null);
 
@@ -40,17 +41,19 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     if(!/^[a-f0-9]{64}$/.test(checked.transactionId))throw Error('ID de transação inválido.');
     setSignedReview({plan:result.plan,transactionId:checked.transactionId});setReview(null);setApproved(false);setMessage('Assinatura verificada. Confirma o envio abaixo para concluir o pagamento testnet.');
   }
-  async function preparePayment({signImmediately=false}={}){
+  async function preparePayment(){
     setReview(null);setSignedReview(null);setApproved(false);const result=await prepareLinkedPayment({connection:connection.current,request,publication,config,updateIntent:paymentRequest?.updateIntent});
     if(publication.author_pubkey){const manifest=await request('ownership/publication?id='+publication.id);const merkleRoot=await verifyOwnershipManifest(manifest,publication.id,publication.author_pubkey);setManifestProof({manifestId:publication.id,merkleRoot});}
     setClock(Date.now());setReview(result);setMessage('Plano verificado neste navegador. Revê os valores e os destinos.');
-    if(signImmediately)await signPayment(result);
+    // Payment signatures are requested only after the user reviews this phase.
   }
+  const phase=checkoutStage({complete:checkoutProgress?.complete,paymentDone:checkoutProgress?.paymentDone,receipt:knownReceipt,signed:signedReview});
+  const phases=['review','send','tracking','ownership','complete'],phaseLabels=['Rever e assinar','Confirmar envio','Confirmar na rede','Autorizar autoria','Concluído'];
   const preparedRequest=useRef(null);
   useEffect(()=>{if(paymentRequest?.manifestId)setManifestId(paymentRequest.manifestId);},[paymentRequest]);
   useEffect(()=>{
     if(!deployVisible||!paymentRequest||knownReceipt||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested&&!config?.updatePaymentsEnabled||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
-    preparedRequest.current=paymentRequest.nonce;run(()=>preparePayment({signImmediately:paymentRequest.requestSignature===true}));
+    preparedRequest.current=paymentRequest.nonce;run(preparePayment);
   },[deployVisible,paymentRequest,manifestId,knownReceipt,busy,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured,config?.updatePaymentsEnabled]);
   function connectWallet(id){run(async()=>{await connection.current.connect(id);setMessage((id==='kastle'?'Kastle':'KasWare')+' ligada.');picker.current?.close();});}
   return <><section className="wallet-panel max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
@@ -65,23 +68,24 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     {wallet&&wallet.network!=='testnet-10'&&<p className="text-sm text-slate-400">Seleciona testnet-10 na carteira e volta a ligá-la para rever transações de teste.</p>}
     </details>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
-  </section>{paymentRequest&&createPortal(<div className="operations"><div className="checkout-launch"><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>O ficheiro está guardado. Conclui a revisão e os passos em falta no mesmo resumo.</p><button type="button" onClick={()=>checkout.current?.showModal()}>Rever e concluir</button></div><dialog ref={checkout} className="checkout-dialog" onCancel={event=>{if(busy||sending)event.preventDefault();}}><section className="wallet-panel space-y-4"><div className="checkout-heading"><h2>Concluir Deploy</h2><button type="button" disabled={busy||sending} onClick={()=>checkout.current.close()} aria-label="Fechar resumo">×</button></div><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>Revê, assina e confirma o envio aqui. A confirmação da rede aparece nesta página.</p>
+  </section>{paymentRequest&&createPortal(<div className="operations"><div className="checkout-launch"><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>O ficheiro está guardado. Conclui a revisão e os passos em falta no mesmo resumo.</p><button type="button" onClick={()=>checkout.current?.showModal()}>Rever e concluir</button></div><dialog ref={checkout} className="checkout-dialog" onCancel={event=>{if(busy||sending)event.preventDefault();else onPause?.();}}><section className="wallet-panel space-y-4"><div className="checkout-heading"><h2>Concluir Deploy</h2><button type="button" disabled={busy||sending} onClick={()=>{checkout.current.close();onPause?.();}} aria-label="Fechar resumo">×</button></div><ol className="checkout-phases" aria-label="Fases do Deploy">{phases.map((step,index)=><li key={step} aria-current={phase===step?'step':undefined} className={phase===step?'active':phases.indexOf(phase)>index?'done':''}><b>{index+1}</b><span>{phaseLabels[index]}</span></li>)}</ol><h3>{phaseLabels[phases.indexOf(phase)]}</h3><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>Revê, assina e confirma o envio aqui. A confirmação da rede aparece nesta página.</p>
     {!wallet&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira</button>}
     {config&&!config.destinationsConfigured&&<p className="text-sm text-slate-400">Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.</p>}
-    {!knownReceipt&&<div className="version-form"><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
+    {phase==='review'&&!knownReceipt&&<div className="version-form"><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
     {updateRequested&&!config?.updatePaymentsEnabled&&<p role="alert">O pagamento UPDATE permanece desativado neste piloto. A autorização de autoria é separada e não ativa cobranças.</p>}
     <button disabled={busy||wallet?.network!=='testnet-10'||!manifestId||!paymentTier||updateRequested&&!config?.updatePaymentsEnabled||!config?.rpcConfigured||!config?.destinationsConfigured} onClick={()=>run(preparePayment)}>Rever pagamento</button></div>}
-    {knownReceipt&&<p>Já existe um recibo para este conteúdo. Retomamos a verificação sem pedir outra assinatura nem enviar outro pagamento.</p>}
-    {review&&!knownReceipt&&<div className="publication-entry space-y-3"><strong>Revisão antes de assinar</strong><p>Preço: {kas(review.plan.totalSompi)} · taxa de rede: {kas(review.plan.feeSompi)}</p><p>Tesouraria (5%): {kas(review.plan.treasurySompi)}</p><code>{review.expected.treasuryAddress}</code><p>Pool (95%): {kas(review.plan.poolSompi)}</p><code>{review.expected.poolAddress}</code><p>Troco: {kas(review.plan.changeSompi)}</p><code>Manifesto: {review.expected.manifestId}</code>
+    {phase==='tracking'&&knownReceipt&&<p>Já existe um recibo para este conteúdo. Retomamos a verificação sem pedir outra assinatura nem enviar outro pagamento.</p>}
+    {phase==='review'&&review&&!knownReceipt&&<div className="publication-entry space-y-3"><strong>Revisão antes de assinar</strong><p>Preço: {kas(review.plan.totalSompi)} · taxa de rede: {kas(review.plan.feeSompi)}</p><p>Tesouraria (5%): {kas(review.plan.treasurySompi)}</p><code>{review.expected.treasuryAddress}</code><p>Pool (95%): {kas(review.plan.poolSompi)}</p><code>{review.expected.poolAddress}</code><p>Troco: {kas(review.plan.changeSompi)}</p><code>Manifesto: {review.expected.manifestId}</code>
       <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify({name:publicationName(manifestId,service,names),network:'testnet-10',price:kas(review.plan.totalSompi),fee:kas(review.plan.feeSompi),treasury:{address:review.expected.treasuryAddress,amount:kas(review.plan.treasurySompi)},pool:{address:review.expected.poolAddress,amount:kas(review.plan.poolSompi)},manifestId},null,2));setMessage('Resumo copiado.');}catch{setMessage('Não foi possível copiar neste navegador.');}}}>Copiar resumo</button>
       <label className="wallet-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)} disabled={busy}/> Confirmei os valores, os destinos e o manifesto. Assinar não confirma nem envia um pagamento.</label>
       <button disabled={busy||!approved||clock>=review.plan.expiresAt||!wallet?.signingSupported} onClick={()=>run(()=>signPayment(review))}>Assinar e verificar (sem envio)</button>
       {clock>=review.plan.expiresAt&&<p>A revisão expirou. Prepara uma nova transação.</p>}
     </div>}
-    {(signedReview||knownReceipt)&&publication&&<div className="publication-entry space-y-2"><strong>{publicationName(publication.id,service,names)}</strong>{manifestProof?.manifestId===publication.id&&<><p>Merkle Root verificada</p><code>{manifestProof.merkleRoot}</code></>}<details className="technical-details"><summary>Manifesto e link do conteúdo</summary><code>{publication.id}</code><code>{publication.url}</code></details><a className="app-link" href={publication.url} target="_blank" rel="noopener noreferrer">Abrir {publicationName(publication.id,service,names)} ↗</a><p>Pré-visualização do ficheiro guardado. A assinatura não confirma o pagamento.</p></div>}
-    <TestnetPayments visible={deployVisible} manifestId={paymentRequest.manifestId} updateIntent={paymentRequest.updateIntent} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} onBusyChange={setSending} enabled={config?.testnetBroadcastEnabled===true} signedReview={knownReceipt?null:signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Envio registado. Acompanha a confirmação abaixo, sem sair desta página.');}}/>
+    {phase==='complete'&&publication&&<div className="publication-entry space-y-2"><strong>{publicationName(publication.id,service,names)}</strong>{manifestProof?.manifestId===publication.id&&<><p>Merkle Root verificada</p><code>{manifestProof.merkleRoot}</code></>}<details className="technical-details"><summary>Manifesto e link do conteúdo</summary><code>{publication.id}</code><code>{publication.url}</code></details><a className="app-link" href={publication.url} target="_blank" rel="noopener noreferrer">Abrir {publicationName(publication.id,service,names)} ↗</a><p>O conteúdo está verificado. O pagamento e a autoria foram concluídos.</p></div>}
+    <div hidden={!['send','tracking'].includes(phase)}><TestnetPayments visible={deployVisible} manifestId={paymentRequest.manifestId} updateIntent={paymentRequest.updateIntent} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} onBusyChange={setSending} enabled={config?.testnetBroadcastEnabled===true} signedReview={knownReceipt?null:signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Envio registado. Acompanha a confirmação abaixo, sem sair desta página.');}}/></div>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
-    {completion}
+    {['ownership','complete'].includes(phase)&&completion}
+    {phase!=='complete'&&<button type="button" disabled={busy||sending} onClick={()=>{checkout.current.close();onPause?.();}}>Guardar e continuar mais tarde</button>}
   </section></dialog></div>,document.getElementById(flowLocation==='vaults'?'operations-vault-payment':flowLocation==='apps'?'operations-library-payment':'operations-deploy-payment'))}
   {createPortal(<div className="operations"><TestnetPayments historyOnly visible={paymentVisible} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} enabled={config?.testnetBroadcastEnabled===true}/></div>,document.getElementById('operations-payments'))}</>;
 }

@@ -2,6 +2,14 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
+O resumo de Deploy apresenta uma fase de cada vez: rever e assinar, confirmar o
+envio, acompanhar a rede, autorizar autoria e concluir. A primeira assinatura de
+pagamento exige aprovação na revisão; não abre automaticamente ao terminar o
+upload. Fechar ou guardar para mais tarde encaminha os pendentes públicos para a
+Biblioteca e os privados para Cofres. Retomar reutiliza o manifesto e os recibos,
+sem novo upload ou pagamento quando já existe um envio registado. A conclusão
+permanece no mesmo popup até escolher o destino final.
+
 Para ativar UPDATE pago apenas no laboratório testnet:
 
 ```powershell

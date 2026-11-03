@@ -7,6 +7,7 @@ import { request, publish, inspectUpload, setAccessToken } from './service';
 import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
+import {NodesPanel} from './NodesPanel.jsx';
 import {VaultPanel} from './VaultPanel.jsx';
 import {estimateVaultSize} from './vault-crypto.js';
 import {inspectZipLocal} from './inspect-zip-local.js';
@@ -51,7 +52,8 @@ export default function App({page,openRequest,onService,onWallet}) {
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
   function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);setIsPrivate(false);go('deploy');}
   function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');}
-  function applied(){const privateResult=service?.deployments.find(item=>item.id===activeDraft?.id)?.mode==='vault';setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(privateResult?'vaults':'apps');}
+  function finishPublication(){const privateResult=service?.deployments.find(item=>item.id===activeDraft?.id)?.mode==='vault';setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(privateResult?'vaults':'apps');}
+  function applied(){refresh();}
   const pendingDrafts=service?drafts.filter(draft=>{const progress=publicationProgress(draft,service,receipts);return progress.publication&&!progress.complete;}):[];
   const activeProgress=activeDraft&&service?publicationProgress(activeDraft,service,receipts):null;
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
@@ -152,7 +154,7 @@ export default function App({page,openRequest,onService,onWallet}) {
         <h3>Último passo: autoria</h3><p>O pagamento e a autoria têm estados separados. Esta autorização não movimenta KAS.</p>
         {service.ownership.domain===location.origin?<OwnershipPanel key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
       </>:<p>Depois da confirmação do pagamento, a autorização de autoria aparece aqui.</p>)}
-      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{activeProgress.publication?.mode==='vault'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={applied}>{activeProgress.publication?.mode==='vault'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
+      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{activeProgress.publication?.mode==='vault'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={finishPublication}>{activeProgress.publication?.mode==='vault'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
@@ -161,7 +163,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
     </div>}</div>,document.getElementById('operations-status'))}
-    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} deployVisible={page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
+    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} deployVisible={page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && (
           <div className="max-w-3xl mx-auto space-y-8">
@@ -292,7 +294,8 @@ export default function App({page,openRequest,onService,onWallet}) {
 
 </div>,document.getElementById('operations-deploy'))}
     {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
-    {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-vaults'))}
+    {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} pendingDrafts={pendingDrafts.filter(d=>service?.deployments.find(p=>p.id===d.id)?.mode==='vault'&&d.author===wallet?.publicKey)} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
+    {createPortal(<div className="operations"><NodesPanel service={service} refresh={refresh}/></div>,document.getElementById('operations-nodes'))}
     {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
 }

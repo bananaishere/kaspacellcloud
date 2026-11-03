@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {checkoutStage} from '../src/checkout-stage.js';
+import {appShell} from '../scripts/app-shell.mjs';
+test('checkout resumes from persisted payment before considering any new signature',()=>{
+ assert.equal(checkoutStage(),'review');assert.equal(checkoutStage({signed:{}}),'send');
+ assert.equal(checkoutStage({receipt:{},signed:{}}),'tracking');assert.equal(checkoutStage({paymentDone:true,receipt:{}}),'ownership');assert.equal(checkoutStage({complete:true,paymentDone:true}),'complete');
+});
+test('workspace contains the requested navigation order and a dedicated node mount',async()=>{
+ const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'));
+ const nav=html.match(/<nav id="navigation">([\s\S]*?)<\/nav>/)[1];
+ assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','deploy','apps','vaults','receipts','nodes','guide']);assert.match(html,/id="operations-nodes"/);
+});

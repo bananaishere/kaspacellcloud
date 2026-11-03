@@ -26,5 +26,7 @@ export function appShell(preview){
   // for its shared script; none can invoke wallet operations in the preview.
   html=html.replace('<script src="/runtime.js"></script>','<div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');
   html=html.replace('<script src="/concept.js" defer></script>','<script src="/concept.js" defer></script><script type="module" src="/main.js"></script>');
+  html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','deploy','apps','vaults','receipts','nodes','guide'].map(key=>map.get(key)).join('')+'</nav>';});
+  html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   return html;
 }
