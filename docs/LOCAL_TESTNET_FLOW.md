@@ -39,9 +39,9 @@ seed ou chave privada. Repetir com Kastle usando outro fixture novo, se necessá
    50 KAS de teste: 47,5 para pool e 2,5 para tesouraria, mais a taxa apresentada
    na revisão. O tamanho do ZIP e dos recursos expandidos continuam validados.
 2. Manter **Preparar pagamento testnet após guardar** e clicar
-   **Deploy · rever pagamento testnet**. O conteúdo é guardado/reconstruído e o
-   mesmo manifesto é selecionado automaticamente em Pagamentos; a revisão é
-   preparada em leitura. Nenhum pedido de assinatura ou envio é automático.
+   **Deploy · assinar na carteira**. O conteúdo é guardado/reconstruído e o
+   resumo abre na mesma página Deploy. A revisão é preparada em leitura;
+   a assinatura exige aprovação no resumo e o envio tem confirmação separada.
 3. Conferir rede, ficheiro/manifesto, preço, destinos, taxa e troco. Marcar a
    confirmação e clicar **Assinar e verificar (sem envio)**. Aprovar na extensão.
 4. A app verifica criptograficamente a assinatura e revê os UTXOs. Isto ainda
@@ -65,8 +65,12 @@ experiência de teste ao recibo, não cria uma barreira de pagamento no gateway.
 A assinatura de autoria CREATE/UPDATE é uma mensagem separada do pagamento.
 Preparar autoria no upload vincula a chave pública ao manifesto; terminar a
 autorização é necessário para gerir um endereço estável na Biblioteca. O link
-imutável do ensaio não depende de autorizar um alias. UPDATE pago permanece
-bloqueado; gerir uma versão existente começa em modo de autoria sem cobrança.
+imutável do ensaio não depende de autorizar um alias. UPDATE pago fica ativo no
+laboratório com `--payments --updates` e exige publicação inicialmente paga,
+conta do autor e recibo confirmado da revisão exata antes da autorização.
+Preços e resultados manuais atuais: PUBLICATION_WORKFLOW.md e LARGE_UPLOADS.md.
+Cofres é experimental e foi validado com KasWare; a integração Kastle atual não
+suporta a chave reproduzível necessária ao formato privado.
 
 Os testes automatizados continuam a usar fixtures sem fundos. A assinatura da
 extensão e a aprovação de envio deste novo ensaio têm de ser feitas pelo

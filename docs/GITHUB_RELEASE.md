@@ -15,7 +15,22 @@ O auditor lê o conteúdo exato em staging, recusa caminhos privados/gerados, ch
 
 Excluídos: node_modules, dist, .local, lab/.local, .env locais, identidades *.private.json, tokens de nós, recibos, dados de apps e provas de transações. O ZIP de código também os exclui. Backups do operador ficam fora do repositório; criar uma cópia externa privada é responsabilidade operacional.
 
-Estado desta versão: piloto local e testnet, Micro/Standard com cobrança pelo manifesto; Heavy acima de 50 MiB indisponível. Autoria CREATE/UPDATE/rollback validada com KasWare e Kastle; faturação UPDATE continua bloqueada. Os envios MICRO de ambas foram confirmados no RPC, e os dois recibos foram restaurados com as provas. A lista continua a ser de operador único. Contratos de armazenamento, PoR, remuneração periódica dos nós e mainnet não estão implementados/ativados.
+Estado em 3 novembro 2026: piloto local testnet-10, transporte público até 5 GiB
+e Cofres até 500 MiB. Deploy público, UPDATE pago e recusa/retoma validados pelo
+utilizador com KasWare e Kastle; recibos únicos e autoria conferidos no backend.
+Rollback pago Kastle também confirmado no mesmo link. Cofres KasWare ensaiado;
+Kastle incompatível com o formato privado atual e recusada antes de pedir o fator
+secreto. Ver PUBLICATION_WORKFLOW.md, PRIVATE_VAULTS.md e LARGE_UPLOADS.md.
+Mainnet, PoR e distribuição automática de recompensas aos operadores continuam
+inativos. O laboratório continua local em 5191, sem ponte ativa; publicar no
+GitHub/Vercel não cria um serviço de armazenamento público.
+
+Fecho local desta revisão: 138 testes aprovados, sem falhas. O teste de duas
+instâncias usa agora uma porta de entrada livre para não colidir com serviços
+existentes em 8000; os valores padrão do launcher do laboratório foram mantidos.
+A auditoria `pnpm audit --prod --audit-level high` não encontrou vulnerabilidades
+conhecidas. Os commits a publicar não incluem caminhos privados/gerados.
+Os testes não solicitaram assinaturas nem usaram fundos de utilizadores.
 
 Na revisão de 2 novembro, adm-zip foi atualizado para 0.6.1 após oito avisos conhecidos
 na versão anterior. A auditoria de dependências de produção ficou sem avisos; a CI

@@ -1,5 +1,18 @@
 # Preparação Kaspa — offline
 
+## Estado atual — 3 novembro 2026
+
+O builder offline continua disponível para testes sem fundos. O laboratório
+5191 acrescenta RPC, revisão independente, assinatura nas extensões, envio
+explícito e recibos persistentes, ativados com `--payments --updates` e a
+configuração privada local. Deploy e UPDATE KasWare/Kastle, rollback Kastle e
+cancelamento/retoma nas duas carteiras foram verificados. Não há Mainnet ativa.
+Ver LOCAL_TESTNET_FLOW.md e PUBLICATION_WORKFLOW.md. O registo abaixo descreve
+as etapas históricas do builder inicial; os bloqueios e ensaios pendentes de
+1 novembro não representam o estado atual do laboratório.
+
+## Registo histórico do builder inicial
+
 `lab/kaspa/payment.mjs` utiliza o SDK WASM Kaspa 2.1.0, mantido no projeto com a licença ISC, para construir transações não assinadas para testnet-10.
 
 Implementado e testado:

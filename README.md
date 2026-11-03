@@ -2,7 +2,7 @@
 
 **Cofres experimental (testnet-10):** cifragem no browser com carteira e
 palavra-passe, sem nomes em claro no armazenamento. Usar apenas ficheiros de teste
-e validar reabertura com a extensão instalada. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
+e conservar ambos os fatores. KasWare foi validada manualmente; Kastle ainda não é compatível com Cofres, com aviso antes de pedir password/assinaturas. Deploy público e UPDATE Kastle funcionam. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
 
 **Uploads públicos grandes:** transporte retomável até 5 GiB, com preços por tamanho e gateway em streaming. Cofres continuam até 500 MiB. Ver [limites, preços e ensaio real](docs/LARGE_UPLOADS.md).
 
@@ -10,8 +10,10 @@ e validar reabertura com a extensão instalada. Ver [como testar e limites](docs
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
 
-**Estado em 2 novembro 2026:** compilação e verificações de limites aprovadas,
-incluindo ligação do Deploy à revisão de pagamento e acesso pelo recibo confirmado.
+**Estado em 3 novembro 2026:** Deploy público, UPDATE pago e cancelamento/retoma
+com KasWare e Kastle confirmados em testnet-10. Rollback pago Kastle verificado
+no mesmo endereço; Cofres KasWare testado com reabertura e password errada.
+Os recibos, provas e resultados estão no [registo do piloto](docs/PUBLICATION_WORKFLOW.md).
 Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
 O ensaio de [nó numa máquina/rede independente](docs/EXTERNAL_NODE_TEST.md) fica
@@ -21,7 +23,7 @@ Os modelos externos anteriores permanecem arquivados e privados. O plano que
 estava em standby foi marcado como cancelado; os serviços habituais em 5191
 continuam locais, com RPC e envio testnet controlado configurados.
 
-**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Heavy está ativo em testnet até 500 MiB. Cofres tem um modo experimental de dupla proteção, apenas para dados de teste; compatibilidade da extensão ainda requer ensaio manual.
+**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e foi ensaiado com as duas carteiras. Upload público até 5 GiB; Cofres experimental até 500 MiB, validado com KasWare e bloqueado na integração Kastle atual.
 
 O [fluxo atual](docs/PUBLICATION_WORKFLOW.md) concentra upload, pagamento e autoria
 num resumo em Deploy; Pendentes são retomados na Biblioteca e Histórico consulta
@@ -35,10 +37,10 @@ Para testar pela Vercel mantendo o motor neste computador, seguir os comandos de
 [túnel HTTPS local](docs/VERCEL_LOCAL_TUNNEL.md). A API exige código temporário;
 `--payments` autoriza apenas o percurso testnet explícito. Configurar as URLs
 públicas `VITE_API_URL` e `VITE_GATEWAY_URL` no build. Os testes de rede usam fixtures;
-o novo ensaio com o túnel real ainda não foi executado. Autoria de endereços mantém
+a ponte está encerrada por preferência do utilizador e não é necessária para os testes locais. Autoria de endereços mantém
 o domínio local 5191; pagamentos e leitura imutável são o foco do ensaio Vercel.
 
-O ensaio local mais recente confirmou o pagamento testnet
+Um dos primeiros ensaios locais confirmou o pagamento testnet
 `58e9be58e97ffb6678871bd5bf6c8eec8b0fb1b68fe966b12aca97e58aa5b5bd`
 para o manifesto `f887f1f210825d6081f60097711ce29216fe5eade56677f08a4b00caa3281c56`.
 O gateway respondeu HTTP 200 e o ZIP original reconstruído (723 bytes) correspondeu
@@ -48,7 +50,7 @@ Pedidos de assinatura agora têm limite de espera, não são repetidos automatic
 e os erros distinguem carteira de laboratório.
 
 Publicar este frontend não autoriza ativar mainnet. Continuam pendentes a aplicação
-da política de pagamento ao ciclo de publicação/UPDATE, a distribuição verificável
+da política de pagamento a uma oferta pública de armazenamento, a distribuição verificável
 das recompensas aos operadores e validação em máquinas/redes independentes.
 O envio de 95% para um endereço de pool é uma transferência, não prova de remuneração
 dos nós nem de armazenamento duradouro. Os bytes permanecem nos nós CellCloud;
@@ -58,11 +60,11 @@ Piloto funcional de publicação e recuperação verificável de aplicações we
 
 ## Interface integrada
 
-A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Cofres (experimental), Deploy, Histórico e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
+A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral reúne Visão geral (conta/saldo), Deploy, Biblioteca (conteúdos e versões), Cofres (experimental), Histórico, Nós e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
 
 O visual aprovado está integrado nos controlos reais de upload, versões, KasWare/Kastle e revisão/envio testnet. O upload guarda e verifica os dados sem cobrar KAS; preparar, assinar e enviar o pagamento continuam a ser passos separados. O plano é calculado pelo tamanho considerado, incluindo ZIP expandido. Uma redução manual incompatível bloqueia a publicação.
 
-**A lista é a visão do operador do laboratório.** Ligar uma carteira não prova a propriedade das publicações nem ativa filtragem pessoal autenticada. O laboratório adicional permite autorizar novas aplicações com uma mensagem assinada. Não apresentar este piloto como serviço público multiutilizador.
+**A interface pessoal é filtrada pela carteira ligada.** Biblioteca e contadores mostram conteúdo da chave pública; Histórico mostra recibos da conta pagadora. A autoria é verificada por assinatura. Esta filtragem de interface não autentica a leitura da API nem torna privados os ficheiros públicos; o serviço continua a ser um laboratório de operador único.
 
 `public/design-preview.html` mantém a proposta visual sem operações. A compilação reutiliza esse layout, monta os painéis React reais e produz a app funcional em `dist/index.html`. Ver [interface](docs/DESIGN_PREVIEW.md).
 
@@ -101,12 +103,11 @@ página; depois expandir o cartão na Biblioteca para atualizar ou restaurar ver
 
 Para os testes financeiros já configurados nesta máquina:
 
-    node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments
+    node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments --updates
 
 O ficheiro privado não é distribuído. A opção exige RPC e destinos testnet válidos;
 cada envio requer revisão, assinatura e consentimento explícito. KasWare e Kastle
-completaram CREATE/UPDATE/rollback e pagamentos MICRO confirmados. Mainnet e UPDATE
-pago continuam desativados. Os ficheiros ficam nos nós; a transação inclui o manifesto.
+completaram CREATE/UPDATE/rollback e pagamentos MICRO confirmados. Mainnet continua desativada; UPDATE pago só fica ativo com `--updates`. Os ficheiros ficam nos nós; a transação inclui o manifesto.
 
 ### Modo clássico — 5188
 
@@ -139,12 +140,12 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Endereços imutáveis, atualização e rollback | Novos aliases exigem assinatura do autor no modo de autoria; legado em leitura |
 | Histórico de endereços estáveis | Diário de autoria local e em backup; registo legado do operador assinado/replicado |
 | Token de acesso e CORS para piloto privado | Implementados/testados |
-| Frontend Vercel e GitHub CI | Publicados; estas novas alterações locais ainda não publicadas |
+| Frontend Vercel e GitHub CI | Build estático e verificações automáticas incluídos; testes completos continuam no laboratório 5191 sem ponte ativa |
 | Conectores nativos KasWare e Kastle | Ligação de ambas reportada; assinatura/envio/confirmação reais KasWare aprovados. Ciclo completo Kastle/Micro confirmado no RPC |
 | Revisão testnet, snapshot RPC e assinatura sem envio | Implementados e testados com RPC real; configuração vazia por defeito |
 | Transação testnet confirmada | Testes reais KasWare e Kastle aprovados no fluxo atual; mainnet desativada |
 | Contratos de armazenamento | Ainda não implementados |
-| Cobrança por tamanho e proteção de repetição | Validação pelo manifesto e pelos recibos; faturação UPDATE ainda bloqueada |
+| Cobrança por tamanho e proteção de repetição | Manifesto e recibos vinculados; UPDATE pago testado com KasWare e Kastle, sem duplicação na retoma |
 | Nós independentes por HTTP autenticado, réplicas de manifestos e reparação periódica | Implementados e testados localmente; instalação física entre máquinas pendente |
 | Kaspa: construção de transações testnet | SDK e fixtures; fluxo testnet real aprovado com KasWare |
 | Descoberta P2P, PoR e incentivos | Ainda não implementados |
@@ -153,14 +154,14 @@ Limite público local: 5 GiB por blocos; Cofres: 500 MiB. Micro 5 MiB, Standard 
 
 ## GitHub e Vercel
 
-O candidato atual inclui Drive, criação/atualização/restauro assinados e o fluxo guiado
+O piloto atual inclui Drive, criação/atualização/restauro assinados e o fluxo guiado
 Deploy/Biblioteca. O seletor de carteiras acompanha os dois temas. Para testar estas
 operações no domínio Vercel sem contratar serviços, usar o laboratório isolado e a
 [ponte HTTPS temporária](docs/LOCAL_TEST_BRIDGE.md). Este computador deve permanecer
 ligado; a ponte expira em duas horas e exige código privado. O diário de autoria local
 não é migrado para outro domínio. A integração pública não ativa mainnet nem broadcast.
 
-Repositório de destino: [bananaishere/kaspacellcloud](https://github.com/bananaishere/kaspacellcloud). A versão marcada `pilot-testnet-v0.2.0` é o candidato estável do piloto. Trabalho experimental de propriedade/backup fica numa branch de desenvolvimento separada.
+Repositório de destino: [bananaishere/kaspacellcloud](https://github.com/bananaishere/kaspacellcloud). A tag histórica `pilot-testnet-v0.2.0` identifica uma revisão anterior. As funcionalidades e os limites atuais estão documentados nesta branch `main`; publicar o frontend não inicia os nós nem ativa Mainnet.
 
 Publicar o conteúdo deste diretório como raiz do repositório. Lockfile, configuração Vercel e workflow de testes estão incluídos. O .gitignore exclui node_modules, dist, dados .local e ficheiros .env privados.
 

@@ -18,6 +18,9 @@ de chave; o cofre privado está bloqueado nessa integração, com aviso prévio.
 Não houve auditoria independente; ver PRIVATE_VAULTS.md. Os parágrafos históricos
 abaixo que descrevem UPDATE bloqueado referem-se à configuração anterior.
 Não existem novos nós públicos CellCloud nem ativação mainnet nesta revisão.
+O fecho local de 3 novembro passou 138 testes e a auditoria das dependências de
+produção sem vulnerabilidades conhecidas. Isso valida o candidato do piloto;
+não substitui a revisão independente e os critérios de operação pública abaixo.
 
 Preparação externa/VPS cancelada pelo utilizador. A prioridade passou a
 [upload → revisão → assinatura → envio testnet → gateway local](LOCAL_TESTNET_FLOW.md).
@@ -40,7 +43,7 @@ um nó HTTPS externo primeiro, depois 3/6 nós remotos e 3/6 locais. Essa prepar
 foi posteriormente cancelada e está arquivada; não existe infraestrutura externa
 ativa. Handshake WAN, falha de máquina física e autocura WAN continuam por executar.
 
-A revisão atual passou 86 testes e build. O novo ciclo de pagamento do ZIP
+O registo histórico de 2 novembro passou 86 testes e build. O ciclo de pagamento do ZIP
 `f887f1f2…`, transação `58e9be58…`, foi confirmado na testnet-10; o gateway devolveu
 HTTP 200 e o ZIP reconstruído correspondeu ao hash do manifesto. Estes resultados
 permitem preparar o piloto para GitHub/Vercel, mas não alteram os bloqueios mainnet
