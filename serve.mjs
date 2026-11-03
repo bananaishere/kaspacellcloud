@@ -1,3 +1,4 @@
+import {LEGACY_UPLOAD_LIMIT} from './lab/lib/large-policy.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -13,8 +14,8 @@ const server=http.createServer(async (req,res) => {
   if(pathname.startsWith('/api/')){
     try{
       if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin)){res.writeHead(403).end();return;}
-      const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>PILOT_UPLOAD_LIMIT)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}
-      const upstream=await localJsonFetch('http://127.0.0.1:'+(process.env.CELLCLOUD_API_PORT||5220)+req.url,{method:req.method,headers:{...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers.authorization?{Authorization:req.headers.authorization}:{})},body:req.method==='GET'?undefined:Buffer.concat(chunks),signal:AbortSignal.timeout(UPLOAD_TIMEOUT_MS),maxResponseBytes:req.url.startsWith('/api/vault/content?')?PILOT_UPLOAD_LIMIT:8*1024*1024});
+      const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>LEGACY_UPLOAD_LIMIT)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}
+      const upstream=await localJsonFetch('http://127.0.0.1:'+(process.env.CELLCLOUD_API_PORT||5220)+req.url,{method:req.method,headers:{...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers.authorization?{Authorization:req.headers.authorization}:{})},body:req.method==='GET'?undefined:Buffer.concat(chunks),signal:AbortSignal.timeout(UPLOAD_TIMEOUT_MS),maxResponseBytes:req.url.startsWith('/api/vault/content?')?LEGACY_UPLOAD_LIMIT:req.url.startsWith('/api/ownership/publication?')?32*1024*1024:8*1024*1024});
       res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(Buffer.from(await upstream.arrayBuffer()));
     }catch(e){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;
   }
@@ -25,3 +26,5 @@ const server=http.createServer(async (req,res) => {
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(port,'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+port));
 server.requestTimeout=UPLOAD_TIMEOUT_MS;
+
+if(process.env.CELLCLOUD_MEMORY_DIAGNOSTICS==='true')setInterval(()=>process.send?.({memory:process.memoryUsage()}),500).unref();
