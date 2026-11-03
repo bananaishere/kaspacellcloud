@@ -1,4 +1,6 @@
 export const vaultEnglish={
+ 'A Kastle não é compatível com a chave reproduzível deste cofre. Usa a KasWare validada para criar e abrir cofres privados. O Deploy público continua disponível na Kastle.':'Kastle is incompatible with the reproducible key required by this vault. Use the tested KasWare version to create and open private vaults. Public deployment remains available with Kastle.',
+ 'Escolher KasWare':'Choose KasWare',
  'Ainda não existem recibos para esta carteira.':'No receipts for this wallet yet.',
  'Liga a carteira para consultar o teu histórico.':'Connect your wallet to view your history.',
  'Ao continuar, abre o resumo do Deploy. Revê os valores, pede a assinatura na carteira e confirma o envio no passo seguinte.':'Continuing opens the Deploy summary. Review the amounts, request the wallet signature, then confirm sending in the next step.',

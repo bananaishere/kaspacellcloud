@@ -23,6 +23,10 @@ Registo manual do utilizador em 3 novembro 2026: os testes atuais com KasWare
 foram reportados sem problemas; a repetição do fluxo atual com Kastle está pendente.
 Confirmação posterior do utilizador: testes KasWare, UPDATE e Cofres, incluindo
 palavra-passe errada e reabertura após atualizar a página, concluídos sem problemas.
+Deploy público Kastle confirmado pelo utilizador. O Deploy privado Kastle falhou
+a verificação de assinatura reproduzível antes do envio; a incompatibilidade é
+agora indicada antes de pedir password/assinatura. Cofres usa a KasWare validada;
+ver PRIVATE_VAULTS.md. UPDATE pago com Kastle ainda por confirmar no fluxo atual.
 No novo ensaio Kastle, a conta escolhida coincidiu com a tesouraria de teste; o
 pagamento foi recusado antes de preparar a transação. Repetir com uma conta
 testnet-10 distinta dos dois destinatários, criando o Deploy nessa conta para

@@ -5,6 +5,21 @@ auditoria criptográfica independente. Não considerar as duas aprovações da m
 carteira como prova de compatibilidade permanente entre versões de extensões.
 Mainnet continua desativada.
 
+## Compatibilidade observada — 3 novembro 2026
+
+O utilizador validou criação e abertura com KasWare, palavra-passe errada e
+reabertura após atualizar a página. O Deploy público Kastle também foi reportado
+como funcional, mas o ensaio privado devolveu duas assinaturas diferentes para
+a mesma mensagem. A criação foi interrompida antes de ler/cifrar/enviar o
+ficheiro e antes do pagamento.
+
+Por isso, a integração atual recusa Kastle para criar/desbloquear cofres logo
+no formulário e no conector, antes de pedir uma assinatura secreta. Deploy
+público, pagamentos e autoria Kastle continuam suportados. Não há fallback para
+proteção só por palavra-passe, nem gravação da assinatura para tentar contornar
+a incompatibilidade. Um futuro suporte privado Kastle requer um método adequado
+de derivação reproduzível e uma validação própria; não basta retirar o bloqueio.
+
 ## Criar e abrir
 
 1. No Chrome, ligar a carteira em testnet-10 e abrir Deploy.
@@ -44,9 +59,10 @@ o UPDATE público e os seus preços não foram alterados.
   PersonalMessageSigningHash. **Esta assinatura é um segredo de decifragem**:
   não é uma autorização normal e não pode ser copiada, publicada ou enviada.
   A aplicação não a envia ao backend, diário, recibos ou localStorage.
-- O modo KasWare pede `noAuxRand:true`. A API Kastle não documenta essa opção;
-  só uma extensão que reproduza a mesma assinatura passa a verificação inicial.
-  Uma extensão incompatível é recusada, sem fallback para proteção só por password.
+- O modo KasWare pede `noAuxRand:true` e compara duas assinaturas na criação.
+  A API Kastle não documenta essa opção e o ensaio manual falhou a comparação;
+  o conector atual recusa Kastle antes de pedir o fator privado. Uma KasWare
+  incompatível também é recusada, sem fallback para proteção só por password.
 - O fator da carteira é reutilizado apenas em memória durante a sessão de
   desbloqueio. Perder a capacidade de reproduzi-lo pode impedir a recuperação,
   mesmo com a palavra-passe. Verificar sempre reabertura após reload e após

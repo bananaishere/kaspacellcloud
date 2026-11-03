@@ -1,6 +1,7 @@
 import {accountScript,verifyPaymentReview,verifySignedReview} from './wallet-verifier.js';
 import {ownershipPublicKey,verifyOwnershipChallenge,ownershipSignature,walletOperationInProgress} from './ownership-client.js';
 import {vaultKeyMessage,verifyVaultSignature} from './vault-crypto.js';
+import {vaultWalletIssue} from './vault-compatibility.js';
 export function normalizeNetwork(network){const value=typeof network==='string'?network:'';return ['testnet-10','kaspa_testnet_10','kaspa_testnet10'].includes(value)?'testnet-10':['mainnet','kaspa_mainnet'].includes(value)?'mainnet':value||'unknown';}
 export function detectWallets(host=window){
   const result=[];
@@ -75,6 +76,7 @@ export class WalletConnection {
   async signVaultFactor({approved=false}={}){
     if(!approved)throw Error('VAULT_REVIEW_APPROVAL_REQUIRED');
     const current=await this.current();if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('Liga uma carteira de teste com assinatura de mensagens.');
+    const issue=vaultWalletIssue(current);if(issue)throw Error(issue);
     const session=this.session,epoch=this.epoch,message=vaultKeyMessage(current.publicKey);
     const signature=ownershipSignature(await this.requestSignature(()=>current.id==='kasware'?session.wallet.provider.signMessage(message,{noAuxRand:true}):session.wallet.provider.signMessage(message)));
     if(epoch!==this.epoch||this.session!==session)throw Error('VAULT_WALLET_CHANGED');
