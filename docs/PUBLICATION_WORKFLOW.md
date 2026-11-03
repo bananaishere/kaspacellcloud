@@ -22,6 +22,16 @@ mostra o tamanho atual e o resumo por aplicação; Cofres mostra bytes cifrados.
 Registo manual do utilizador em 3 novembro 2026: os testes atuais com KasWare
 foram reportados sem problemas; a repetição do fluxo atual com Kastle está pendente.
 
+UPDATE KasWare confirmado em 3 novembro: transação
+`1cd91f0c52ae47cbb9ad73b007ac8b86a844e68522c92dbe30e61eaf756c8eed`,
+10 tKAS, manifesto `8157696d4009aa24db2107e7b028e8ba8cf3af8fefa03a7e446c89c99e4adf5f`,
+revisão 2 aplicada à publicação de animações, conservando o endereço estável.
+O nome e o tipo do novo ficheiro não precisam de coincidir com os originais.
+Um alias antigo com autoria mas sem pagamento inicial não pode usar a tarifa
+UPDATE. A interface sinaliza essa condição antes do upload e permite rever o
+pagamento PUBLISH do manifesto original, separado do UPDATE pendente. Recibos
+existentes sem confirmação atual retomam acompanhamento, sem novo pagamento.
+
 A Biblioteca, os pendentes e os contadores pessoais são filtrados pela chave
 pública da carteira ligada em testnet-10; só aliases com autoria verificada são
 listados como aplicações próprias. O histórico mostra os recibos da conta que

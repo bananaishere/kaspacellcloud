@@ -1,4 +1,13 @@
 export const workflowEnglish={
+  'Esta publicação tem autoria, mas falta o pagamento inicial. Conclui esse pagamento antes de fazer UPDATE. O tipo de ficheiro não altera esta regra.':'This publication has verified authorship but no initial payment. Complete that payment before updating. This rule applies to every file type.',
+  'Liga a carteira do autor para atualizar esta publicação.':'Connect the author’s wallet to update this publication.',
+  'Já existe um pagamento inicial registado. Retoma a verificação do recibo; não pagues novamente.':'An initial payment is already recorded. Resume checking its receipt; do not pay again.',
+  'O pagamento inicial está associado a outra conta. Liga a conta que fez esse pagamento antes de atualizar.':'The initial payment belongs to another account. Connect the account that made that payment before updating.',
+  'O pagamento inicial usa o preço do plano original. Se já guardaste a atualização, podes retomá-la nos Pendentes.':'The initial payment uses the original tier price. Any saved update remains in Pending to resume afterwards.',
+  'Consultar recibo inicial':'Check initial receipt',
+  'Rever pagamento inicial':'Review initial payment',
+  'A publicação original não está disponível neste serviço.':'The original publication is unavailable on this service.',
+  'O pagamento inicial já está confirmado.':'The initial payment is already confirmed.',
   'Dados técnicos do recibo':'Technical receipt details',
   'Experimentar preço de UPDATE':'Try UPDATE pricing',
   'Proposta em teste: 10 até 100 MiB; 50 acima de 100 MiB, até 500 MiB. O mesmo link mantém-se.':'Proposal under test: 10 up to 100 MiB; 50 above 100 MiB, up to 500 MiB. The same link is retained.',

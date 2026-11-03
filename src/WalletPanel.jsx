@@ -11,8 +11,9 @@ import {TestnetPayments} from './TestnetPayments.jsx';
 import {WalletPicker} from './WalletPicker.jsx';
 import {publicationName,receiptMatchesPublication} from './publication-progress.js';
 import {verifyOwnershipManifest} from './ownership-client.js';
+import {updatePaymentAccess,ORIGINAL_PAYMENT_REQUIRED} from './update-payment-access.js';
 const kas=value=>{const n=BigInt(value),fraction=(n%100000000n).toString().padStart(8,'0').replace(/0+$/,'');return (n/100000000n)+(fraction?'.'+fraction:'')+' tKAS';};
-export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,checkoutProgress,onPause,onReceipt,onBusyChange}){
+export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,checkoutProgress,onPause,onReceipt,onBusyChange,onOriginalPayment}){
   const [signedReview,setSignedReview]=useState(null);
   const [manifestProof,setManifestProof]=useState(null);
 
@@ -20,6 +21,8 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
   const connection=useRef(null),[wallet,setWallet]=useState(null),[detected,setDetected]=useState([]),[config,setConfig]=useState(null),[message,setMessage]=useState(''),[configError,setConfigError]=useState(''),[busy,setBusy]=useState(false),[manifestId,setManifestId]=useState(''),[review,setReview]=useState(null),[approved,setApproved]=useState(false),[clock,setClock]=useState(Date.now());
   const publication=service?.deployments.find(d=>d.id===manifestId),paymentTier=paymentRequest?.updateIntent?'UPDATE':publication?.recommendedTier,updateRequested=Boolean(paymentRequest?.updateIntent)||tier==='UPDATE';
   const knownReceipt=receipts.find(receipt=>receiptMatchesPublication(receipt,manifestId,paymentRequest?.updateIntent)),[sending,setSending]=useState(false),operation=useRef(false);
+  const originalAccess=paymentRequest?.updateIntent?updatePaymentAccess(service?.apps.find(app=>app.id===paymentRequest.updateIntent.appId),wallet,receipts):null;
+  const originalBlocked=!knownReceipt&&originalAccess?.blocked;
   useEffect(()=>{onBusyChange?.(busy||sending);},[busy,sending,onBusyChange]);
   useEffect(()=>{const dialog=checkout.current;if(!dialog)return;if(deployVisible&&!dialog.open)dialog.showModal();else if(!deployVisible&&dialog.open)dialog.close();},[deployVisible,paymentRequest?.nonce]);
   useEffect(()=>{let live=true;const c=new WalletConnection(window,value=>{if(!live)return;setWallet(value);onWallet(value);setReview(null);setSignedReview(null);setApproved(false);});connection.current=c;
@@ -34,7 +37,7 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
   useEffect(()=>{if(openRequest>0)openPicker();},[openRequest]);
   useEffect(()=>{setReview(null);setSignedReview(null);setManifestProof(null);setApproved(false);},[manifestId,tier,paymentTier,publication?.sizeBytes]);
   useEffect(()=>{if(!review)return;const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[review]);
-  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');try{await action();}catch(e){setMessage(e.code===4001?'Pedido recusado na carteira.':e.source==='wallet'?'Falha na carteira: '+e.message:e.source==='storage'?'Falha no laboratório: '+e.message:e.message||'Falha na carteira.');setReview(null);setSignedReview(null);setApproved(false);}finally{operation.current=false;setBusy(false);}}
+  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');try{await action();}catch(e){setMessage(e.message==='CONFIRMED_ORIGINAL_PAYMENT_REQUIRED'?ORIGINAL_PAYMENT_REQUIRED:e.code===4001?'Pedido recusado na carteira.':e.source==='wallet'?'Falha na carteira: '+e.message:e.source==='storage'?'Falha no laboratório: '+e.message:e.message||'Falha na carteira.');setReview(null);setSignedReview(null);setApproved(false);}finally{operation.current=false;setBusy(false);}}
   async function signPayment(result){
     setMessage('Pedido de assinatura enviado à carteira. Confirma os valores na extensão. Não cliques novamente.');
     const signed=await connection.current.signReview(result.plan,result.expected,{approved:true});
@@ -44,6 +47,7 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     setSignedReview({plan:result.plan,transactionId:checked.transactionId});setReview(null);setApproved(false);setMessage('Assinatura verificada. Confirma o envio abaixo para concluir o pagamento testnet.');
   }
   async function preparePayment(){
+    if(originalBlocked)throw Error(originalAccess.reason);
     setReview(null);setSignedReview(null);setApproved(false);const result=await prepareLinkedPayment({connection:connection.current,request,publication,config,updateIntent:paymentRequest?.updateIntent});
     if(publication.author_pubkey){const manifest=await request('ownership/publication?id='+publication.id);const merkleRoot=await verifyOwnershipManifest(manifest,publication.id,publication.author_pubkey);setManifestProof({manifestId:publication.id,merkleRoot});}
     setClock(Date.now());setReview(result);setMessage('Plano verificado neste navegador. Revê os valores e os destinos.');
@@ -53,9 +57,9 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
   const preparedRequest=useRef(null);
   useEffect(()=>{if(paymentRequest?.manifestId)setManifestId(paymentRequest.manifestId);},[paymentRequest]);
   useEffect(()=>{
-    if(!deployVisible||!paymentRequest||knownReceipt||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested&&!config?.updatePaymentsEnabled||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
+    if(originalBlocked||!deployVisible||!paymentRequest||knownReceipt||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested&&!config?.updatePaymentsEnabled||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
     preparedRequest.current=paymentRequest.nonce;run(preparePayment);
-  },[deployVisible,paymentRequest,manifestId,knownReceipt,busy,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured,config?.updatePaymentsEnabled]);
+  },[deployVisible,paymentRequest,manifestId,knownReceipt,busy,originalBlocked,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured,config?.updatePaymentsEnabled]);
   function connectWallet(id){run(async()=>{await connection.current.connect(id);setMessage((id==='kastle'?'Kastle':'KasWare')+' ligada.');picker.current?.close();});}
   return <><section className="wallet-panel max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
     {createPortal(<div className="operations"><WalletPicker dialogRef={picker} detected={detected} wallet={wallet} busy={busy} message={message} onConnect={connectWallet} onDisconnect={()=>{connection.current.clear();setMessage('Sessão desligada nesta app. Escolhe uma carteira para voltar a ligar.');}} onClose={()=>picker.current?.close()} onClosed={()=>{if(pickerTrigger.current?.isConnected)pickerTrigger.current.focus();}}/></div>,document.body)}
@@ -74,7 +78,8 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     {config&&!config.destinationsConfigured&&<p className="text-sm text-slate-400">Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.</p>}
     {phase==='review'&&!knownReceipt&&(!review||clock>=review.plan.expiresAt)&&<div className="version-form"><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
     {updateRequested&&!config?.updatePaymentsEnabled&&<p role="alert">O pagamento UPDATE permanece desativado neste piloto. A autorização de autoria é separada e não ativa cobranças.</p>}
-    <button disabled={busy||wallet?.network!=='testnet-10'||!manifestId||!paymentTier||updateRequested&&!config?.updatePaymentsEnabled||!config?.rpcConfigured||!config?.destinationsConfigured} onClick={()=>run(preparePayment)}>Rever pagamento</button></div>}
+    {originalBlocked&&<div role="status"><p>{originalAccess.reason}</p>{originalAccess.action&&onOriginalPayment&&<><p>O pagamento inicial usa o preço do plano original. Se já guardaste a atualização, podes retomá-la nos Pendentes.</p><button type="button" disabled={busy||sending} onClick={()=>onOriginalPayment(paymentRequest.updateIntent.appId)}>{originalAccess.action==='track'?'Consultar recibo inicial':'Rever pagamento inicial'}</button></>}</div>}
+    <button disabled={originalBlocked||busy||wallet?.network!=='testnet-10'||!manifestId||!paymentTier||updateRequested&&!config?.updatePaymentsEnabled||!config?.rpcConfigured||!config?.destinationsConfigured} onClick={()=>run(preparePayment)}>Rever pagamento</button></div>}
     {phase==='tracking'&&knownReceipt&&<p>Já existe um recibo para este conteúdo. Retomamos a verificação sem pedir outra assinatura nem enviar outro pagamento.</p>}
     {phase==='review'&&review&&clock<review.plan.expiresAt&&!knownReceipt&&<div className="publication-entry space-y-3"><div className="checkout-total"><span>Preço do Deploy</span><p>Preço: {kas(review.plan.totalSompi)} · taxa de rede: {kas(review.plan.feeSompi)}</p></div><details className="technical-details"><summary>Destinos, troco e manifesto</summary><p>Tesouraria (5%): {kas(review.plan.treasurySompi)}</p><code>{review.expected.treasuryAddress}</code><p>Pool (95%): {kas(review.plan.poolSompi)}</p><code>{review.expected.poolAddress}</code><p>Troco: {kas(review.plan.changeSompi)}</p><code>Manifesto: {review.expected.manifestId}</code></details>
       <button className="checkout-copy" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify({name:publicationName(manifestId,service,names),network:'testnet-10',price:kas(review.plan.totalSompi),fee:kas(review.plan.feeSompi),treasury:{address:review.expected.treasuryAddress,amount:kas(review.plan.treasurySompi)},pool:{address:review.expected.poolAddress,amount:kas(review.plan.poolSompi)},manifestId},null,2));setMessage('Resumo copiado.');}catch{setMessage('Não foi possível copiar neste navegador.');}}}>Copiar resumo</button>

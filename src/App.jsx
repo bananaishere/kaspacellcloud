@@ -19,6 +19,7 @@ import {recommendedTier} from './upload-policy.js';
 import {readDrafts,saveDraft} from './publication-drafts.js';
 import {publicationProgress,resumePublication,updateIntentForApp} from './publication-progress.js';
 import {updatePricePreview} from './update-price-preview.js';
+import {updatePaymentAccess,originalPaymentDraft} from './update-payment-access.js';
 import {TIER_LIMITS, PILOT_UPLOAD_LIMIT, tierAfterUpload, uploadValidation} from './upload-policy';
 
 export default function App({page,openRequest,onService,onWallet}) {
@@ -51,12 +52,19 @@ export default function App({page,openRequest,onService,onWallet}) {
   const draftScope=service?.ownership?.instanceId;
   const [ownershipBusy,setOwnershipBusy]=useState(false);
   const targetApp=service?.apps?.find(app=>app.id===targetAppId);
+  const updateAccess=targetApp&&testnetDeploy?updatePaymentAccess(targetApp,wallet,receipts):null;
   const updateQuote=targetApp?updatePricePreview({app:targetApp,wallet,receipts,sizeBytes:uploadedFile?checkedSize:undefined}):null;
   useEffect(()=>{setDrafts(readDrafts(localStorage,draftScope));setActiveDraft(null);},[draftScope]);
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
   function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);setIsPrivate(false);go('deploy');}
-  function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');}
+  function resumeDraft(saved,destination){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);const resumePage=destination||(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setFlowLocation(resumePage);setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(resumePage);}
   function finishPublication(){const privateResult=service?.deployments.find(item=>item.id===activeDraft?.id)?.mode==='vault';setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(privateResult?'vaults':'apps');}
+  function reviewOriginal(appId){
+    if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;
+    const app=service?.apps.find(item=>item.id===appId),access=updatePaymentAccess(app,wallet,receipts);
+    if(!access.action){setError(access.reason||'O pagamento inicial já está confirmado.');return;}
+    try{resumeDraft(originalPaymentDraft(app,service,access),page);}catch(error){setError(error.message);}
+  }
   function applied(){refresh();}
   useEffect(()=>{setActiveDraft(null);setPaymentRequest(null);setDeployment(null);},[wallet?.publicKey,wallet?.address,wallet?.network]);
   const pendingDrafts=service?drafts.filter(draft=>{if(wallet?.network!=='testnet-10'||!wallet?.publicKey||draft.author!==wallet.publicKey)return false;const progress=publicationProgress(draft,service,receipts);return progress.publication&&!progress.complete;}):[];
@@ -112,6 +120,7 @@ export default function App({page,openRequest,onService,onWallet}) {
 
   const handleProcessAndDeploy = async () => {
     if (!uploadedFile || processingRef.current) return;
+    if(updateAccess?.blocked){setError(updateAccess.reason);return;}
     if(ownershipEnabled&&!publicationName.trim()){setError('Dá um nome à publicação antes de carregar o ficheiro.');return;}
     if(inspection!=='ready'||uploadValidation(checkedSize,selectedTier,isPrivate?LEGACY_UPLOAD_LIMIT:service?.limits?.maxUploadBytes).blocked){setError('O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.');return;}
     if(testnetDeploy&&(targetAppId&&!service?.ownership?.updatePaymentsEnabled||selectedTier==='UPDATE'&&!targetAppId)){setError('O pagamento UPDATE continua desativado. Desmarca a preparação do pagamento para testar apenas autoria.');return;}
@@ -172,7 +181,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
     </div>}</div>,document.getElementById('operations-status'))}
-    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} deployVisible={page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
+    {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} deployVisible={page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onOriginalPayment={reviewOriginal} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && (
           <div className="max-w-3xl mx-auto space-y-8">
@@ -180,6 +189,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               {draftWarning&&<p role="alert">{draftWarning}</p>}
               {!activeDraft&&pendingDrafts.length>0&&<details className="draft-shelf"><summary>Retomar uma publicação por concluir</summary>{pendingDrafts.map(draft=><div className="draft-row" key={draft.id}><span>{draft.name} · {draft.fileName}</span><button type="button" disabled={isProcessing} onClick={()=>resumeDraft(draft)}>Retomar publicação</button></div>)}</details>}
               {targetApp&&<div className="access-note"><div><strong>Atualizar: {targetApp.name}</strong><p>O endereço mantém-se. A versão atual só muda depois de assinares.</p><p>{service.ownership.updatePaymentsEnabled?'UPDATE: 10 até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional. Taxa de rede à parte.':'Regra UPDATE por tamanho até 5 GiB. Pagamento indisponível neste serviço.'}</p>{updateQuote&&<div className="update-price-preview"><strong>Preço previsto da atualização</strong>{updateQuote.blocked?<p>{updateQuote.reason}</p>:<><p>Capacidade paga: {updateQuote.paidTier} · {updateQuote.capacityBytes/1048576} MiB</p><p>Nova versão: {(checkedSize/1048576).toFixed(2)} MiB · {updateQuote.newTier}</p><p><span>Taxa fixa UPDATE:</span> {updateQuote.priceKas} tKAS</p></>}</div>}<button type="button" disabled={isProcessing} onClick={()=>startPublication()}>Criar outra publicação</button></div></div>}
+              {updateAccess?.blocked&&!activeDraft&&<div className="access-note" role="status"><p>{updateAccess.reason}</p>{updateAccess.action&&<><p>O pagamento inicial usa o preço do plano original. Se já guardaste a atualização, podes retomá-la nos Pendentes.</p><button type="button" disabled={isProcessing||paymentBusy||ownershipBusy} onClick={()=>reviewOriginal(targetApp.id)}>{updateAccess.action==='track'?'Consultar recibo inicial':'Rever pagamento inicial'}</button></>}</div>}
 
               {activeDraft&&<div className="draft-completion"><div className="access-note"><div><strong>{activeDraft.name}</strong><p>{activeDraft.fileName}</p><p>Ficheiro guardado e verificado. Conclui os passos abaixo nesta página; não precisas de o carregar novamente.</p></div></div>{!isPrivate&&<button type="button" disabled={ownershipBusy||paymentBusy} onClick={()=>go('apps')}>Continuar mais tarde na Biblioteca</button>}</div>}
 
@@ -257,7 +267,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               <p>Ao continuar, abre o resumo do Deploy. Revê os valores, pede a assinatura na carteira e confirma o envio no passo seguinte.</p>
               <button
                 onClick={handleProcessAndDeploy}
-                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || isProcessing || !service || Boolean(serviceError) || online<6 || testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported) || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
+                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || updateAccess?.blocked || isProcessing || !service || Boolean(serviceError) || online<6 || testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported) || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
                 className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 text-slate-950 font-bold rounded-xl transition flex justify-center items-center gap-2"
               >
                 {isProcessing ? <><RefreshCw className="w-5 h-5 animate-spin" /> A publicar e verificar…</> : testnetDeploy?(targetApp?'Update · assinar na carteira':'Deploy · assinar na carteira'):'Guardar ficheiro e continuar'}
