@@ -1,4 +1,5 @@
 export const vaultEnglish={
+ 'O armazenamento está a concluir outra operação. Aguarda um momento e tenta novamente.':'Storage is finishing another operation. Wait a moment and try again.',
  'Proteção do Cofre privado':'Private vault protection',
  'O nome e o ficheiro ficam cifrados antes do envio. Conclui a cifragem, o pagamento e a autoria aqui em Deploy.':'The name and file are encrypted before sending. Complete encryption, payment and authorship here in Deploy.',
  'A criação pede duas assinaturas da chave, sem pagamento. Depois aparece a transação testnet para rever e assinar.':'Creation requests two key signatures, without payment. The testnet transaction then appears for review and signing.',

@@ -9,3 +9,13 @@ test('a transient read recovers, but an uncertain payment write is never retried
   calls=0;globalThis.fetch=async()=>{calls++;throw TypeError('Failed to fetch');};await assert.rejects(()=>request('kaspa/broadcast',{draftId:'fixture'}),error=>error.source==='storage'&&error.code==='STORAGE_CONNECTION_UNAVAILABLE'&&!error.message.includes('Failed to fetch'));assert.equal(calls,1);
  }finally{globalThis.fetch=original;}
 });
+
+test('a storage conflict keeps its machine code while displaying a readable message without retrying payment',async()=>{
+ const original=globalThis.fetch;let calls=0;
+ try{
+  for(const code of ['STORAGE_OPERATION_IN_PROGRESS','OPERATION_IN_PROGRESS']){
+   calls=0;globalThis.fetch=async()=>{calls++;return Response.json({error:code},{status:409});};
+   await assert.rejects(()=>request('kaspa/broadcast',{draftId:'fixture'}),error=>error.status===409&&error.source==='storage'&&error.code==='STORAGE_OPERATION_IN_PROGRESS'&&error.message.includes('Aguarda um momento')&&!error.message.includes('OPERATION_IN_PROGRESS'));assert.equal(calls,1);
+  }
+ }finally{globalThis.fetch=original;}
+});

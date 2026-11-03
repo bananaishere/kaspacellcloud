@@ -95,14 +95,17 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},privateVaults:{enabled:ownershipEnabled&&ownedAliases,version:1},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,foregroundBusy:busy,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,running:maintenance.running,totals:maintenance.totals},privateVaults:{enabled:ownershipEnabled&&ownedAliases,version:1},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     // Ownership only reads immutable manifests and writes its own serialized journal.
     // It may overlap shard repair, but never another foreground storage operation.
     const ownershipRequest=Boolean(ownership)&&['/api/ownership/challenge','/api/ownership/authorize'].includes(url.pathname);
-    if(busy||maintenance.running&&!ownershipRequest){json(res,{error:'STORAGE_OPERATION_IN_PROGRESS'},409);return;}
+    if(busy){json(res,{error:'STORAGE_OPERATION_IN_PROGRESS'},409);return;}
     busy=true;
     try{
+      // Reserve the foreground slot before waiting: maintenance finishes its
+      // current publication and yields, instead of repeatedly rejecting Deploy.
+      if(!ownershipRequest)await maintenance.waitForIdle();
       if(url.pathname==='/api/inspect'){const {metadata}=inspectUpload(await body(req),url.searchParams.get('name')||'index.html');json(res,metadata);return;}
       if(url.pathname==='/api/publish'||url.pathname==='/api/demo'){
         const author_pubkey=url.searchParams.get('author_pubkey')??undefined;

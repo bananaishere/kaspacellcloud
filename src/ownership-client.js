@@ -41,7 +41,7 @@ export function ownershipSignature(value){
   throw Error('OWNERSHIP_SCHNORR_SIGNATURE_REQUIRED');
 }
 export function ownershipError(error){
-  if(error?.message==='STORAGE_OPERATION_IN_PROGRESS'||error?.status===409&&error?.message==='OPERATION_IN_PROGRESS')return 'O armazenamento está a concluir outra operação. Aguarda alguns segundos e prepara novamente a revisão. Não há um pedido pendente na carteira.';
+  if(error?.code==='STORAGE_OPERATION_IN_PROGRESS'||error?.message==='STORAGE_OPERATION_IN_PROGRESS'||error?.status===409&&error?.message==='OPERATION_IN_PROGRESS')return 'O armazenamento está a concluir outra operação. Aguarda alguns segundos e prepara novamente a revisão. Não há um pedido pendente na carteira.';
   if(walletOperationInProgress(error))return 'A carteira ainda está ocupada. Conclui ou fecha o pedido pendente na extensão e tenta novamente.';
   if(error?.code===4001)return 'Pedido recusado na carteira.';
   const code=error?.message||'OWNERSHIP_ERROR';

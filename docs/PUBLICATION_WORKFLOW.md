@@ -135,6 +135,15 @@ KAS. Pagamento testnet é um fluxo separado, com valores e destinatários revist
 
 ## Verificação
 
+### Prioridade do Deploy sobre a manutenção
+
+A manutenção automática termina a publicação que está a verificar e cede o
+armazenamento ao primeiro pedido em espera. O pedido reserva o acesso antes de
+aguardar, impedindo que uma nova ronda de manutenção o ultrapasse. Outra escrita
+simultânea recebe um conflito antes de executar a operação. A interface apresenta
+uma mensagem legível e mantém o código técnico no objeto de erro. Pagamentos,
+assinaturas e escritas com resultado incerto não são repetidos automaticamente.
+
 Testes cobrem isolamento de rascunhos por instância, recuperação, remoção, metadados mínimos,
 conclusão baseada em provas do serviço, versões históricas ainda por autorizar, recusa de
 gestão pela conta errada/mainnet, nomes escapados e tradução. No navegador foram verificados

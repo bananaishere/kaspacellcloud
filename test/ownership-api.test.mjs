@@ -18,11 +18,20 @@ test('experimental ownership API inherits authentication, binds creation/update 
     await launch();assert.equal((await fetch(base+'/api/ownership/state')).status,401);
     const legacy=await publish('<h1>legacy</h1>');assert.equal((await request('ownership/challenge',{operation:'CREATE',manifestId:legacy,author_pubkey:pub})).status,400);
     const id=await publish('<h1>author</h1>',pub);await maintenance(true);
-    const blocked=await request('inspect',{});assert.equal(blocked.status,409);assert.equal(blocked.data.error,'STORAGE_OPERATION_IN_PROGRESS');
     assert.equal((await fetch(base+'/api/ownership/challenge',{method:'POST',body:'{}'})).status,401);
     const challenge=await request('ownership/challenge',{operation:'CREATE',manifestId:id,author_pubkey:pub});assert.equal(challenge.status,200);
     const created=await request('ownership/authorize',proof(challenge.data));assert.equal(created.status,200);assert.equal(created.data.cryptographicOwnershipVerified,true);assert.equal(created.data.stableAliasChanged,false);
+    // A foreground request reserves the slot and waits instead of failing
+    // because an automatic audit happens to be running. A second writer must
+    // still be rejected before any operation is performed.
+    const pendingInspect=request('inspect',{});let reserved=false;
+    for(let attempt=0;attempt<100;attempt++){
+      if((await request('status')).data.foregroundBusy){reserved=true;break;}
+    }
+    assert.equal(reserved,true);
+    const contender=await request('inspect',{});assert.equal(contender.status,409);assert.equal(contender.data.error,'STORAGE_OPERATION_IN_PROGRESS');
     await maintenance(false);
+    assert.equal((await pendingInspect).status,200);
     const next=await publish('<h1>updated</h1>',pub),update=await request('ownership/challenge',{operation:'UPDATE',rootManifestId:id,manifestId:next,author_pubkey:pub});
     assert.equal((await request('ownership/authorize',{...proof(update.data),signature:'00'.repeat(64)})).status,400);
     const accepted=await request('ownership/authorize',proof(update.data));assert.equal(accepted.status,200,JSON.stringify(accepted.data));assert.equal(accepted.data.revision,2);assert.equal(accepted.data.paymentEnabled,false);
