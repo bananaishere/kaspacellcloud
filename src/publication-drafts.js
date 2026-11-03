@@ -12,6 +12,16 @@ export function saveDraft(storage,scope,draft){
   const drafts=readDrafts(storage,scope).filter(item=>item.id!==draft.id);drafts.push(metadata(draft));storage.setItem(key(scope),JSON.stringify(drafts.slice(-100)));return drafts;
 }
 export function removeDraft(storage,scope,id){const drafts=readDrafts(storage,scope).filter(item=>item.id!==id);storage.setItem(key(scope),JSON.stringify(drafts));return drafts;}
-export function draftIsApplied(draft,apps){return apps.some(app=>app.ownershipVerified&&app.author_pubkey===draft.author&&(draft.appId?app.id===draft.appId&&app.current===draft.id:app.rootManifestId===draft.id)&&app.history?.some(version=>version.deploymentId===draft.id));}
+export function draftIsApplied(draft,apps){return apps.some(app=>{
+  if(!app.ownershipVerified||app.author_pubkey!==draft.author)return false;
+  if(draft.updateIntent){
+    let intent;try{intent=normalizeUpdateIntent(draft.updateIntent);}catch{return false;}
+    // History is the complete, ordered chain verified by the service. Match
+    // the exact revision and parent, not just an occurrence of these bytes:
+    // a future rollback to the same hash is still a separate operation.
+    return draft.appId===app.id&&intent.appId===app.id&&intent.author_pubkey===draft.author&&intent.rootManifestId===app.rootManifestId&&Number.isSafeInteger(app.revision)&&app.revision>=intent.revision&&app.history?.length===app.revision&&app.history[intent.revision-1]?.deploymentId===draft.id&&app.history[intent.revision-2]?.deploymentId===intent.previousManifestId;
+  }
+  return (draft.appId?app.id===draft.appId&&app.current===draft.id:app.rootManifestId===draft.id)&&app.history?.some(version=>version.deploymentId===draft.id);
+});}
 export function visibleDrafts(drafts,service){return drafts.filter(draft=>service.deployments.some(item=>item.id===draft.id&&item.author_pubkey===draft.author)&&!draftIsApplied(draft,service.apps||[]));}
 export function versionLabel(publication,drafts=[]){return drafts.find(item=>item.id===publication?.id)?.fileName||(publication?.files?.length?publication.files[0].name+(publication.files.length>1?' (+'+(publication.files.length-1)+')':''):'—');}

@@ -24,3 +24,14 @@ test('an update to a historical version stays resumable until it becomes the cur
   assert.equal(draftIsApplied(update,[app]),false);app.current=draft.id;assert.equal(draftIsApplied(update,[app]),true);
   assert.equal(draftIsApplied({...update,appId:'owned-'+'00'.repeat(24)},[app]),false);
 });
+test('a completed paid UPDATE stays completed after rollback and reload, while a future rollback needs its own exact revision',()=>{
+  const root=draft.id,next='ef'.repeat(32),appId='owned-'+root.slice(0,48);
+  const updateIntent={operation:'UPDATE',appId,rootManifestId:root,previousManifestId:root,revision:2,author_pubkey:draft.author};
+  const update={...draft,id:next,appId,updateIntent,paymentRequired:true};
+  const app={id:appId,rootManifestId:root,current:root,revision:3,ownershipVerified:true,author_pubkey:draft.author,history:[{deploymentId:root},{deploymentId:next},{deploymentId:root}]};
+  const storage=memory();saveDraft(storage,'instance',update);const restored=readDrafts(storage,'instance')[0];
+  assert.equal(draftIsApplied(restored,[app]),true);
+  const future={...restored,updateIntent:{...updateIntent,revision:4}};assert.equal(draftIsApplied(future,[app]),false);
+  const wrongParent={...restored,updateIntent:{...updateIntent,previousManifestId:'00'.repeat(32)}};assert.equal(draftIsApplied(wrongParent,[app]),false);
+  for(const modified of [{...app,author_pubkey:'00'.repeat(32)},{...app,ownershipVerified:false},{...app,history:app.history.slice(1)},{...app,rootManifestId:'00'.repeat(32)}])assert.equal(draftIsApplied(restored,[modified]),false);
+});

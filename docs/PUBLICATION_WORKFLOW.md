@@ -44,6 +44,22 @@ devolveu HTTP 200, 64916 bytes e SHA-256
 `9c0062cbdd0286a481224330b0996f53cd27a01ef247dee3e23d0ccfbb87ce08`,
 igual ao manifesto. Esta verificação não assinou nem reenviou pagamentos.
 
+Rollback Kastle confirmado em 3 novembro: recibo
+`c5f156aa67181714d147b5118d6012f31fa88a3cca6b9dc5a722a2e7b1b1e1c0`,
+revisão 3 assinada e aplicada ao manifesto original `c69096b4…`, conservando o
+endereço estável. O gateway devolveu os 1746823 bytes originais com hash correto.
+A verificação posterior observou os recibos das revisões 2 e 3 como CONFIRMED.
+
+Foi corrigido um falso Pendente após rollback: sair da versão atual não invalida
+uma autorização já concluída. Um rascunho UPDATE é comparado com a revisão e o
+antecessor exatos no histórico verificado, sem confundir um rollback futuro com
+uma ocorrência antiga do mesmo manifesto. Uma operação já aplicada, com recibo
+confirmado no histórico, também não volta a pedir autoria durante uma falha
+temporária de consulta ao RPC. A confirmação atual do pagamento permanece
+separada e indisponibilidade não autoriza operações novas; reorganizações
+continuam sinalizadas. Revisões desatualizadas são recusadas antes de pedir
+outra assinatura. Não se reenvia nem se duplica o pagamento existente.
+
 UPDATE KasWare confirmado em 3 novembro: transação
 `1cd91f0c52ae47cbb9ad73b007ac8b86a844e68522c92dbe30e61eaf756c8eed`,
 10 tKAS, manifesto `8157696d4009aa24db2107e7b028e8ba8cf3af8fefa03a7e446c89c99e4adf5f`,

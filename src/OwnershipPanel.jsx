@@ -2,8 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {uiReact as React} from './ui-language.jsx';
 import {request} from './service.js';
 import {verifyOwnershipManifest,verifyOwnershipChallenge,ownershipError,walletOperationInProgress} from './ownership-client.js';
+import {requireCurrentUpdateIntent} from './publication-progress.js';
 export function OwnershipPanel({service,wallet,connection,refresh,selection,onApplied,onBusyChange,compact=false}){
-  const {appId='',manifestId='',name=''}=selection||{};
+  const {appId='',manifestId='',name='',updateIntent}=selection||{};
   const [review,setReview]=useState(null),[approved,setApproved]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[clock,setClock]=useState(Date.now());
   const pending=useRef(false),intent=useRef(0);
   useEffect(()=>()=>{intent.current++;},[]);
@@ -13,6 +14,7 @@ export function OwnershipPanel({service,wallet,connection,refresh,selection,onAp
   useEffect(()=>{if(!review)return;setClock(Date.now());const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[review]);
   async function run(action){if(pending.current)return;pending.current=true;setBusy(true);onBusyChange?.(true);setMessage('A aguardar a carteira e a verificar os dados. Não precisas de clicar novamente.');try{await action();}catch(e){if(!walletOperationInProgress(e))setReview(null);setApproved(false);setMessage(ownershipError(e));}finally{pending.current=false;setBusy(false);onBusyChange?.(false);}}
   async function prepare(){
+    requireCurrentUpdateIntent(updateIntent,app);
     const generation=intent.current,current=await connection.current.current();if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
     const selected=publications.find(item=>item.id===manifestId);if(!selected||selected.author_pubkey!==current.publicKey)throw Error('OWNERSHIP_MANIFEST_AUTHOR_MISMATCH');
     if(app&&(!app.ownershipVerified||app.author_pubkey!==current.publicKey))throw Error('ORIGINAL_AUTHOR_REQUIRED');
@@ -25,6 +27,7 @@ export function OwnershipPanel({service,wallet,connection,refresh,selection,onAp
     setReview({challenge,expected});setApproved(false);setMessage('Revisão preparada. Confirma os dados antes de assinar.');
   }
   async function sign(){
+    requireCurrentUpdateIntent(updateIntent,app);
     const saved=review,generation=intent.current;if(!saved||!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');
     const proof=await connection.current.signOwnership(saved.challenge,saved.expected,{approved});
     if(generation!==intent.current)throw Error('OWNERSHIP_SELECTION_CHANGED');
