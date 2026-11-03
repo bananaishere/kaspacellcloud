@@ -1,15 +1,17 @@
 import AdmZip from 'adm-zip';
 import { inflateRawSync,crc32 } from 'node:zlib';
 import {recommendedTier,PILOT_UPLOAD_LIMIT} from './upload-policy.mjs';
+import {readVaultHeader,VAULT_FILE} from './vault-format.mjs';
 export function inspectUpload(bytes,name){
   if(typeof name!=='string'||!name||name.length>240||/[\\/:\u0000-\u001f\u007f]/.test(name)||name==='.'||name==='..')throw Error('INVALID_UPLOAD_NAME');
-  let files;
-  if(/\.zip$/i.test(name))files=unpackZip(bytes);
+  let files,vault;
+  if(/\.ccvault$/i.test(name)){const parsed=readVaultHeader(bytes);if(bytes.length<parsed.offset+16)throw Error('INVALID_VAULT_LENGTH');vault=parsed.header;files={[VAULT_FILE]:bytes};}
+  else if(/\.zip$/i.test(name))files=unpackZip(bytes);
   else if(/\.html?$/i.test(name))files={'index.html':bytes};
   else files={[name]:bytes};
   const expandedBytes=Object.values(files).reduce((sum,b)=>sum+b.length,0),sizeBytes=Math.max(bytes.length,expandedBytes);
-  const mode=Object.hasOwn(files,'index.html')?'web':'drive';
-  return {files,originalArchive:/\.zip$/i.test(name)?{name,bytes}:undefined,mode,metadata:{fileBytes:bytes.length,expandedBytes,sizeBytes,mode,hasOriginalArchive:/\.zip$/i.test(name),recommendedTier:recommendedTier(sizeBytes)}};
+  const mode=vault?'vault':Object.hasOwn(files,'index.html')?'web':'drive';
+  return {files,vault,originalArchive:/\.zip$/i.test(name)?{name,bytes}:undefined,mode,metadata:{fileBytes:bytes.length,expandedBytes,sizeBytes,mode,hasOriginalArchive:/\.zip$/i.test(name),recommendedTier:recommendedTier(sizeBytes)}};
 }
 export function unpackZip(bytes,limit=PILOT_UPLOAD_LIMIT){
   const files=Object.create(null),entries=new AdmZip(bytes).getEntries();let total=0;

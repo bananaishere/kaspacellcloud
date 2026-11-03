@@ -1,5 +1,6 @@
 import {accountScript,verifyPaymentReview,verifySignedReview} from './wallet-verifier.js';
 import {ownershipPublicKey,verifyOwnershipChallenge,ownershipSignature,walletOperationInProgress} from './ownership-client.js';
+import {vaultKeyMessage,verifyVaultSignature} from './vault-crypto.js';
 export function normalizeNetwork(network){const value=typeof network==='string'?network:'';return ['testnet-10','kaspa_testnet_10','kaspa_testnet10'].includes(value)?'testnet-10':['mainnet','kaspa_mainnet'].includes(value)?'mainnet':value||'unknown';}
 export function detectWallets(host=window){
   const result=[];
@@ -70,6 +71,15 @@ export class WalletConnection {
     else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await this.requestSignature(()=>p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}}));}
     if(epoch!==this.epoch||this.session!==session)throw Error('A carteira mudou durante a assinatura.');await this.current();
     verifyPaymentReview(plan,expected);verifySignedReview(plan.unsignedJson,signed);return {signedJson:signed,broadcast:false};
+  }
+  async signVaultFactor({approved=false}={}){
+    if(!approved)throw Error('VAULT_REVIEW_APPROVAL_REQUIRED');
+    const current=await this.current();if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('Liga uma carteira de teste com assinatura de mensagens.');
+    const session=this.session,epoch=this.epoch,message=vaultKeyMessage(current.publicKey);
+    const signature=ownershipSignature(await this.requestSignature(()=>current.id==='kasware'?session.wallet.provider.signMessage(message,{noAuxRand:true}):session.wallet.provider.signMessage(message)));
+    if(epoch!==this.epoch||this.session!==session)throw Error('VAULT_WALLET_CHANGED');
+    await this.current();verifyVaultSignature(current.publicKey,signature).fill(0);
+    return {owner:current.publicKey,signature};
   }
   async signOwnership(challenge,expected,{approved=false}={}){
     if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');

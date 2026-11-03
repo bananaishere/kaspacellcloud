@@ -8,12 +8,12 @@ const safeURL=value=>{try{return ['http:','https:'].includes(new URL(value).prot
 
 export function ApplicationLibrary({service,wallet,connection,refresh,drafts,receipts=[],onResume,onNew,onApplied}){
   const language=useContext(LanguageContext),[query,setQuery]=useState(''),[message,setMessage]=useState(''),[restore,setRestore]=useState(null),[checking,setChecking]=useState(null),[signing,setSigning]=useState(false);
-  const apps=(service.apps||[]).filter(app=>(app.name+' '+app.id+' '+app.history.flatMap(version=>service.deployments.find(item=>item.id===version.deploymentId)?.files?.map(file=>file.name)||[]).join(' ')).toLowerCase().includes(query.toLowerCase()));
-  const allRecords=drafts.map(draft=>({draft,progress:publicationProgress(draft,service,receipts)})).filter(item=>item.progress.publication);
+  const apps=(service.apps||[]).filter(app=>service.deployments.find(item=>item.id===app.current)?.mode!=='vault').filter(app=>(app.name+' '+app.id+' '+app.history.flatMap(version=>service.deployments.find(item=>item.id===version.deploymentId)?.files?.map(file=>file.name)||[]).join(' ')).toLowerCase().includes(query.toLowerCase()));
+  const allRecords=drafts.map(draft=>({draft,progress:publicationProgress(draft,service,receipts)})).filter(item=>item.progress.publication&&item.progress.publication.mode!=='vault');
   const records=allRecords.filter(item=>(item.draft.name+' '+item.draft.fileName+' '+item.draft.id).toLowerCase().includes(query.toLowerCase()));
   const managedApps=apps.filter(app=>!allRecords.some(item=>item.draft.id===app.current&&!item.progress.complete));
   const pending=records.filter(item=>!item.progress.complete),completedFiles=records.filter(item=>item.progress.complete&&!service.apps.some(app=>app.history.some(version=>version.deploymentId===item.draft.id)));
-  const unassigned=service.deployments.filter(item=>!service.apps.some(app=>app.history.some(version=>version.deploymentId===item.id))&&!allRecords.some(record=>record.draft.id===item.id));
+  const unassigned=service.deployments.filter(item=>item.mode!=='vault').filter(item=>!service.apps.some(app=>app.history.some(version=>version.deploymentId===item.id))&&!allRecords.some(record=>record.draft.id===item.id));
   const date=value=>new Date(value).toLocaleString(language==='en'?'en-GB':'pt-PT');
   async function copy(value){try{await navigator.clipboard.writeText(value);setMessage('Copiado para a área de transferência.');}catch{setMessage('Não foi possível copiar neste navegador.');}}
   async function verify(id){if(checking)return;setChecking(id);setMessage('A verificar…');try{await request('verify',{id});setMessage('Integridade confirmada: todos os ficheiros foram reconstruídos e verificados.');}catch(error){setMessage('Falha: '+error.message);}finally{setChecking(null);}}

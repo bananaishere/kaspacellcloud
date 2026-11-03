@@ -14,8 +14,8 @@ const server=http.createServer(async (req,res) => {
     try{
       if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin)){res.writeHead(403).end();return;}
       const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>PILOT_UPLOAD_LIMIT)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}
-      const upstream=await localJsonFetch('http://127.0.0.1:'+(process.env.CELLCLOUD_API_PORT||5220)+req.url,{method:req.method,headers:{...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers.authorization?{Authorization:req.headers.authorization}:{})},body:req.method==='GET'?undefined:Buffer.concat(chunks),signal:AbortSignal.timeout(UPLOAD_TIMEOUT_MS)});
-      res.writeHead(upstream.status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(Buffer.from(await upstream.arrayBuffer()));
+      const upstream=await localJsonFetch('http://127.0.0.1:'+(process.env.CELLCLOUD_API_PORT||5220)+req.url,{method:req.method,headers:{...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers.authorization?{Authorization:req.headers.authorization}:{})},body:req.method==='GET'?undefined:Buffer.concat(chunks),signal:AbortSignal.timeout(UPLOAD_TIMEOUT_MS),maxResponseBytes:req.url.startsWith('/api/vault/content?')?PILOT_UPLOAD_LIMIT:8*1024*1024});
+      res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(Buffer.from(await upstream.arrayBuffer()));
     }catch(e){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;
   }
   try {

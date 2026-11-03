@@ -1,5 +1,9 @@
 # Kaspa CellCloud
 
+**Cofres experimental (testnet-10):** cifragem no browser com carteira e
+palavra-passe, sem nomes em claro no armazenamento. Usar apenas ficheiros de teste
+e validar reabertura com a extensão instalada. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
+
 **Prioridade atual:** validação local do utilizador com KasWare/Kastle em
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
@@ -15,7 +19,7 @@ Os modelos externos anteriores permanecem arquivados e privados. O plano que
 estava em standby foi marcado como cancelado; os serviços habituais em 5191
 continuam locais, com RPC e envio testnet controlado configurados.
 
-**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Heavy está ativo em testnet até 500 MiB. Cofres privados continuam indisponíveis.
+**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Heavy está ativo em testnet até 500 MiB. Cofres tem um modo experimental de dupla proteção, apenas para dados de teste; compatibilidade da extensão ainda requer ensaio manual.
 
 O [fluxo atual](docs/PUBLICATION_WORKFLOW.md) concentra upload, pagamento e autoria
 num resumo em Deploy; Pendentes são retomados na Biblioteca e Histórico consulta
@@ -53,7 +57,7 @@ Piloto funcional de publicação e recuperação verificável de aplicações we
 
 ## Interface integrada
 
-A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Cofres (indisponível), Deploy, Histórico e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
+A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Cofres (experimental), Deploy, Histórico e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
 
 O visual aprovado está integrado nos controlos reais de upload, versões, KasWare/Kastle e revisão/envio testnet. O upload guarda e verifica os dados sem cobrar KAS; preparar, assinar e enviar o pagamento continuam a ser passos separados. O plano é calculado pelo tamanho considerado, incluindo ZIP expandido. Uma redução manual incompatível bloqueia a publicação.
 

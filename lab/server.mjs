@@ -13,6 +13,8 @@ import {OwnershipPropagation} from './lib/ownership-sync.mjs';
 import {manifestEntries} from './lib/manifest-entries.mjs';
 import {createGateway} from './lib/gateway.mjs';
 import {publicationLabel,resolvePublicationHost} from './lib/publication-link.mjs';
+import {storedVaultHeader} from './lib/vault-header.mjs';
+import {VAULT_FILE} from './lib/vault-format.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
 import { Maintenance } from './lib/maintenance.mjs';
@@ -79,6 +81,8 @@ const dashboard=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
     if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,replication:ownershipPropagation?ownershipPropagation.last:{enabled:false}}:{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
+    if(req.method==='GET'&&url.pathname==='/api/vault/header'){json(res,{header:await storedVaultHeader(storage,url.searchParams.get('id'))});return;}
+    if(req.method==='GET'&&url.pathname==='/api/vault/content'){const id=url.searchParams.get('id');await storedVaultHeader(storage,id);const bytes=await storage.read(id,VAULT_FILE);res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(bytes);return;}
     if(req.method==='GET'&&url.pathname==='/api/ownership/publication'&&ownership){json(res,await storage.manifest(url.searchParams.get('id')));return;}
     if(req.method==='POST'&&url.pathname.startsWith('/api/kaspa/')){
       const data=JSON.parse((await body(req,250000)).toString()||'{}');
@@ -91,7 +95,7 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},privateVaults:{enabled:ownershipEnabled&&ownedAliases,version:1},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     // Ownership only reads immutable manifests and writes its own serialized journal.
     // It may overlap shard repair, but never another foreground storage operation.
@@ -108,6 +112,7 @@ const dashboard=http.createServer(async(req,res)=>{
         else {
           const bytes=await body(req),name=url.searchParams.get('name')||'index.html';
           const inspected=inspectUpload(bytes,name);files=inspected.files;sizeBytes=inspected.metadata.sizeBytes;originalArchive=inspected.originalArchive;mode=inspected.mode;
+          if(inspected.vault&&inspected.vault.owner!==author_pubkey)throw Error('VAULT_OWNER_MISMATCH');
         }
         const tier=url.searchParams.get('tier')||'STANDARD';
         if(!Object.hasOwn(TIER_LIMITS,tier))throw Error('INVALID_TIER');

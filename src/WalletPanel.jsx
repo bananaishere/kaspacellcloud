@@ -82,6 +82,6 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     <TestnetPayments visible={deployVisible} manifestId={paymentRequest.manifestId} updateIntent={paymentRequest.updateIntent} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} onBusyChange={setSending} enabled={config?.testnetBroadcastEnabled===true} signedReview={knownReceipt?null:signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Envio registado. Acompanha a confirmação abaixo, sem sair desta página.');}}/>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
     {completion}
-  </section></dialog></div>,document.getElementById(flowLocation==='apps'?'operations-library-payment':'operations-deploy-payment'))}
+  </section></dialog></div>,document.getElementById(flowLocation==='vaults'?'operations-vault-payment':flowLocation==='apps'?'operations-library-payment':'operations-deploy-payment'))}
   {createPortal(<div className="operations"><TestnetPayments historyOnly visible={paymentVisible} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} enabled={config?.testnetBroadcastEnabled===true}/></div>,document.getElementById('operations-payments'))}</>;
 }

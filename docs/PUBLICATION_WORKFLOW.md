@@ -52,10 +52,13 @@ sufixo da raiz original. UPDATE/rollback mantêm o endereço. Links antigos
 `app-owned-…` continuam resolvidos. Links imutáveis conservam hashes. Isto não
 regista DNS público; o túnel temporário ainda usa origens HTTPS próprias.
 
-**Cofres permanece indisponível**: sem nomes, miniaturas, contagens ou entrada de
-password/PIN. Falta validar a dupla proteção criptográfica real, gestão de chaves
-e recuperação. Não existe migração de conteúdo público para privado nesta versão.
-Não confundir esta página bloqueada com cifragem implementada.
+**Cofres experimental está disponível localmente em testnet-10**, para ficheiros
+de teste e extensões que passem a verificação de assinatura reproduzível. Conteúdo
+e metadados são cifrados antes do upload e exigem carteira + palavra-passe para
+abrir. Antes do desbloqueio, não há lista/contagem/nomes. Ver
+[instruções e limites criptográficos](PRIVATE_VAULTS.md). Ainda falta validar a
+compatibilidade na extensão instalada; não houve auditoria independente. Não
+existe migração de conteúdo público para privado nem UPDATE privado nesta fase.
 
 O laboratório é a visão do operador, não um serviço público multiutilizador.
 Os bytes ficam nos nós CellCloud. Nós RPC/mineiros Kaspa não passam a armazenar

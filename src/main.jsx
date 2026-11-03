@@ -6,7 +6,8 @@ import {request} from './service.js';
 
 const route=()=>location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
 function reportService(status){
-  window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status}}));
+  const visible=status?{...status,deployments:status.deployments.filter(item=>item.mode!=='vault'),apps:status.apps.filter(app=>status.deployments.find(item=>item.id===app.current)?.mode!=='vault')}:status;
+  window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status:visible}}));
   if(status)request('kaspa/receipts',{}).then(data=>window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:data.receipts}))).catch(()=>{});
 }
 function reportWallet(wallet){window.dispatchEvent(new CustomEvent('cellcloud:wallet',{detail:wallet}));}

@@ -2,6 +2,7 @@ const base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
 import {UPLOAD_TIMEOUT_MS} from './upload-policy.js';
 let accessToken='';
 export const setAccessToken=value=>{accessToken=value;};
+export async function readVaultBytes(id,signal){const response=await fetch(base+'/api/vault/content?id='+encodeURIComponent(id),{headers:accessToken?{Authorization:'Bearer '+accessToken}:{},signal});if(!response.ok)throw Error('Não foi possível ler o cofre cifrado.');return new Uint8Array(await response.arrayBuffer());}
 const storageBusy=(status,data)=>status===409&&['STORAGE_OPERATION_IN_PROGRESS','OPERATION_IN_PROGRESS'].includes(data.error);
 const storageWait=attempt=>Math.min(2000,250*2**attempt);
 export async function inspectUpload(file){

@@ -7,6 +7,8 @@ import { request, publish, inspectUpload, setAccessToken } from './service';
 import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
+import {VaultPanel} from './VaultPanel.jsx';
+import {recommendedTier} from './upload-policy.js';
 import {readDrafts,saveDraft} from './publication-drafts.js';
 import {publicationProgress,resumePublication,updateIntentForApp} from './publication-progress.js';
 import {updatePricePreview} from './update-price-preview.js';
@@ -44,9 +46,9 @@ export default function App({page,openRequest,onService,onWallet}) {
   useEffect(()=>{setDrafts(readDrafts(localStorage,draftScope));setActiveDraft(null);},[draftScope]);
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
   function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);go('deploy');}
-  function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation('apps');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go('apps');}
-  function applied(){setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go('apps');}
-  const pendingDrafts=service?drafts.filter(draft=>{const progress=publicationProgress(draft,service,receipts);return progress.publication&&!progress.complete;}):[];
+  function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'vaults':'apps');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'vaults':'apps');}
+  function applied(){setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(flowLocation==='vaults'?'vaults':'apps');}
+  const pendingDrafts=service?drafts.filter(draft=>{const progress=publicationProgress(draft,service,receipts);return progress.publication?.mode!=='vault'&&progress.publication&&!progress.complete;}):[];
   const activeProgress=activeDraft&&service?publicationProgress(activeDraft,service,receipts):null;
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
   useEffect(()=>{if(page==='deploy'&&flowLocation==='apps'&&!paymentBusy&&!ownershipBusy)startPublication();},[page]);
@@ -72,6 +74,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     const file = e.target.files[0];
     e.target.value='';
     if (file) {
+      if(/\.ccvault$/i.test(file.name)){setError('Gere ficheiros cifrados na secção Cofres.');return;}
       function selectForSize(bytes){const nextTier=tierAfterUpload(selectedTier,bytes);setSelectedTier(nextTier);setTierNotice(targetApp?'Tamanho validado. O preço UPDATE considera o tamanho total da nova versão; revê os valores antes de assinar.':`Escalão selecionado: ${nextTier} · ${pricing[nextTier].price} KAS previstos. Tamanho considerado: ${(bytes/1048576).toFixed(2)} MiB.`);}
       setCheckedSize(file.size);selectForSize(file.size);setInspection('ready');
       setUploadedFile(file);
@@ -114,12 +117,26 @@ export default function App({page,openRequest,onService,onWallet}) {
     finally{setIsProcessing(false);processingRef.current=false;}
   };
 
+  async function publishPrivate(file,owner){
+    if(processingRef.current||paymentBusy||ownershipBusy)throw Error('Conclui a operação atual antes de criar outro cofre.');
+    if(!ownershipEnabled||service?.privateVaults?.enabled!==true||online<6)throw Error('Liga o laboratório de autoria com os seis nós disponíveis.');
+    const account=await walletConnection.current.current();if(account.network!=='testnet-10'||account.publicKey!==owner||!account.signingSupported)throw Error('VAULT_WALLET_CHANGED');
+    const tier=recommendedTier(file.size);if(!tier||file.size>PILOT_UPLOAD_LIMIT)throw Error('O cofre excede 500 MiB.');
+    processingRef.current=true;setIsProcessing(true);setError('');
+    try{
+      const result=await publish(file,tier,setSliceProgress,{authorPublicKey:owner});
+      const draft={id:result.id,name:'Cofre privado',fileName:'content.ccvault',author:owner,appId:null,createdAt:Date.now(),paymentRequired:true,ownershipRequired:true};
+      setDrafts(saveDraft(localStorage,draftScope,draft));setFlowLocation('vaults');setActiveDraft(draft);setTestnetDeploy(true);setSelectedTier(tier);await refresh();
+      setPaymentRequest({manifestId:result.id,name:'Cofre privado',requestSignature:true,nonce:Date.now()});
+    }catch(error){await refresh();throw error;}finally{processingRef.current=false;setIsProcessing(false);}
+  }
+
   const completionPanel=activeDraft&&activeProgress&&<section className="publication-completion publication-entry">
       {activeProgress.ownershipRequired&&!activeProgress.ownershipDone&&(activeProgress.paymentDone?<>
         <h3>Último passo: autoria</h3><p>O pagamento e a autoria têm estados separados. Esta autorização não movimenta KAS.</p>
         {service.ownership.domain===location.origin?<OwnershipPanel key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
       </>:<p>Depois da confirmação do pagamento, a autorização de autoria aparece aqui.</p>)}
-      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.</p><button type="button" onClick={applied}>Ver na Biblioteca</button></>}
+      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{flowLocation==='vaults'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={applied}>{flowLocation==='vaults'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
@@ -141,7 +158,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               {!activeDraft&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído na Biblioteca.</p>{!ownershipReady&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
             </>}
             {!activeDraft&&<>
-            <div className="publication-privacy publication-entry"><strong>Visibilidade do conteúdo</strong><p>Público — quem tiver o link pode abrir o conteúdo.</p><label className="wallet-confirm"><input type="checkbox" disabled/>Cofre privado — indisponível</label><p>A dupla proteção criptográfica por carteira e palavra-passe está em validação. Não introduzas PIN ou palavra-passe neste formulário.</p></div>
+            <div className="publication-privacy publication-entry"><strong>Visibilidade do conteúdo</strong><p>Público — quem tiver o link pode abrir o conteúdo.</p><button type="button" disabled={isProcessing||paymentBusy} onClick={()=>go('vaults')}>Criar Cofre privado com carteira + palavra-passe</button><p>Para conteúdo privado, usa a secção Cofres. A cifragem acontece antes do upload.</p></div>
             <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
               <h3 className="text-xl font-bold text-white flex items-center gap-2">
                 <Upload className="w-5 h-5 text-cyan-400" /> Carregar conteúdo
@@ -257,6 +274,7 @@ export default function App({page,openRequest,onService,onWallet}) {
 
 </div>,document.getElementById('operations-deploy'))}
     {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
-    {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
+    {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} onPublish={service?.privateVaults?.enabled===true?publishPrivate:undefined} drafts={drafts} receipts={receipts} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
+    {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
 }

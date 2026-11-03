@@ -3,6 +3,7 @@ export const updateIntentForApp=app=>({operation:'UPDATE',appId:app.id,rootManif
 export function receiptMatchesPublication(receipt,id,intent){return receipt.manifestId===id&&(intent?receipt.billing?.operation==='UPDATE'&&['appId','rootManifestId','previousManifestId','revision','author_pubkey'].every(key=>receipt.billing[key]===intent[key]):receipt.billing?.operation!=='UPDATE');}
 export function resumePublication(draft,receipts=[]){return {...draft,paymentRequired:draft.paymentRequired??receipts.some(receipt=>receipt.manifestId===draft.id),ownershipRequired:draft.ownershipRequired??Boolean(draft.author)};}
 export function publicationName(id,service,drafts=[]){
+  if(service?.deployments?.find(item=>item.id===id)?.mode==='vault')return 'Cofre privado';
   return drafts.find(item=>item.id===id)?.name||service?.apps?.find(app=>app.history?.some(version=>version.deploymentId===id))?.name||service?.deployments?.find(item=>item.id===id)?.files?.map(file=>file.name).join(', ')||id.slice(0,12)+'…';
 }
 export function publicationProgress(draft,service,receipts=[]){

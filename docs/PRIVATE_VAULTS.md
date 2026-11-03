@@ -1,0 +1,72 @@
+# Cofre experimental — testnet-10
+
+Esta implementação destina-se apenas a ensaios com ficheiros de teste. Não teve
+auditoria criptográfica independente. Não considerar as duas aprovações da mesma
+carteira como prova de compatibilidade permanente entre versões de extensões.
+Mainnet continua desativada.
+
+## Criar e abrir
+
+1. No Chrome, ligar a carteira em testnet-10 e abrir Cofres.
+2. Introduzir uma palavra-passe de pelo menos 12 caracteres, confirmar o aviso
+   de assinatura secreta e expandir Criar novo cofre cifrado.
+3. Escolher nome privado, confirmação da palavra-passe e ficheiro/ZIP.
+4. Aprovar dois pedidos da mesma mensagem de chave. Se as assinaturas diferirem,
+   a criação é recusada antes de ler/cifrar/enviar o original. Não há cobrança
+   nesses pedidos de mensagem.
+5. Depois da cifragem, concluir o pagamento testnet e a autoria no mesmo resumo.
+6. Bloquear, atualizar a página e testar o desbloqueio com a mesma carteira e
+   palavra-passe. Testar também palavra-passe errada e outra carteira, sem voltar
+   a pagar. Os nomes só aparecem após decifrar os metadados.
+
+O gateway disponibiliza a mesma abertura local no browser. Imagens e texto
+simples têm pré-visualização; ZIP/PDF/HTML e outros tipos podem ser descarregados
+como originais decifrados. Não executamos HTML privado nem descompactamos ZIPs
+privados no backend. Um download decifrado é uma cópia em claro no computador.
+Gestão de UPDATE privado ainda não é disponibilizada nesta interface inicial;
+o UPDATE público e os seus preços não foram alterados.
+
+## Construção e limites
+
+- Conteúdo e metadados privados são cifrados no browser com AES-256-GCM, tags de
+  128 bits e IVs aleatórios distintos. O cabeçalho é autenticado.
+- A palavra-passe passa por PBKDF2-SHA-256, 600000 iterações e salt derivado do
+  proprietário/domínio de protocolo. HKDF-SHA-256 combina esse resultado com o
+  hash de uma assinatura KIP-5, usando salt aleatório por ficheiro.
+- A assinatura de chave é verificada no browser com Noble e o hash Kaspa
+  PersonalMessageSigningHash. **Esta assinatura é um segredo de decifragem**:
+  não é uma autorização normal e não pode ser copiada, publicada ou enviada.
+  A aplicação não a envia ao backend, diário, recibos ou localStorage.
+- O modo KasWare pede `noAuxRand:true`. A API Kastle não documenta essa opção;
+  só uma extensão que reproduza a mesma assinatura passa a verificação inicial.
+  Uma extensão incompatível é recusada, sem fallback para proteção só por password.
+- O fator da carteira é reutilizado apenas em memória durante a sessão de
+  desbloqueio. Perder a capacidade de reproduzi-lo pode impedir a recuperação,
+  mesmo com a palavra-passe. Verificar sempre reabertura após reload e após
+  alterações à extensão. Não existe chave de recuperação que contorne os fatores.
+- O formato público contém proprietário, salts/IVs e metadados cifrados. Tamanho,
+  identidade da carteira, manifesto e existência do conteúdo não são ocultados
+  à rede/operador; nomes, tipo original e bytes em claro ficam cifrados.
+- Backend e recibos usam apenas o nome genérico Cofre privado/content.ccvault.
+  A Biblioteca e os seus contadores excluem estas publicações. Antes de
+  desbloquear, a página Cofres não apresenta lista ou contagem de conteúdos.
+- Saída da página, alteração de carteira, ocultação do separador ou dois minutos
+  de inatividade bloqueiam a sessão, removem referências às chaves, limpam buffers
+  controlados pela aplicação e revogam URLs temporários. JavaScript e o browser
+  não permitem garantir apagamento físico de todas as cópias em memória.
+- Um frontend/extensão comprometido pode capturar os fatores durante o uso.
+  Este modo não protege contra malware, captura de ecrã durante desbloqueio ou
+  aprovação da mensagem secreta num site malicioso. Assinaturas são normalmente
+  públicas; esta construção depende explicitamente de conservar esta em segredo.
+- O limite de 500 MiB inclui o envelope cifrado; o original deve ser ligeiramente
+  menor. O preço considera os bytes cifrados, incluindo esse overhead.
+
+Fontes primárias para compatibilidade:
+[KasWare provider](https://github.com/kasware-wallet/extension/blob/main/src/content-script/pageProvider/index.ts),
+[Kastle API](https://docs.kastle.cc/readme/how-to-integrate/kastle-wallet-api),
+[Kaspa message signing](https://github.com/kaspanet/rusty-kaspa/blob/master/wallet/core/src/message.rs).
+
+Os testes cruzam a verificação browser com assinaturas do SDK Kaspa e verificam
+recusa de password/carteira errada, corrupção e ausência de metadados em claro no
+gateway. A aprovação na extensão instalada é obrigatoriamente um ensaio manual;
+o êxito de fixtures não é homologação da KasWare/Kastle do utilizador.
