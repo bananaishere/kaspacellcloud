@@ -56,3 +56,4 @@ html[data-theme="light"] .operations .checkout-dialog{border-radius:4px 20px 4px
 /* Receipt history is a standalone card, separate from compact checkout rows. */
 #operations-payments>.operations>.publication-entry{padding:26px 28px;box-sizing:border-box}
 @media(max-width:600px){#operations-payments>.operations>.publication-entry{padding:20px}}
+.operations .vault-compatibility{display:flex;align-items:flex-start;gap:14px;padding:20px;border-inline-start:3px solid var(--teal)}.operations .vault-compatibility>svg{flex-shrink:0;color:var(--teal);margin-top:2px}.operations .vault-compatibility strong{display:block;margin-bottom:8px}.operations .vault-compatibility p{margin:6px 0;line-height:1.7}
