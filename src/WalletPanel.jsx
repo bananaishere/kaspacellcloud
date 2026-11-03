@@ -87,5 +87,5 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     {['ownership','complete'].includes(phase)&&completion}
     {phase!=='complete'&&<button type="button" disabled={busy||sending} onClick={()=>{checkout.current.close();onPause?.();}}>Guardar e continuar mais tarde</button>}
   </section></dialog></div>,document.getElementById(flowLocation==='vaults'?'operations-vault-payment':flowLocation==='apps'?'operations-library-payment':'operations-deploy-payment'))}
-  {createPortal(<div className="operations"><TestnetPayments historyOnly visible={paymentVisible} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} enabled={config?.testnetBroadcastEnabled===true}/></div>,document.getElementById('operations-payments'))}</>;
+  {createPortal(<div className="operations"><TestnetPayments key={wallet?.address||'disconnected'} scopeAddress={wallet?.network==='testnet-10'?wallet.address:null} historyOnly visible={paymentVisible} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} enabled={config?.testnetBroadcastEnabled===true}/></div>,document.getElementById('operations-payments'))}</>;
 }

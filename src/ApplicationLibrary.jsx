@@ -1,3 +1,4 @@
+import {walletView} from './wallet-view.js';
 import {ExternalLink as LinkIcon} from 'lucide-react';
 import {Folder,Globe,Plus} from 'lucide-react';
 import {useContext,useState} from 'react';
@@ -10,6 +11,7 @@ const safeURL=value=>{try{return ['http:','https:'].includes(new URL(value).prot
 
 export function ApplicationLibrary({service,wallet,connection,refresh,drafts,receipts=[],onResume,onNew,onApplied}){
   const language=useContext(LanguageContext),[query,setQuery]=useState(''),[message,setMessage]=useState(''),[restore,setRestore]=useState(null),[checking,setChecking]=useState(null),[signing,setSigning]=useState(false);
+  service=walletView(service,wallet,{publicOnly:true});drafts=drafts.filter(d=>wallet?.network==='testnet-10'&&d.author===wallet?.publicKey);
   const apps=(service.apps||[]).filter(app=>service.deployments.find(item=>item.id===app.current)?.mode!=='vault').filter(app=>(app.name+' '+app.id+' '+app.history.flatMap(version=>service.deployments.find(item=>item.id===version.deploymentId)?.files?.map(file=>file.name)||[]).join(' ')).toLowerCase().includes(query.toLowerCase()));
   const allRecords=drafts.map(draft=>({draft,progress:publicationProgress(draft,service,receipts)})).filter(item=>item.progress.publication&&item.progress.publication.mode!=='vault');
   const records=allRecords.filter(item=>(item.draft.name+' '+item.draft.fileName+' '+item.draft.id).toLowerCase().includes(query.toLowerCase()));
@@ -19,6 +21,7 @@ export function ApplicationLibrary({service,wallet,connection,refresh,drafts,rec
   const date=value=>new Date(value).toLocaleString(language==='en'?'en-GB':'pt-PT');
   async function copy(value){try{await navigator.clipboard.writeText(value);setMessage('Copiado para a área de transferência.');}catch{setMessage('Não foi possível copiar neste navegador.');}}
   async function verify(id){if(checking)return;setChecking(id);setMessage('A verificar…');try{await request('verify',{id});setMessage('Integridade confirmada: todos os ficheiros foram reconstruídos e verificados.');}catch(error){setMessage('Falha: '+error.message);}finally{setChecking(null);}}
+  if(wallet?.network!=='testnet-10'||!wallet?.publicKey)return <div className="library-empty"><h3>Liga a carteira para ver o teu conteúdo.</h3><p>A Biblioteca apresenta apenas publicações associadas à carteira ligada.</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira</button></div>;
   return <div className="library-workspace">
     <div className="library-toolbar"><label>Pesquisar na biblioteca<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nome, ficheiro ou identificador"/></label><span>{managedApps.length+completedFiles.length} <span>publicações concluídas</span></span></div>
     {pending.length>0&&<section className="draft-shelf"><div className="library-section-title"><h3>Pendentes</h3><span>Guardado neste navegador</span></div><p>Retoma os passos em falta aqui na Biblioteca. Ficheiros e recibos existentes são reutilizados; não repitas o upload nem o pagamento.</p>{pending.map(({draft,progress})=><article className="draft-row" key={draft.id}><div><strong>{draft.name}</strong><p>{draft.fileName}</p><small>{progressLabel(progress)}</small></div><button type="button" onClick={()=>onResume(draft)}>Concluir nesta página</button></article>)}</section>}

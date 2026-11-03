@@ -2,6 +2,14 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
+A Biblioteca, os pendentes e os contadores pessoais são filtrados pela chave
+pública da carteira ligada em testnet-10; só aliases com autoria verificada são
+listados como aplicações próprias. O histórico mostra os recibos da conta que
+pagou. Desligar/trocar de carteira limpa a seleção e a revisão anterior. Os nós
+continuam a mostrar o estado global do serviço. Publicações antigas sem autoria
+não são atribuídas automaticamente a uma conta. Esta filtragem de interface não
+é controlo de acesso à API e não torna privados os ficheiros públicos.
+
 O resumo de Deploy apresenta uma fase de cada vez: rever e assinar, confirmar o
 envio, acompanhar a rede, autorizar autoria e concluir. A primeira assinatura de
 pagamento exige aprovação na revisão; não abre automaticamente ao terminar o

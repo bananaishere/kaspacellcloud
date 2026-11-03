@@ -1,4 +1,6 @@
 export const vaultEnglish={
+ 'Liga a carteira para ver o teu conteúdo.':'Connect your wallet to see your content.',
+ 'A Biblioteca apresenta apenas publicações associadas à carteira ligada.':'The Library shows only publications associated with the connected wallet.',
  'Assina o pagamento':'Sign the payment',
  'Confere o preço e os destinos. O botão abre a carteira para assinar; ainda não envia tKAS.':'Check the price and recipients. The button opens your wallet to sign; it does not send tKAS yet.',
  'Confirma o envio':'Confirm sending',

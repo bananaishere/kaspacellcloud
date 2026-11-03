@@ -1,3 +1,4 @@
+import {walletView,walletReceipts} from './wallet-view.js';
 import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.jsx';
@@ -5,12 +6,10 @@ import {LanguageContext} from './ui-language.jsx';
 import {request} from './service.js';
 
 const route=()=>location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
-function reportService(status){
-  const visible=status?{...status,deployments:status.deployments.filter(item=>item.mode!=='vault'),apps:status.apps.filter(app=>status.deployments.find(item=>item.id===app.current)?.mode!=='vault')}:status;
-  window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status:visible}}));
-  if(status)request('kaspa/receipts',{}).then(data=>window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:data.receipts}))).catch(()=>{});
-}
-function reportWallet(wallet){window.dispatchEvent(new CustomEvent('cellcloud:wallet',{detail:wallet}));}
+let latestService=null,latestReceipts=[],currentWallet=null;
+function publishAccountView(){window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status:walletView(latestService,currentWallet,{publicOnly:true})}}));window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:walletReceipts(latestReceipts,currentWallet)}));}
+function reportService(status){latestService=status;publishAccountView();if(status)request('kaspa/receipts',{}).then(data=>{latestReceipts=data.receipts;publishAccountView();}).catch(()=>{});}
+function reportWallet(wallet){currentWallet=wallet;window.dispatchEvent(new CustomEvent('cellcloud:wallet',{detail:wallet}));publishAccountView();}
 function Workspace(){
   const [page,setPage]=useState(route),[language,setLanguage]=useState(document.documentElement.lang),[openRequest,setOpenRequest]=useState(0);
   useEffect(()=>{
