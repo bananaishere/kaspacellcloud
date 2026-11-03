@@ -2,7 +2,7 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
-### Cancelamento e retoma KasWare — 3 novembro 2026
+### Cancelamento e retoma KasWare/Kastle — 3 novembro 2026
 
 O utilizador recusou a assinatura, retomou e concluiu `Teste cancelamento KasWare`,
 manifesto `4d360dcccdd4e9e9362e068835abca79d1240371e76477012120cdd5a27511c3`.
@@ -16,8 +16,18 @@ existem autoria aplicada e confirmação histórica suficiente do recibo exato.
 RECHECK_REQUIRED/CHECK_UNAVAILABLE não voltam a pedir autoria ou pagamento;
 a confirmação atual permanece separada no Histórico. Reorganizações continuam
 a retirar a confirmação e mantêm acompanhamento. Sem autoria válida ou sem
-confirmação anterior, a publicação continua pendente. Ensaio Kastle de recusa
-e retoma ainda por concluir.
+confirmação anterior, a publicação continua pendente.
+
+O utilizador concluiu também o ensaio `Teste cancelamento Kastle`. A consulta
+ao laboratório confirmou autoria verificada na revisão 1 para o manifesto
+`dba0032ca3c062b448cd9e89363fbe700ae3285dbeef60be3f4f1d0de8183d2e`
+e um único recibo, transação
+`2a6c5b9782edbc8a587dae3be6a47fed8440eb6c7aac8edfa17d335be76308c3`.
+Estado observado: CONFIRMED, verificação fresca, 542 blocos, 50 tKAS
+(2,5 tesouraria + 47,5 pool), taxa 0,004222 tKAS. Os dados repetidos na
+mensagem do ensaio correspondem ao mesmo identificador, não a dois pagamentos.
+Estes resultados concluem esta ronda manual de recusa/retoma nas duas carteiras;
+não constituem auditoria independente nem aprovação de Mainnet.
 
 O formulário apresenta destino e nome, por esta ordem, num cartão único. A primeira
 visita usa inglês; escolhas posteriores PT/EN são conservadas neste navegador.

@@ -1,15 +1,21 @@
 # Critérios para terminar testnet e avaliar mainnet
 
-## Situação atual — 2 novembro 2026
+## Situação atual — 3 novembro 2026
 
 Atualização desta revisão: fluxo Deploy unificado, Histórico apenas de consulta,
 Pendentes retomáveis e UPDATE pago testnet opt-in (`--payments --updates`).
 As verificações locais cobrem preço, autor, revisão, recibo persistente e
-autorização condicionada à confirmação fresca. Ainda falta o ensaio UPDATE pago
-com as extensões reais. Preço: 10 tKAS até 100 MiB, 50 acima de 100 até 500 MiB;
-o transporte local foi ampliado a 500 MiB. O Cofre agora tem um modo experimental
-de cifragem browser com carteira e palavra-passe, ainda por homologar na extensão
-instalada e sem auditoria independente; ver PRIVATE_VAULTS.md. Os parágrafos históricos
+autorização condicionada à confirmação fresca. O utilizador concluiu Deploy
+público, UPDATE pago e recusa/retoma com KasWare e Kastle; recibos e autoria foram
+conferidos no laboratório sem novos pagamentos. Rollback pago Kastle também foi
+verificado, com revisão 3 e conteúdo original recuperado no mesmo endereço.
+Os identificadores e resultados estão em PUBLICATION_WORKFLOW.md.
+O transporte público local aceita até 5 GiB; os cofres mantêm 500 MiB.
+As regras por tamanho estão em `lab/lib/upload-policy.mjs` e
+`lab/lib/payment-intent.mjs`. O Cofre experimental foi ensaiado com KasWare,
+incluindo reabertura e password errada. Kastle não reproduziu a mesma assinatura
+de chave; o cofre privado está bloqueado nessa integração, com aviso prévio.
+Não houve auditoria independente; ver PRIVATE_VAULTS.md. Os parágrafos históricos
 abaixo que descrevem UPDATE bloqueado referem-se à configuração anterior.
 Não existem novos nós públicos CellCloud nem ativação mainnet nesta revisão.
 
