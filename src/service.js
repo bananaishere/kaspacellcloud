@@ -2,20 +2,33 @@ const base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
 import {UPLOAD_TIMEOUT_MS} from './upload-policy.js';
 let accessToken='';
 export const setAccessToken=value=>{accessToken=value;};
-export async function readVaultBytes(id,signal){const response=await fetch(base+'/api/vault/content?id='+encodeURIComponent(id),{headers:accessToken?{Authorization:'Bearer '+accessToken}:{},signal});if(!response.ok)throw Error('Não foi possível ler o cofre cifrado.');return new Uint8Array(await response.arrayBuffer());}
+export function storageConnectionError(cause){return Object.assign(Error('Não foi possível contactar o armazenamento. Atualiza a ligação e consulta o estado antes de repetir a operação.'),{source:'storage',code:'STORAGE_CONNECTION_UNAVAILABLE',cause});}
+async function storageFetch(url,options={}){
+  const safeRead=!options.method||options.method==='GET';
+  for(let attempt=0;;attempt++){
+    try{
+      const timeout=safeRead?AbortSignal.timeout(url.includes('/vault/content?')?UPLOAD_TIMEOUT_MS:15000):null;
+      const response=await fetch(url,safeRead?{...options,signal:options.signal?AbortSignal.any([options.signal,timeout]):timeout}:options);
+      if(safeRead&&response.status>=502&&attempt<1){await response.body?.cancel();await new Promise(resolve=>setTimeout(resolve,300));continue;}
+      return response;
+    }catch(error){if(options.signal?.aborted)throw error;if(safeRead&&attempt<1){await new Promise(resolve=>setTimeout(resolve,300));continue;}throw storageConnectionError(error);}
+  }
+}
+export async function readVaultBytes(id,signal){try{const response=await storageFetch(base+'/api/vault/content?id='+encodeURIComponent(id),{headers:accessToken?{Authorization:'Bearer '+accessToken}:{},signal});if(!response.ok)throw Object.assign(Error('Não foi possível ler o cofre cifrado.'),{source:'storage'});return new Uint8Array(await response.arrayBuffer());}catch(error){if(signal?.aborted||error.source)throw error;throw storageConnectionError();}}
 const storageBusy=(status,data)=>status===409&&['STORAGE_OPERATION_IN_PROGRESS','OPERATION_IN_PROGRESS'].includes(data.error);
 const storageWait=attempt=>Math.min(2000,250*2**attempt);
 export async function inspectUpload(file){
   const signal=AbortSignal.timeout(120000);
   for(let attempt=0;;attempt++){
-    const response=await fetch(base+'/api/inspect?name='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:file,signal});
+    const response=await storageFetch(base+'/api/inspect?name='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:file,signal});
     const data=await response.json();if(storageBusy(response.status,data)&&attempt<5){await new Promise(resolve=>setTimeout(resolve,storageWait(attempt)));continue;}
     if(!response.ok)throw Error(data.error||'Não foi possível verificar o ZIP.');return data;
   }
 }
 export async function request(route,body,signal){
-  const r=await fetch(base+'/api/'+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:body?JSON.stringify(body):undefined,signal});
-  const data=await r.json().catch(()=>({error:'Serviço de armazenamento indisponível. Configura a ligação ao backend.'}));
+  const r=await storageFetch(base+'/api/'+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:body?JSON.stringify(body):undefined,signal});
+  if(r.status>=502){await r.body?.cancel();throw storageConnectionError();}
+  const data=await r.json().catch(()=>{throw Object.assign(Error('O serviço de armazenamento devolveu uma resposta inválida.'),{source:'storage'});});
   if(!r.ok)throw Object.assign(Error(r.status===409&&data.error==='OPERATION_IN_PROGRESS'?'STORAGE_OPERATION_IN_PROGRESS':data.error||'Falha no serviço'),{status:r.status,source:'storage'});return data;
 }
 export function publish(file,tier,onProgress,{authorPublicKey}={}){

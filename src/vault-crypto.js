@@ -34,6 +34,11 @@ function metadata(value){
   if(!value||Object.keys(value).sort().join(',')!=='fileName,name,size,type'||typeof value.name!=='string'||!value.name.trim()||value.name.length>80||typeof value.fileName!=='string'||!value.fileName||value.fileName.length>240||/[\\/\u0000-\u001f]/.test(value.fileName)||typeof value.type!=='string'||value.type.length>100||!Number.isSafeInteger(value.size)||value.size<0||value.size>PILOT_UPLOAD_LIMIT)throw Error('INVALID_PRIVATE_METADATA');
   return value;
 }
+export function estimateVaultSize(file,name){
+ const meta={name:name.trim()||'Cofre',fileName:file.name,type:file.type||'application/octet-stream',size:file.size};
+ const h={v:1,network:'testnet-10',owner:'00'.repeat(32),salt:'00'.repeat(32),metadataIv:'00'.repeat(12),dataIv:'01'.repeat(12),metadataCipher:'00'.repeat(utf8(JSON.stringify(meta)).length+16)};
+ return vaultPrefix(h).length+file.size+16;
+}
 export async function encryptVault(bytes,info,master,owner){
   bytes=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);const data=metadata({...info,size:bytes.length});
   const h={v:1,network:'testnet-10',owner,salt:hex(random(32)),metadataIv:hex(random(12)),dataIv:hex(random(12))};

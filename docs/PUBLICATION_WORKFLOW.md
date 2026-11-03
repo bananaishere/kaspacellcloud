@@ -16,6 +16,11 @@ A navegação atual é Visão geral, Biblioteca, Cofres, Deploy, Histórico e Co
 funciona. Deploy concentra nome, upload, resumo copiável, assinatura, envio
 explícito, confirmação e autoria. A Biblioteca permite retomar Pendentes sem
 outro upload/pagamento. Histórico é apenas consulta de recibos por nome.
+Público · Biblioteca e Privado · Cofres são escolhas no mesmo formulário Deploy.
+A criação privada não redireciona para Cofres: cifragem, pagamento e autoria
+concluem em Deploy. Cofres apenas lista conteúdo privado já autorizado, após
+desbloqueio. Escolher ficheiro/visibilidade não transmite os bytes; a previsão
+ZIP é local e a inspeção pública no backend só ocorre ao confirmar Deploy.
 O pagamento e a mensagem de autoria continuam a ser duas aprovações distintas.
 O clique explícito em “Deploy/Update · assinar na carteira” prepara a revisão e
 pede a assinatura à extensão ligada depois de guardar/verificar o ficheiro.

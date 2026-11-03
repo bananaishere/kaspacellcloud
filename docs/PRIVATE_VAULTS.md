@@ -7,15 +7,18 @@ Mainnet continua desativada.
 
 ## Criar e abrir
 
-1. No Chrome, ligar a carteira em testnet-10 e abrir Cofres.
-2. Introduzir uma palavra-passe de pelo menos 12 caracteres, confirmar o aviso
-   de assinatura secreta e expandir Criar novo cofre cifrado.
-3. Escolher nome privado, confirmação da palavra-passe e ficheiro/ZIP.
+1. No Chrome, ligar a carteira em testnet-10 e abrir Deploy.
+2. Dar um nome, escolher o ficheiro/ZIP e selecionar Privado · Cofres. Não há
+   mudança de página nem envio de bytes nesta seleção.
+3. Introduzir uma palavra-passe de pelo menos 12 caracteres, a confirmação e o
+   consentimento da assinatura secreta. Usar Deploy privado · cifrar e assinar.
 4. Aprovar dois pedidos da mesma mensagem de chave. Se as assinaturas diferirem,
    a criação é recusada antes de ler/cifrar/enviar o original. Não há cobrança
    nesses pedidos de mensagem.
-5. Depois da cifragem, concluir o pagamento testnet e a autoria no mesmo resumo.
-6. Bloquear, atualizar a página e testar o desbloqueio com a mesma carteira e
+5. Depois da cifragem, concluir pagamento testnet e autoria no resumo em Deploy.
+   Só publicações com autoria concluída entram na página Cofres; esta página
+   serve para desbloquear e abrir, não para criar. Retomas privadas ficam em Deploy.
+6. Abrir Cofres, atualizar a página e testar o desbloqueio com a mesma carteira e
    palavra-passe. Testar também palavra-passe errada e outra carteira, sem voltar
    a pagar. Os nomes só aparecem após decifrar os metadados.
 

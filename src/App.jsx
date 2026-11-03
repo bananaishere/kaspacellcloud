@@ -8,6 +8,8 @@ import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
 import {VaultPanel} from './VaultPanel.jsx';
+import {estimateVaultSize} from './vault-crypto.js';
+import {inspectZipLocal} from './inspect-zip-local.js';
 import {recommendedTier} from './upload-policy.js';
 import {readDrafts,saveDraft} from './publication-drafts.js';
 import {publicationProgress,resumePublication,updateIntentForApp} from './publication-progress.js';
@@ -18,6 +20,8 @@ export default function App({page,openRequest,onService,onWallet}) {
   const activeTab=page;
   const [selectedTier, setSelectedTier] = useState('STANDARD');
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [isPrivate,setIsPrivate]=useState(false);
+  const [vaultBusy,setVaultBusy]=useState(false);
   const [uploadMode,setUploadMode]=useState(null);
   const [tierNotice,setTierNotice]=useState('');
   const [checkedSize,setCheckedSize]=useState(0),[inspection,setInspection]=useState('idle');
@@ -45,16 +49,18 @@ export default function App({page,openRequest,onService,onWallet}) {
   const updateQuote=targetApp?updatePricePreview({app:targetApp,wallet,receipts,sizeBytes:uploadedFile?checkedSize:undefined}):null;
   useEffect(()=>{setDrafts(readDrafts(localStorage,draftScope));setActiveDraft(null);},[draftScope]);
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
-  function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);go('deploy');}
-  function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'vaults':'apps');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'vaults':'apps');}
-  function applied(){setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(flowLocation==='vaults'?'vaults':'apps');}
-  const pendingDrafts=service?drafts.filter(draft=>{const progress=publicationProgress(draft,service,receipts);return progress.publication?.mode!=='vault'&&progress.publication&&!progress.complete;}):[];
+  function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);setIsPrivate(false);go('deploy');}
+  function resumeDraft(saved){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);setFlowLocation(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');}
+  function applied(){const privateResult=service?.deployments.find(item=>item.id===activeDraft?.id)?.mode==='vault';setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(privateResult?'vaults':'apps');}
+  const pendingDrafts=service?drafts.filter(draft=>{const progress=publicationProgress(draft,service,receipts);return progress.publication&&!progress.complete;}):[];
   const activeProgress=activeDraft&&service?publicationProgress(activeDraft,service,receipts):null;
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
   useEffect(()=>{if(page==='deploy'&&flowLocation==='apps'&&!paymentBusy&&!ownershipBusy)startPublication();},[page]);
   const ownershipReady=wallet?.network==='testnet-10'&&wallet?.messageSigningSupported===true;
-  async function refresh(signal){try{const data=await request('status',null,signal);setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;setService(null);onService(null);setServiceError(e.message);setPrivateAccess(e.status===401);}}
-  useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[]);
+  async function refresh(signal){try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
+  useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[page]);
+  useEffect(()=>{const focus=()=>refresh();window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
+  useEffect(()=>{if(!serviceError)return;const controller=new AbortController();let running=false;const timer=setInterval(async()=>{if(running)return;running=true;try{await refresh(controller.signal);}finally{running=false;}},5000);return()=>{controller.abort();clearInterval(timer);};},[Boolean(serviceError)]);
   useEffect(()=>{const reload=()=>refresh();window.addEventListener('cellcloud:refresh',reload);return()=>window.removeEventListener('cellcloud:refresh',reload);},[]);
   const online=service?.nodes.filter(n=>n.online).length||0;
 
@@ -70,23 +76,29 @@ export default function App({page,openRequest,onService,onWallet}) {
   const p2pFee = (currentPrice * PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE).toFixed(2);
   const validation=uploadedFile?uploadValidation(checkedSize,selectedTier,service?.limits?.maxUploadBytes):null;
 
-  const handleFileUpload = async (e) => {
+  const handleFileUpload = (e) => {
     const file = e.target.files[0];
     e.target.value='';
     if (file) {
-      if(/\.ccvault$/i.test(file.name)){setError('Gere ficheiros cifrados na secção Cofres.');return;}
-      function selectForSize(bytes){const nextTier=tierAfterUpload(selectedTier,bytes);setSelectedTier(nextTier);setTierNotice(targetApp?'Tamanho validado. O preço UPDATE considera o tamanho total da nova versão; revê os valores antes de assinar.':`Escalão selecionado: ${nextTier} · ${pricing[nextTier].price} KAS previstos. Tamanho considerado: ${(bytes/1048576).toFixed(2)} MiB.`);}
-      setCheckedSize(file.size);selectForSize(file.size);setInspection('ready');
+      if(/\.ccvault$/i.test(file.name)){setError('Usa o ficheiro original para um novo Deploy privado.');return;}
       setUploadedFile(file);
-      setUploadMode(/\.html?$/i.test(file.name)?'web':/\.zip$/i.test(file.name)?null:'drive');
       setDeployment(null);setError('');
-      if(/\.zip$/i.test(file.name)&&file.size<=PILOT_UPLOAD_LIMIT){
-        setInspection('pending');
-        try{const result=await inspectUpload(file);if(!Number.isSafeInteger(result.sizeBytes)||result.sizeBytes<file.size)throw Error('Tamanho inválido na inspeção do ZIP.');setCheckedSize(result.sizeBytes);setUploadMode(result.mode==='drive'?'drive':'web');selectForSize(result.sizeBytes);setInspection('ready');}
-        catch(error){setInspection('failed');setError('Não foi possível validar o ZIP: '+error.message);}
-      }
     }
   };
+  useEffect(()=>{
+    if(!uploadedFile)return;let cancelled=false;setInspection('pending');setError('');
+    async function preview(){
+      try{
+        let info;
+        if(isPrivate)info={sizeBytes:estimateVaultSize(uploadedFile,publicationName),mode:'vault'};
+        else if(/\.zip$/i.test(uploadedFile.name)){try{info=await inspectZipLocal(uploadedFile);}catch{info={sizeBytes:uploadedFile.size,mode:null,pendingBackend:true};}}
+        else info={sizeBytes:uploadedFile.size,mode:/\.html?$/i.test(uploadedFile.name)?'web':'drive'};
+        if(cancelled)return;const tier=recommendedTier(info.sizeBytes);setCheckedSize(info.sizeBytes);setUploadMode(info.mode);setSelectedTier(current=>tierAfterUpload(current,info.sizeBytes));setInspection('ready');
+        setTierNotice(info.pendingBackend?'Plano provisório: este ZIP será validado ao confirmares o Deploy. Nenhum ficheiro foi enviado.':tier?`Escalão selecionado: ${tier} · ${pricing[tier].price} tKAS. Tamanho considerado: ${(info.sizeBytes/1048576).toFixed(2)} MiB.`:'O ficheiro excede 500 MiB.');
+      }catch(error){if(!cancelled){setInspection('failed');setError('Não foi possível validar o ficheiro: '+error.message);}}
+    }
+    preview();return()=>{cancelled=true;};
+  },[uploadedFile,isPrivate,isPrivate?publicationName:'']);
 
   const handleProcessAndDeploy = async () => {
     if (!uploadedFile || processingRef.current) return;
@@ -97,6 +109,10 @@ export default function App({page,openRequest,onService,onWallet}) {
     setIsProcessing(true);
     setSliceProgress(0);setError('');setDeployment(null);
     try{
+      if(/\.zip$/i.test(uploadedFile.name)){
+        const inspected=await inspectUpload(uploadedFile);
+        if(inspected.sizeBytes!==checkedSize){setCheckedSize(inspected.sizeBytes);setSelectedTier(recommendedTier(inspected.sizeBytes));setTierNotice('Plano confirmado pelo conteúdo descomprimido. Revê os valores antes de continuar.');throw Error('O tamanho validado alterou o plano. Revê os valores e continua novamente.');}
+      }
       if(testnetDeploy){const current=await walletConnection.current?.current();if(current?.network!=='testnet-10'||!current.signingSupported)throw Error('Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.');}
       const paymentIntent=targetApp&&testnetDeploy?updateIntentForApp(targetApp):undefined;
       const account=ownershipEnabled&&bindAuthor?await walletConnection.current?.current():null;
@@ -126,7 +142,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     try{
       const result=await publish(file,tier,setSliceProgress,{authorPublicKey:owner});
       const draft={id:result.id,name:'Cofre privado',fileName:'content.ccvault',author:owner,appId:null,createdAt:Date.now(),paymentRequired:true,ownershipRequired:true};
-      setDrafts(saveDraft(localStorage,draftScope,draft));setFlowLocation('vaults');setActiveDraft(draft);setTestnetDeploy(true);setSelectedTier(tier);await refresh();
+      setDrafts(saveDraft(localStorage,draftScope,draft));setFlowLocation('deploy');setActiveDraft(draft);setTestnetDeploy(true);setSelectedTier(tier);setPublicationName('');setUploadedFile(null);await refresh();
       setPaymentRequest({manifestId:result.id,name:'Cofre privado',requestSignature:true,nonce:Date.now()});
     }catch(error){await refresh();throw error;}finally{processingRef.current=false;setIsProcessing(false);}
   }
@@ -136,12 +152,12 @@ export default function App({page,openRequest,onService,onWallet}) {
         <h3>Último passo: autoria</h3><p>O pagamento e a autoria têm estados separados. Esta autorização não movimenta KAS.</p>
         {service.ownership.domain===location.origin?<OwnershipPanel key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
       </>:<p>Depois da confirmação do pagamento, a autorização de autoria aparece aqui.</p>)}
-      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{flowLocation==='vaults'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={applied}>{flowLocation==='vaults'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
+      {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{activeProgress.publication?.mode==='vault'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={applied}>{activeProgress.publication?.mode==='vault'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
-    {createPortal(<div className="operations">{(page==='overview'||!service)&&<div className="service-banner" role="status">
-      <span>{service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : serviceError||'A contactar armazenamento…'}</span>
+    {createPortal(<div className="operations">{(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
+      <span>{serviceError||(service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : 'A contactar armazenamento…')}</span>
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
     </div>}</div>,document.getElementById('operations-status'))}
@@ -153,12 +169,12 @@ export default function App({page,openRequest,onService,onWallet}) {
               {draftWarning&&<p role="alert">{draftWarning}</p>}
               {!activeDraft&&pendingDrafts.length>0&&<details className="draft-shelf"><summary>Retomar uma publicação por concluir</summary>{pendingDrafts.map(draft=><div className="draft-row" key={draft.id}><span>{draft.name} · {draft.fileName}</span><button type="button" disabled={isProcessing} onClick={()=>resumeDraft(draft)}>Retomar publicação</button></div>)}</details>}
               {targetApp&&<div className="access-note"><div><strong>Atualizar: {targetApp.name}</strong><p>O endereço mantém-se. A versão atual só muda depois de assinares.</p><p>{service.ownership.updatePaymentsEnabled?'UPDATE ativo em testnet: 10 até 100 MiB; 50 acima de 100 MiB. Taxa de rede à parte.':'Regra UPDATE: 10 até 100 MiB; 50 acima de 100 MiB. Ativação financeira ainda indisponível neste serviço.'}</p>{updateQuote&&<div className="update-price-preview"><strong>Preço previsto da atualização</strong>{updateQuote.blocked?<p>{updateQuote.reason}</p>:<><p>Capacidade paga: {updateQuote.paidTier} · {updateQuote.capacityBytes/1048576} MiB</p><p>Nova versão: {(checkedSize/1048576).toFixed(2)} MiB · {updateQuote.newTier}</p><p><span>Taxa fixa UPDATE:</span> {updateQuote.priceKas} tKAS</p></>}</div>}<button type="button" disabled={isProcessing} onClick={()=>startPublication()}>Criar outra publicação</button></div></div>}
-              {!activeDraft&&<div className="publication-name"><label>Nome da publicação<input value={publicationName} onChange={event=>setPublicationName(event.target.value)} maxLength={80} placeholder="Ex.: Fotografias da viagem" disabled={isProcessing||Boolean(targetApp)} required/></label><p>Este nome identifica o conteúdo na Biblioteca. Depois de assinado, fica associado ao endereço estável.</p></div>}
-              {activeDraft&&<div className="draft-completion"><div className="access-note"><div><strong>{activeDraft.name}</strong><p>{activeDraft.fileName}</p><p>Ficheiro guardado e verificado. Conclui os passos abaixo nesta página; não precisas de o carregar novamente.</p></div></div><button type="button" disabled={ownershipBusy||paymentBusy} onClick={()=>go('apps')}>Continuar mais tarde na Biblioteca</button></div>}
-              {!activeDraft&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído na Biblioteca.</p>{!ownershipReady&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
+              {!activeDraft&&<div className="publication-name"><label>{isPrivate?'Nome privado':'Nome da publicação'}<input value={publicationName} onChange={event=>setPublicationName(event.target.value)} maxLength={80} placeholder="Ex.: Fotografias da viagem" disabled={isProcessing||vaultBusy||Boolean(targetApp)} required/></label><p>{isPrivate?'Este nome fica cifrado e só aparece depois do desbloqueio.':'Este nome identifica o conteúdo na Biblioteca. Depois de assinado, fica associado ao endereço estável.'}</p></div>}
+              {activeDraft&&<div className="draft-completion"><div className="access-note"><div><strong>{activeDraft.name}</strong><p>{activeDraft.fileName}</p><p>Ficheiro guardado e verificado. Conclui os passos abaixo nesta página; não precisas de o carregar novamente.</p></div></div>{!isPrivate&&<button type="button" disabled={ownershipBusy||paymentBusy} onClick={()=>go('apps')}>Continuar mais tarde na Biblioteca</button>}</div>}
+              {!activeDraft&&!isPrivate&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído na Biblioteca.</p>{!ownershipReady&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
             </>}
             {!activeDraft&&<>
-            <div className="publication-privacy publication-entry"><strong>Visibilidade do conteúdo</strong><p>Público — quem tiver o link pode abrir o conteúdo.</p><button type="button" disabled={isProcessing||paymentBusy} onClick={()=>go('vaults')}>Criar Cofre privado com carteira + palavra-passe</button><p>Para conteúdo privado, usa a secção Cofres. A cifragem acontece antes do upload.</p></div>
+            <div className="publication-privacy publication-entry"><strong>Destino da publicação</strong><div className="publication-actions"><button type="button" aria-pressed={!isPrivate} disabled={isProcessing||vaultBusy} onClick={()=>setIsPrivate(false)}>Público · Biblioteca</button><button type="button" aria-pressed={isPrivate} disabled={isProcessing||vaultBusy||Boolean(targetApp)} onClick={()=>setIsPrivate(true)}>Privado · Cofres</button></div><p>{isPrivate?'Conclui o Deploy aqui. Depois do pagamento e da autoria, o conteúdo fica em Cofres, protegido por carteira e palavra-passe.':'Depois de concluir o Deploy, o conteúdo fica na Biblioteca e pode ser aberto por quem tiver o link.'}</p></div>
             <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
               <h3 className="text-xl font-bold text-white flex items-center gap-2">
                 <Upload className="w-5 h-5 text-cyan-400" /> Carregar conteúdo
@@ -168,7 +184,7 @@ export default function App({page,openRequest,onService,onWallet}) {
                 {Object.keys(pricing).filter(key=>key!=='UPDATE').map((tierKey) => (
                   <button
                     key={tierKey}
-                    disabled={isProcessing||inspecting} onClick={() => {setSelectedTier(tierKey);setTierNotice('');}}
+                    disabled={isProcessing||inspecting||vaultBusy} onClick={() => {setSelectedTier(tierKey);setTierNotice('');}}
                     className={`pricing-tier p-3 rounded-xl border text-left transition ${
                       selectedTier === tierKey 
                         ? 'border-cyan-500 bg-cyan-500/10 text-white' 
@@ -187,7 +203,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               <div className="border-2 border-dashed border-slate-800 hover:border-cyan-500/50 rounded-2xl p-8 text-center space-y-3 bg-slate-950/50 transition">
                 <FileCode className="w-10 h-10 text-slate-500 mx-auto" />
                 <div className="text-sm text-slate-300">Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.</div>
-                <input type="file" onChange={handleFileUpload} disabled={isProcessing||inspecting} id="file-input" className="file-picker" aria-label="Selecionar ficheiro ou ZIP" />
+                <input type="file" onChange={handleFileUpload} disabled={isProcessing||inspecting||vaultBusy} id="file-input" className="file-picker" aria-label="Selecionar ficheiro ou ZIP" />
                 <label htmlFor="file-input" className="inline-block px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs cursor-pointer transition">
                   Selecionar Ficheiro
                 </label>
@@ -198,10 +214,10 @@ export default function App({page,openRequest,onService,onWallet}) {
                 )}
               </div>
 
-              {inspecting&&<p role="status">A validar o conteúdo e o tamanho descomprimido do ZIP…</p>}
-              {uploadedFile&&uploadMode&&!inspecting&&<p className="text-sm text-slate-400">{uploadMode==='drive'?'Modo Drive: lista de ficheiros, abertura e download do original.':'Modo Web: index.html será apresentado diretamente no navegador.'}</p>}
+              {inspecting&&<p role="status">A calcular o plano neste navegador…</p>}
+              {uploadedFile&&uploadMode&&!inspecting&&<p className="text-sm text-slate-400">{isPrivate?'Modo Cofre: nome e ficheiro cifrados antes do envio.':uploadMode==='drive'?'Modo Drive: lista de ficheiros, abertura e download do original.':'Modo Web: index.html será apresentado diretamente no navegador.'}</p>}
               {tierNotice&&!inspecting&&<p role="status" className="text-sm text-cyan-400">{tierNotice}</p>}
-              {uploadedFile&&checkedSize>uploadedFile.size&&<p className="text-sm text-slate-400">Tamanho descomprimido considerado: {(checkedSize/1048576).toFixed(2)} MiB.</p>}
+              {uploadedFile&&checkedSize>uploadedFile.size&&<p className="text-sm text-slate-400">{isPrivate?'Tamanho cifrado considerado:':'Tamanho descomprimido considerado:'} {(checkedSize/1048576).toFixed(2)} MiB.</p>}
               {validation?.blocked&&<div role="alert" className="operation-error space-y-2">
                 {validation.excessBytes>0&&<p>O ficheiro excede o escalão {selectedTier} ({TIER_LIMITS[selectedTier]/1048576} MiB) em {(validation.excessBytes/1048576).toFixed(2)} MiB ({validation.excessBytes.toLocaleString('pt-PT')} bytes).</p>}
                 {!validation.recommended&&<p>O ficheiro ultrapassa o máximo Heavy de 500 MiB. Reduz o tamanho antes de publicar.</p>}
@@ -224,15 +240,17 @@ export default function App({page,openRequest,onService,onWallet}) {
                 </div>
               </div>
 
-              <label className="wallet-confirm"><input type="checkbox" checked={testnetDeploy} disabled={isProcessing} onChange={event=>setTestnetDeploy(event.target.checked)}/>Preparar pagamento testnet após guardar</label>
+              {isPrivate&&<VaultPanel createOnly visible={page==='deploy'&&!activeDraft} wallet={wallet} connection={walletConnection} creationName={publicationName} creationFile={uploadedFile} canPublish={Boolean(service?.privateVaults?.enabled&&!serviceError&&online===6&&inspection==='ready'&&!validation?.blocked&&!isProcessing&&!paymentBusy)} onPublish={publishPrivate} onBusyChange={setVaultBusy}/>}
+              {!isPrivate&&<><label className="wallet-confirm"><input type="checkbox" checked={testnetDeploy} disabled={isProcessing} onChange={event=>setTestnetDeploy(event.target.checked)}/>Preparar pagamento testnet após guardar</label>
               <p>Ao continuar, a carteira ligada abre a revisão da transação testnet. Confere os valores e assina na extensão. O envio exige confirmação nesta página.</p>
               <button
                 onClick={handleProcessAndDeploy}
-                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || isProcessing || !service || online<6 || testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported) || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
+                disabled={!uploadedFile || inspection!=='ready' || validation?.blocked || isProcessing || !service || Boolean(serviceError) || online<6 || testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported) || ownershipEnabled&&(!publicationName.trim()||bindAuthor&&!ownershipReady)}
                 className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 text-slate-950 font-bold rounded-xl transition flex justify-center items-center gap-2"
               >
                 {isProcessing ? <><RefreshCw className="w-5 h-5 animate-spin" /> A publicar e verificar…</> : testnetDeploy?(targetApp?'Update · assinar na carteira':'Deploy · assinar na carteira'):'Guardar ficheiro e continuar'}
               </button>
+              </>}
 
               {testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported)&&<p role="status">Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.</p>}
 
@@ -274,7 +292,7 @@ export default function App({page,openRequest,onService,onWallet}) {
 
 </div>,document.getElementById('operations-deploy'))}
     {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
-    {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} onPublish={service?.privateVaults?.enabled===true?publishPrivate:undefined} drafts={drafts} receipts={receipts} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
+    {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-vaults'))}
     {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
 }
