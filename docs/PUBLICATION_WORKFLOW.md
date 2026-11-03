@@ -31,8 +31,14 @@ conteúdo guardado; isso não representa pagamento confirmado.
 
 A taxa de rede é adicional, com outputs de 5% tesouraria e 95% pool.
 Considera-se o maior entre arquivo e conteúdo expandido, não o aumento de tamanho.
-**O transporte permanece limitado a 50 MiB**: o ramo de 50 tKAS só tem testes
-com fixtures. O ciclo UPDATE com extensão real ainda requer ensaio manual.
+**O transporte local aceita agora até 500 MiB**, incluindo o tamanho total
+expandido do ZIP. O ciclo UPDATE com extensão real ainda requer ensaio manual.
+Os uploads grandes têm até 30 minutos para completar processamento/verificação;
+esse prazo não altera a validade curta da revisão de pagamento, criada depois.
+Verificação operacional: um ficheiro de 51 MiB foi enviado pela API do frontend,
+classificado como Heavy e reconstruído no gateway com SHA-256 idêntico, sem
+criar pagamentos. O envio de 500 MiB exatos com carteira fica para ensaio manual;
+as fronteiras de 500 MiB e preço 250 tKAS são verificadas pelo código de limites.
 
 Só o autor original pode pagar/aplicar UPDATE sobre uma publicação originalmente
 paga. O pagamento vincula aplicação, raiz, autor, versão anterior, revisão e

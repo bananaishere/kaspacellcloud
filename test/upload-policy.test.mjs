@@ -14,7 +14,8 @@ test('tier boundaries, automatic upgrades, manual downgrade blocking and pilot t
   assert.equal(uploadValidation(TIER_LIMITS.MICRO,'MICRO').blocked,false);
   const downgrade=uploadValidation(TIER_LIMITS.MICRO+1,'MICRO');assert.equal(downgrade.blocked,true);assert.equal(downgrade.excessBytes,1);assert.equal(downgrade.recommended,'STANDARD');
   assert.equal(uploadValidation(TIER_LIMITS.STANDARD,'STANDARD').blocked,false);
-  assert.equal(uploadValidation(TIER_LIMITS.STANDARD+1,'HEAVY').transportExceeded,true);
+  assert.equal(uploadValidation(TIER_LIMITS.STANDARD+1,'HEAVY').transportExceeded,false);
+  assert.equal(uploadValidation(TIER_LIMITS.HEAVY,'HEAVY').blocked,false);
   assert.equal(uploadValidation(TIER_LIMITS.HEAVY+1,'HEAVY').blocked,true);
   assert.equal(uploadValidation(11,'STANDARD',10).blocked,true);
 });

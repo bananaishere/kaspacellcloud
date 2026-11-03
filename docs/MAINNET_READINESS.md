@@ -4,10 +4,10 @@
 
 Atualização desta revisão: fluxo Deploy unificado, Histórico apenas de consulta,
 Pendentes retomáveis e UPDATE pago testnet opt-in (`--payments --updates`).
-101 testes locais passam, incluindo preço, autor, revisão, recibo persistente e
+As verificações locais cobrem preço, autor, revisão, recibo persistente e
 autorização condicionada à confirmação fresca. Ainda falta o ensaio UPDATE pago
 com as extensões reais. Preço: 10 tKAS até 100 MiB, 50 acima de 100 até 500 MiB;
-o transporte permanece limitado a 50 MiB. Cofres é só uma página bloqueada,
+o transporte local foi ampliado a 500 MiB. Cofres é só uma página bloqueada,
 não existe dupla proteção criptográfica implementada. Os parágrafos históricos
 abaixo que descrevem UPDATE bloqueado referem-se à configuração anterior.
 Não existem novos nós públicos CellCloud nem ativação mainnet nesta revisão.

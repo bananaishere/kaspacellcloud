@@ -11,14 +11,14 @@ import {Storage} from '../lab/lib/storage.mjs';
 const MiB=1024*1024,manifestId='ab'.repeat(32);
 const key=new k.PrivateKey('01'.repeat(32)),address=key.toPublicKey().toAddress('testnet').toString(),treasuryAddress=new k.PrivateKey('02'.repeat(32)).toPublicKey().toAddress('testnet').toString(),poolAddress=new k.PrivateKey('03'.repeat(32)).toPublicKey().toAddress('testnet').toString();
 test('billing derives the exact cheapest tier from manifest bytes; UPDATE and unsupported sizes fail closed',()=>{
-  for(const [size,tier] of [[1,'MICRO'],[5*MiB,'MICRO'],[5*MiB+1,'STANDARD'],[50*MiB,'STANDARD']]){
+  for(const [size,tier] of [[1,'MICRO'],[5*MiB,'MICRO'],[5*MiB+1,'STANDARD'],[50*MiB,'STANDARD'],[50*MiB+1,'HEAVY'],[500*MiB,'HEAVY']]){
     const manifest={files:[{length:size}]};assert.equal(publicationBilling(manifest,tier).sizeBytes,size);
     for(const wrong of ['MICRO','STANDARD','HEAVY'].filter(t=>t!==tier))assert.throws(()=>publicationBilling(manifest,wrong),/TIER_DOES_NOT_MATCH/);
     assert.throws(()=>publicationBilling(manifest,'UPDATE'),/OWNERSHIP/);
   }
   assert.equal(publicationSize({files:[{length:100},{length:200}],uploadBytes:6*MiB}),6*MiB);
   assert.equal(publicationBilling({files:[{length:100}],uploadBytes:6*MiB},'STANDARD').tier,'STANDARD');
-  assert.throws(()=>publicationBilling({files:[{length:50*MiB+1}]},'HEAVY'),/PILOT_BILLING_LIMIT/);
+  assert.throws(()=>publicationBilling({files:[{length:500*MiB+1}]},'HEAVY'),/PILOT_BILLING_LIMIT/);
   for(const value of [NaN,-1,1.5,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>publicationSize({files:[{length:value}]}),/BILLING/);
   assert.throws(()=>publicationSize({files:[{length:1}],uploadBytes:-1}),/BILLING/);
 });

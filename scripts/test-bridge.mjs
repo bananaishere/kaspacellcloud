@@ -4,6 +4,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {createTestBridge} from '../lab/lib/test-bridge.mjs';
+import {UPLOAD_TIMEOUT_MS} from '../lab/lib/upload-policy.mjs';
 const root=path.resolve(import.meta.dirname,'..'),privateDir=path.join(root,'.local/bridge'),binary=path.join(root,'.local/tools/cloudflared.exe');
 const expiresAt=Date.now()+2*60*60*1000,token=randomBytes(32).toString('hex'),children=new Set(),tunnels=new Map(),gatewayTargets=new Map(),origins=(process.env.CELLCLOUD_BRIDGE_ORIGINS||'https://kaspacellcloud.vercel.app,https://kaspacellcloud-bananalab360.vercel.app').split(',').map(value=>value.trim()),allowTestnetBroadcast=process.argv.includes('--payments');
 const upstreamApiPort=Number(process.env.CELLCLOUD_BRIDGE_API_PORT||5580),upstreamGatewayPort=Number(process.env.CELLCLOUD_BRIDGE_GATEWAY_PORT||5581);
@@ -27,7 +28,7 @@ async function expose(value){
   return publicApi+'/gateway/'+label+'/';
 }
 let publicApi;
-const bridge=http.createServer(createTestBridge({token,origins,expiresAt,expose,allowTestnetBroadcast,gatewayTargets,upstream:'http://127.0.0.1:'+upstreamApiPort}));await new Promise(resolve=>bridge.listen(5582,'127.0.0.1',resolve));
+const bridge=http.createServer(createTestBridge({token,origins,expiresAt,expose,allowTestnetBroadcast,gatewayTargets,upstream:'http://127.0.0.1:'+upstreamApiPort}));await new Promise(resolve=>bridge.listen(5582,'127.0.0.1',resolve));bridge.requestTimeout=UPLOAD_TIMEOUT_MS;
 const admin=http.createServer((req,res)=>{
   if(!['127.0.0.1:5583','localhost:5583'].includes(req.headers.host)||req.headers.origin&&req.headers.origin!=='http://'+req.headers.host){res.writeHead(403).end();return;}
   res.setHeader('Cache-Control','no-store');res.setHeader('Cross-Origin-Resource-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Type','text/html; charset=utf-8');

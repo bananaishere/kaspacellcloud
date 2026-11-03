@@ -1,6 +1,6 @@
 import AdmZip from 'adm-zip';
 import { inflateRawSync,crc32 } from 'node:zlib';
-import {recommendedTier} from './upload-policy.mjs';
+import {recommendedTier,PILOT_UPLOAD_LIMIT} from './upload-policy.mjs';
 export function inspectUpload(bytes,name){
   if(typeof name!=='string'||!name||name.length>240||/[\\/:\u0000-\u001f\u007f]/.test(name)||name==='.'||name==='..')throw Error('INVALID_UPLOAD_NAME');
   let files;
@@ -11,7 +11,7 @@ export function inspectUpload(bytes,name){
   const mode=Object.hasOwn(files,'index.html')?'web':'drive';
   return {files,originalArchive:/\.zip$/i.test(name)?{name,bytes}:undefined,mode,metadata:{fileBytes:bytes.length,expandedBytes,sizeBytes,mode,hasOriginalArchive:/\.zip$/i.test(name),recommendedTier:recommendedTier(sizeBytes)}};
 }
-export function unpackZip(bytes,limit=100*1024*1024){
+export function unpackZip(bytes,limit=PILOT_UPLOAD_LIMIT){
   const files=Object.create(null),entries=new AdmZip(bytes).getEntries();let total=0;
   if(entries.length>1000)throw Error('ZIP_TOO_MANY_FILES');
   for(const entry of entries){
@@ -20,12 +20,12 @@ export function unpackZip(bytes,limit=100*1024*1024){
     if(!name||name.length>1000||name.startsWith('/')||/[\\:\u0000-\u001f\u007f]/.test(name)||name.split('/').some(p=>p==='..'||p==='.'||!p))throw Error('INVALID_PATH');
     if(Object.hasOwn(files,name))throw Error('ZIP_DUPLICATE_PATH');
     if(entry.header.flags&1)throw Error('ZIP_ENCRYPTED_UNSUPPORTED');
-    if(total+entry.header.size>limit)throw Error('ZIP_EXPANDED_LIMIT_100_MB');
+    if(total+entry.header.size>limit)throw Error('ZIP_EXPANDED_LIMIT_EXCEEDED');
     const compressed=entry.getCompressedData();
     const data=entry.header.method===0?compressed:entry.header.method===8?inflateRawSync(compressed,{maxOutputLength:Math.max(1,Math.min(entry.header.size,limit-total))}):null;
     if(!data)throw Error('ZIP_COMPRESSION_UNSUPPORTED');
     if(data.length!==entry.header.size||crc32(data)!==(entry.header.crc>>>0))throw Error('ZIP_INTEGRITY_ERROR');
-    total+=data.length;if(total>limit)throw Error('ZIP_EXPANDED_LIMIT_100_MB');files[name]=data;
+    total+=data.length;if(total>limit)throw Error('ZIP_EXPANDED_LIMIT_EXCEEDED');files[name]=data;
   }
   return files;
 }

@@ -1,15 +1,16 @@
 import http from 'node:http';
+import {PILOT_UPLOAD_LIMIT,UPLOAD_TIMEOUT_MS} from './upload-policy.mjs';
 function upstreamRead(url,{method,headers,timeoutMs}){return new Promise((resolve,reject)=>{
-  const request=http.request(url,{method,headers},response=>{const chunks=[];let size=0;response.on('data',bytes=>{size+=bytes.length;if(size>64*1024*1024){response.destroy(Error('GATEWAY_RESPONSE_TOO_LARGE'));return;}chunks.push(bytes);});response.on('error',reject);response.on('end',()=>resolve({status:response.statusCode,headers:response.headers,bytes:Buffer.concat(chunks)}));});
+  const request=http.request(url,{method,headers},response=>{const chunks=[];let size=0;response.on('data',bytes=>{size+=bytes.length;if(size>PILOT_UPLOAD_LIMIT){response.destroy(Error('GATEWAY_RESPONSE_TOO_LARGE'));return;}chunks.push(bytes);});response.on('error',reject);response.on('end',()=>resolve({status:response.statusCode,headers:response.headers,bytes:Buffer.concat(chunks)}));});
   const timer=setTimeout(()=>request.destroy(Error('GATEWAY_TIMEOUT')),timeoutMs);request.once('close',()=>clearTimeout(timer));request.once('error',reject);request.end();
 });}
 
 // The local router is independent of either gateway process. Only safe read
 // requests may be retried; payment and management requests never pass through.
-export function createGatewayFailover({upstreams,expectedManifest,timeoutMs=15000,onAttempt=()=>{}}){
+export function createGatewayFailover({upstreams,expectedManifest,timeoutMs=UPLOAD_TIMEOUT_MS,onAttempt=()=>{}}){
   const origins=upstreams.map(value=>{const url=new URL(value);if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.pathname!=='/'||url.username||url.password||url.search||url.hash)throw Error('LOCAL_GATEWAY_UPSTREAM_REQUIRED');return url.origin;});
   if(origins.length!==2||new Set(origins).size!==2||typeof expectedManifest!=='function')throw Error('TWO_GATEWAYS_AND_PINNED_ROUTES_REQUIRED');
-  if(!Number.isInteger(timeoutMs)||timeoutMs<10||timeoutMs>60000)throw Error('INVALID_GATEWAY_TIMEOUT');
+  if(!Number.isInteger(timeoutMs)||timeoutMs<10||timeoutMs>UPLOAD_TIMEOUT_MS)throw Error('INVALID_GATEWAY_TIMEOUT');
   return http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
     let target;try{target=new URL(req.url,'http://gateway.invalid');if(target.origin!=='http://gateway.invalid')throw Error();}catch{res.writeHead(400).end();return;}

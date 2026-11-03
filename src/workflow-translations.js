@@ -62,5 +62,14 @@ export const workflowEnglish={
   'Merkle Root verificada':'Verified Merkle Root',
   'Manifesto e link do conteúdo':'Manifest and content link',
   'Pré-visualização do ficheiro guardado. A assinatura não confirma o pagamento.':'Preview of the stored file. Signing does not confirm payment.',
+  'Até 5 MiB':'Up to 5 MiB',
+  'Até 50 MiB':'Up to 50 MiB',
+  'Até 500 MiB':'Up to 500 MiB',
+  'Disponível em testnet-10':'Available on testnet-10',
+  'Até 500 MiB por publicação em testnet-10. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido.':'Up to 500 MiB per publication on testnet-10. ZIP sizing uses the larger of the archive and its expanded contents.',
+  'Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. São necessários os seis nós online.':'Micro: up to 5 MiB · Standard: up to 50 MiB · Heavy: up to 500 MiB. ZIPs with index.html at the root open as websites; others open in Drive. All six nodes must be online.',
+  'Até 500 MiB previstos':'Up to 500 MiB planned',
+  'Indisponível — upload acima de 50 MiB ainda não suportado.':'Unavailable — uploads above 50 MiB are not supported yet.',
+  'Limite atual: 50 MiB por publicação. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido. Heavy ainda não está disponível.':'Current limit: 50 MiB per publication. ZIP sizing uses the larger of the archive and its expanded contents. Heavy is not available yet.',
   'Pagamento':'Payment','Autoria e conclusão':'Authorship and completion'
 };

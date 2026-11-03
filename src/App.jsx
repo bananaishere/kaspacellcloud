@@ -57,10 +57,10 @@ export default function App({page,openRequest,onService,onWallet}) {
   const online=service?.nodes.filter(n=>n.online).length||0;
 
   const pricing = {
-    MICRO: { name: 'Micro App', price: PROTOCOL_CONFIG.PRICING_TIERS.MICRO, size: 'Até 5 MB', desc: 'Ideal para landing pages e micro-sites estáticos.' },
-    STANDARD: { name: 'Standard (Base)', price: PROTOCOL_CONFIG.PRICING_TIERS.STANDARD, size: 'Até 50 MB', desc: 'Para PWAs e aplicações estáticas com vários recursos.' },
-    HEAVY: { name: 'Heavy App', price: PROTOCOL_CONFIG.PRICING_TIERS.HEAVY, size: 'Até 500 MB', desc: 'Para dApps pesadas, e-commerces e galerias HD.' },
-    UPDATE: { name: 'Updates / Fixes', price: PROTOCOL_CONFIG.PRICING_TIERS.UPDATE, size: 'Até 50 MiB neste piloto', desc: 'Atualização assinada pelo autor, mantendo o mesmo endereço.' }
+    MICRO: { name: 'Micro App', price: PROTOCOL_CONFIG.PRICING_TIERS.MICRO, size: 'Até 5 MiB', desc: 'Ideal para landing pages e micro-sites estáticos.' },
+    STANDARD: { name: 'Standard (Base)', price: PROTOCOL_CONFIG.PRICING_TIERS.STANDARD, size: 'Até 50 MiB', desc: 'Para PWAs e aplicações estáticas com vários recursos.' },
+    HEAVY: { name: 'Heavy App', price: PROTOCOL_CONFIG.PRICING_TIERS.HEAVY, size: 'Até 500 MiB', desc: 'Disponível em testnet-10' },
+    UPDATE: { name: 'Updates / Fixes', price: PROTOCOL_CONFIG.PRICING_TIERS.UPDATE, size: 'Até 500 MiB', desc: 'Atualização assinada pelo autor, mantendo o mesmo endereço.' }
   };
 
   const currentPrice = targetApp?(updateQuote?.priceKas??pricing.UPDATE.price):pricing[selectedTier].price;
@@ -151,8 +151,8 @@ export default function App({page,openRequest,onService,onWallet}) {
                 {Object.keys(pricing).filter(key=>key!=='UPDATE').map((tierKey) => (
                   <button
                     key={tierKey}
-                    disabled={isProcessing||inspecting||tierKey==='HEAVY'} onClick={() => {setSelectedTier(tierKey);setTierNotice('');}}
-                    className={`p-3 rounded-xl border text-left transition ${
+                    disabled={isProcessing||inspecting} onClick={() => {setSelectedTier(tierKey);setTierNotice('');}}
+                    className={`pricing-tier p-3 rounded-xl border text-left transition ${
                       selectedTier === tierKey 
                         ? 'border-cyan-500 bg-cyan-500/10 text-white' 
                         : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'
@@ -160,10 +160,13 @@ export default function App({page,openRequest,onService,onWallet}) {
                   >
                     <div className="font-bold text-sm">{pricing[tierKey].name}</div>
                     <div className="text-xs text-cyan-400 font-mono mt-1">{pricing[tierKey].price} tKAS</div>
+                    <div className="pricing-limit">{pricing[tierKey].size}</div>
+                    {tierKey==='HEAVY'&&<div className="pricing-availability">{pricing[tierKey].desc}</div>}
                   </button>
                 ))}
               </div>}
 
+              {!targetApp&&<p className="pricing-capacity-note">Até 500 MiB por publicação em testnet-10. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido.</p>}
               <div className="border-2 border-dashed border-slate-800 hover:border-cyan-500/50 rounded-2xl p-8 text-center space-y-3 bg-slate-950/50 transition">
                 <FileCode className="w-10 h-10 text-slate-500 mx-auto" />
                 <div className="text-sm text-slate-300">Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.</div>
@@ -186,7 +189,7 @@ export default function App({page,openRequest,onService,onWallet}) {
                 {validation.excessBytes>0&&<p>O ficheiro excede o escalão {selectedTier} ({TIER_LIMITS[selectedTier]/1048576} MiB) em {(validation.excessBytes/1048576).toFixed(2)} MiB ({validation.excessBytes.toLocaleString('pt-PT')} bytes).</p>}
                 {!validation.recommended&&<p>O ficheiro ultrapassa o máximo Heavy de 500 MiB. Reduz o tamanho antes de publicar.</p>}
                 {validation.excessBytes>0&&validation.recommended&&selectedTier!==validation.recommended&&<button type="button" disabled={isProcessing} onClick={()=>{setSelectedTier(validation.recommended);setTierNotice('Escalão recomendado selecionado.');setError('');}}>Mudar para {validation.recommended} · {pricing[validation.recommended].price} KAS</button>}
-                {validation.transportExceeded&&<p>O serviço local aceita até {validation.operationalLimit/1048576} MiB por upload. Heavy prevê até 500 MiB, mas esse envio ainda não está disponível neste piloto.</p>}
+                {validation.transportExceeded&&<p>Este serviço aceita até {validation.operationalLimit/1048576} MiB por publicação.</p>}
               </div>}
 
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2 font-mono">
@@ -229,7 +232,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               )}
 
               {error&&<p role="alert" className="operation-error">{error}</p>}
-              <p className="text-xs text-slate-400">Qualquer ficheiro ou ZIP até 50 MiB (Micro: 5 MiB). ZIP com index.html na raiz abre como site; sem index.html abre como Drive. São necessários os seis nós online.</p>
+              <p className="text-xs text-slate-400">Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. São necessários os seis nós online.</p>
               {deployment && (
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
                   <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">

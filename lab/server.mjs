@@ -6,7 +6,7 @@ import { Cluster } from './lib/cluster.mjs';
 import { Storage } from './lib/storage.mjs';
 import { Versions } from './lib/versions.mjs';
 import { inspectUpload } from './lib/archive.mjs';
-import {TIER_LIMITS,PILOT_UPLOAD_LIMIT} from './lib/upload-policy.mjs';
+import {TIER_LIMITS,PILOT_UPLOAD_LIMIT,UPLOAD_TIMEOUT_MS} from './lib/upload-policy.mjs';
 import {publicationSize} from './lib/billing-policy.mjs';
 import {OwnershipRegistry} from './lib/ownership.mjs';
 import {OwnershipPropagation} from './lib/ownership-sync.mjs';
@@ -64,7 +64,7 @@ function siteUrl(id){return originUrl(id.slice(0,32));}
 function appInfo(app){return {...app,url:originUrl(publicationLabel(app))};}
 function allApps(){return [...versions.apps.map(app=>({...app,legacyReadOnly:ownedAliases})),...(ownership?.apps()||[])];}
 function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(value));}
-async function body(req,max=50*1024*1024){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('LIMIT_50_MB');chunks.push(b);}return Buffer.concat(chunks);}
+async function body(req,max=PILOT_UPLOAD_LIMIT){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}return Buffer.concat(chunks);}
 const dashboard=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1:'+apiPort);
   try{
@@ -91,7 +91,7 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     // Ownership only reads immutable manifests and writes its own serialized journal.
     // It may overlap shard repair, but never another foreground storage operation.
@@ -112,7 +112,7 @@ const dashboard=http.createServer(async(req,res)=>{
         const tier=url.searchParams.get('tier')||'STANDARD';
         if(!Object.hasOwn(TIER_LIMITS,tier))throw Error('INVALID_TIER');
         if(sizeBytes>TIER_LIMITS[tier])throw Error('PLAN_SIZE_EXCEEDED');
-        if(sizeBytes>PILOT_UPLOAD_LIMIT)throw Error('LIMIT_50_MB');
+        if(sizeBytes>PILOT_UPLOAD_LIMIT)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');
         const t=performance.now(),{id,manifest,writeStatus}=await storage.publish(files,{uploadBytes:sizeBytes,author_pubkey,originalArchive,mode});
         // Only acknowledge success after verified reconstruction of every resource.
         for(const f of manifest.files)await storage.read(id,f.name);
@@ -139,6 +139,8 @@ const dashboard=http.createServer(async(req,res)=>{
   }catch(e){json(res,{error:e.message},400);}
 });
 const gateway=createGateway({storage,domain,resolveDeployment:host=>{const app=resolvePublicationHost(allApps(),host,domain);return app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);}});
+dashboard.requestTimeout=UPLOAD_TIMEOUT_MS;
+gateway.requestTimeout=UPLOAD_TIMEOUT_MS;
 try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();if(testnet.config().rpcConfigured)submissions.startTracking();ownershipPropagation?.start();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}
 catch(e){await cluster.close();dashboard.close();gateway.close();throw e;}
 async function shutdown(){maintenance.stop();await ownershipPropagation?.stop();await submissions.stopTracking();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}

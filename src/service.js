@@ -1,10 +1,11 @@
 const base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
+import {UPLOAD_TIMEOUT_MS} from './upload-policy.js';
 let accessToken='';
 export const setAccessToken=value=>{accessToken=value;};
 const storageBusy=(status,data)=>status===409&&['STORAGE_OPERATION_IN_PROGRESS','OPERATION_IN_PROGRESS'].includes(data.error);
 const storageWait=attempt=>Math.min(2000,250*2**attempt);
 export async function inspectUpload(file){
-  const signal=AbortSignal.timeout(30000);
+  const signal=AbortSignal.timeout(120000);
   for(let attempt=0;;attempt++){
     const response=await fetch(base+'/api/inspect?name='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:file,signal});
     const data=await response.json();if(storageBusy(response.status,data)&&attempt<5){await new Promise(resolve=>setTimeout(resolve,storageWait(attempt)));continue;}
@@ -21,7 +22,7 @@ export function publish(file,tier,onProgress,{authorPublicKey}={}){
     function send(attempt){
     const xhr=new XMLHttpRequest();xhr.open('POST',base+'/api/publish?name='+encodeURIComponent(file.name)+'&tier='+encodeURIComponent(tier)+(authorPublicKey?'&author_pubkey='+encodeURIComponent(authorPublicKey):''));
     if(accessToken)xhr.setRequestHeader('Authorization','Bearer '+accessToken);
-    xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.timeout=120000;
+    xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.timeout=UPLOAD_TIMEOUT_MS;
     xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
     xhr.onerror=()=>reject(Error('Não foi possível contactar o armazenamento.'));
     xhr.ontimeout=()=>reject(Error('O pedido excedeu o tempo limite. Verifica as publicações antes de repetir.'));

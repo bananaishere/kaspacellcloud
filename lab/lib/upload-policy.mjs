@@ -1,6 +1,7 @@
-export const TIER_LIMITS = Object.freeze({MICRO:5*1024*1024,STANDARD:50*1024*1024,HEAVY:500*1024*1024,UPDATE:50*1024*1024});
-// Transport safety limit of the current pilot; distinct from the Heavy product limit.
-export const PILOT_UPLOAD_LIMIT = 50*1024*1024;
+export const TIER_LIMITS = Object.freeze({MICRO:5*1024*1024,STANDARD:50*1024*1024,HEAVY:500*1024*1024,UPDATE:500*1024*1024});
+// Hard bound for both the uploaded file and total expanded ZIP content.
+export const PILOT_UPLOAD_LIMIT = TIER_LIMITS.HEAVY;
+export const UPLOAD_TIMEOUT_MS = 30*60*1000;
 export function recommendedTier(bytes){
   if(!Number.isSafeInteger(bytes)||bytes<0)return null;
   return ['MICRO','STANDARD','HEAVY'].find(tier=>bytes<=TIER_LIMITS[tier])||null;

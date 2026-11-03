@@ -4,7 +4,7 @@
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
 
-**Estado verificado em 2 novembro 2026:** 101 testes locais e build aprovados,
+**Estado em 2 novembro 2026:** compilação e verificações de limites aprovadas,
 incluindo ligação do Deploy à revisão de pagamento e acesso pelo recibo confirmado.
 Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
@@ -15,13 +15,13 @@ Os modelos externos anteriores permanecem arquivados e privados. O plano que
 estava em standby foi marcado como cancelado; os serviços habituais em 5191
 continuam locais, com RPC e envio testnet controlado configurados.
 
-**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Uploads acima de 50 MiB e Cofres privados continuam indisponíveis.
+**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Heavy está ativo em testnet até 500 MiB. Cofres privados continuam indisponíveis.
 
 O [fluxo atual](docs/PUBLICATION_WORKFLOW.md) concentra upload, pagamento e autoria
 num resumo em Deploy; Pendentes são retomados na Biblioteca e Histórico consulta
 recibos por nome. UPDATE/rollback custa 10 tKAS até 100 MiB ou 50 acima de 100 até
-500 MiB, mais taxa de rede, mantendo o endereço. O transporte ainda limita a 50
-MiB; o ramo superior só foi validado com fixtures. Links assinados incluem nome
+500 MiB, mais taxa de rede, mantendo o endereço. O transporte local aceita 500
+MiB, tanto no arquivo como no total expandido. Links assinados incluem nome
 normalizado e identificador da raiz; links antigos continuam aceites.
 
 O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
@@ -144,7 +144,7 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Kaspa: construção de transações testnet | SDK e fixtures; fluxo testnet real aprovado com KasWare |
 | Descoberta P2P, PoR e incentivos | Ainda não implementados |
 
-Limite experimental: 50 MiB por upload; Micro 5 MiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy mantém o preço previsto de 250 KAS mas esta fase ainda não aceita 500 MB. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
+Limite local: 500 MiB por upload; Micro 5 MiB, Standard 50 MiB e Heavy 500 MiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy custa 250 tKAS em testnet. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
 
 ## GitHub e Vercel
 
