@@ -67,6 +67,10 @@ const english={...publicationEnglish,...workflowEnglish,...vaultEnglish,
   'O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.':'File or ZIP size has not been validated for this tier. Check the warnings.'
 };
 Object.assign(english,{
+ 'Pausar e retomar mais tarde':'Pause and resume later',
+ 'Envio ou acompanhamento pausado. Continua com o mesmo ficheiro; os blocos recebidos ficam guardados. A verificação já iniciada continua no motor.':'Upload or monitoring paused. Continue with the same file; received chunks are retained. Verification already started continues in the storage engine.',
+ 'O ficheiro excede 5 GiB.':'The file exceeds 5 GiB.',
+ 'Plano provisório: este ZIP será validado ao confirmares o Deploy. Nenhum ficheiro foi enviado.':'Provisional tier: this ZIP will be validated when you confirm Deploy. No file has been uploaded.',
   'Modo Drive: lista de ficheiros, abertura e download do original.':'Drive mode: file list, open files and download the original.',
   'Modo Web: index.html será apresentado diretamente no navegador.':'Web mode: index.html will be displayed directly in the browser.',
   'Preparar autoria para criar versões assinadas':'Prepare authorship for signed versions',
@@ -97,6 +101,17 @@ Object.assign(english,{
   'A carteira devolveu uma assinatura incompatível. É necessária uma assinatura Schnorr de 64 bytes.':'The wallet returned an incompatible signature. A 64-byte Schnorr signature is required.',
   'Esta alteração exige a chave do autor original.':'This change requires the original author’s key.',
   'Esta publicação antiga não tem chave de autoria. Publica novamente com a carteira ligada.':'This legacy publication has no author key. Publish again with your connected wallet.'
+});
+Object.assign(english,{
+ 'Até 1 GiB':'Up to 1 GiB','Até 2 GiB':'Up to 2 GiB','Até 5 GiB':'Up to 5 GiB','Upload por blocos':'Chunked upload',
+ '800 + 200 por GiB adicional acima de 2 GiB':'800 + 200 per additional GiB above 2 GiB',
+ 'Público: até 5 GiB por blocos. Cofres: até 500 MiB. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido.':'Public: up to 5 GiB in chunks. Vaults: up to 500 MiB. ZIP billing uses the larger of the archive and expanded content.',
+ 'Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. Ficheiros públicos até 5 GiB usam envio retomável. São necessários os seis nós online.':'Micro: up to 5 MiB · Standard: up to 50 MiB · Heavy: up to 500 MiB. ZIPs with index.html at the root open as websites; other ZIPs open as Drive. Public files up to 5 GiB use resumable uploads. All six nodes must be online.',
+ 'UPDATE: 10 até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional. Taxa de rede à parte.':'UPDATE: 10 up to 100 MiB; 50 up to 500 MiB; 100 up to 1 GiB; 150 up to 2 GiB; +50 per additional GiB. Network fee is separate.',
+ 'Regra UPDATE por tamanho até 5 GiB. Pagamento indisponível neste serviço.':'Size-based UPDATE pricing up to 5 GiB. Payments unavailable on this service.',
+ 'O ficheiro ultrapassa o máximo público de 5 GiB. Reduz o tamanho antes de publicar.':'The file exceeds the public 5 GiB limit. Reduce its size before publishing.',
+ 'Pausar envio':'Pause upload','Envio pausado. Seleciona o mesmo ficheiro e continua para retomar.':'Upload paused. Select the same file and continue to resume.',
+ 'O conteúdo do ZIP alterou o escalão. Revê o novo preço e continua; o envio por blocos fica guardado.':'The ZIP contents changed the tier. Review the new price and continue; uploaded chunks are retained.'
 });
 const patterns=[
   [/^(KasWare|Kastle) · trocar carteira$/,(_,name)=>`${name} · switch wallet`],

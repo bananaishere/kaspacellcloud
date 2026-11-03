@@ -1,6 +1,7 @@
 import AdmZip from 'adm-zip';
 import { inflateRawSync,crc32 } from 'node:zlib';
-import {recommendedTier,PILOT_UPLOAD_LIMIT} from './upload-policy.mjs';
+import {recommendedTier} from './upload-policy.mjs';
+import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from './large-policy.mjs';
 import {readVaultHeader,VAULT_FILE} from './vault-format.mjs';
 export function inspectUpload(bytes,name){
   if(typeof name!=='string'||!name||name.length>240||/[\\/:\u0000-\u001f\u007f]/.test(name)||name==='.'||name==='..')throw Error('INVALID_UPLOAD_NAME');

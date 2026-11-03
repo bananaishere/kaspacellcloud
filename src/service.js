@@ -1,3 +1,4 @@
+import {publishResumable} from './large-upload-client.js';
 const base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
 import {UPLOAD_TIMEOUT_MS} from './upload-policy.js';
 let accessToken='';
@@ -32,7 +33,10 @@ export async function request(route,body,signal){
   const data=await r.json().catch(()=>{throw Object.assign(Error('O serviço de armazenamento devolveu uma resposta inválida.'),{source:'storage'});});
   if(!r.ok)throw responseError(r.status,data,'Falha no serviço');return data;
 }
-export function publish(file,tier,onProgress,{authorPublicKey}={}){
+export const shouldStreamFile=file=>Number.isSafeInteger(file.size)&&!/\.ccvault$/i.test(file.name)&&(file.size>64*1024**2||/\.zip$/i.test(file.name));
+export function publish(file,tier,onProgress,{authorPublicKey,signal}={}){
+  if(shouldStreamFile(file))return publishResumable(file,tier,onProgress,{authorPublicKey,signal,request,sendChunk:async(id,index,bytes,digest,signal)=>{const response=await storageFetch(base+'/api/uploads/chunk?id='+id+'&index='+index+'&sha256='+digest,{method:'POST',headers:{'Content-Type':'application/octet-stream',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:bytes,signal});const data=await response.json();if(!response.ok)throw responseError(response.status,data,'UPLOAD_CHUNK_FAILED');return data;}});
+
   return new Promise((resolve,reject)=>{
     function send(attempt){
     const xhr=new XMLHttpRequest();xhr.open('POST',base+'/api/publish?name='+encodeURIComponent(file.name)+'&tier='+encodeURIComponent(tier)+(authorPublicKey?'&author_pubkey='+encodeURIComponent(authorPublicKey):''));

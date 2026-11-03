@@ -1,6 +1,6 @@
 import {schnorr} from '@noble/curves/secp256k1.js';
 import {blake2b} from '@noble/hashes/blake2.js';
-import {PILOT_UPLOAD_LIMIT} from './upload-policy.js';
+import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
 import {readVaultHeader,vaultPrefix,validateVaultHeader} from '../lab/lib/vault-format.mjs';
 const utf8=value=>new TextEncoder().encode(value),hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const unhex=value=>Uint8Array.from(value.match(/../g)||[],b=>parseInt(b,16));

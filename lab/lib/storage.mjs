@@ -79,9 +79,10 @@ export class Storage {
     const bytes=Buffer.concat(chunks);
     if(bytes.length!==file.length||hash(bytes)!==file.sha256)throw Error('FILE_HASH_MISMATCH');return bytes;
   }
-  async repair(id){
+  async repair(id,{shouldYield=()=>false}={}){
     const manifest=await this.manifest(id);let repaired=0,missingCells=0;const missingManifestNodes=[];
     for(const file of manifestEntries(manifest))for(const stripe of file.stripes){
+      if(shouldYield())return {repaired,missingCells,missingManifestNodes,deferred:true,manifestReplicasRepaired:0};
       const reconstructed=encode(await this.stripe(stripe));
       for(let i=0;i<N;i++){try{await this.cluster.get(i%6,stripe.digests[i]);}catch{if(this.cluster.isOnline(i%6)){try{await this.cluster.put(i%6,stripe.digests[i],reconstructed[i]);if(hash(await this.cluster.get(i%6,stripe.digests[i]))!==stripe.digests[i])throw Error('REPAIR_VERIFICATION_FAILED');repaired++;}catch{missingCells++;}}else missingCells++;}}
     }

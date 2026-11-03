@@ -1,3 +1,4 @@
+import {MANIFEST_LIMIT} from './large-policy.mjs';
 import { fork } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,7 +27,7 @@ export class Cluster {
   async putManifest(i,id,bytes){const r=await fetch(this.url(i,'manifests/'+id),{method:'PUT',body:bytes,signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error('MANIFEST_STORE_FAILED');}
   async putRegistry(i,id,chain){await boundedBytes(await fetch(this.url(i,'registry/'+id),{method:'PUT',body:JSON.stringify(chain),signal:AbortSignal.timeout(10000)}),1024);}
   async getRegistry(i,id){const r=await fetch(this.url(i,'registry/'+id),{signal:AbortSignal.timeout(2000)});if(r.status===404){await r.body?.cancel();return null;}return JSON.parse((await boundedBytes(r,4*1024*1024)).toString());}
-  async getManifest(i,id){const b=await boundedBytes(await fetch(this.url(i,'manifests/'+id),{signal:AbortSignal.timeout(2000)}),4*1024*1024);if(hash(b)!==id)throw Error('MANIFEST_TAMPERED');return b;}
+  async getManifest(i,id){const b=await boundedBytes(await fetch(this.url(i,'manifests/'+id),{signal:AbortSignal.timeout(2000)}),MANIFEST_LIMIT);if(hash(b)!==id)throw Error('MANIFEST_TAMPERED');return b;}
   async listManifests(){const lists=await Promise.all(Array.from({length:6},async(_,i)=>{try{return JSON.parse((await boundedBytes(await fetch(this.url(i,'inventory'),{signal:AbortSignal.timeout(2000)}),1024*1024)).toString()).ids;}catch{return [];}}));return [...new Set(lists.flat())].filter(id=>/^[a-f0-9]{64}$/.test(id));}
   async status(){return Promise.all(Array.from({length:6},async(_,i)=>{try{const data=JSON.parse((await boundedBytes(await fetch(this.url(i,'health'),{signal:AbortSignal.timeout(2000)}),4096)).toString());if(data.id!==i)throw Error('NODE_ID_MISMATCH');return {...data,id:i,online:true};}catch{return {id:i,online:false,files:0,bytes:0};}}));}
 }

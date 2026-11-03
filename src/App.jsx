@@ -1,10 +1,12 @@
+import {deploymentPrice} from './upload-policy.js';
+import {LEGACY_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
 import {StorageUsage} from './StorageUsage.jsx';
 import { useEffect, useState, useRef,useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { uiReact as React } from './ui-language.jsx';
 import {CheckCircle2, RefreshCw, Upload, FileCode} from 'lucide-react';
 import { PROTOCOL_CONFIG } from './config/protocol';
-import { request, publish, inspectUpload, setAccessToken } from './service';
+import { request, publish, inspectUpload, setAccessToken, shouldStreamFile } from './service';
 import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
@@ -40,7 +42,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const [serviceError, setServiceError] = useState('');
   const [privateAccess, setPrivateAccess] = useState(false);
   const [accessCode, setAccessCode] = useState('');
-  const processingRef=useRef(false);
+  const processingRef=useRef(false),uploadAbort=useRef(null);
   const walletConnection=useRef(null),[wallet,setWallet]=useState(null);
   const updateWallet=useCallback(value=>{setWallet(value);onWallet(value);},[onWallet]);
   const ownershipEnabled=service?.ownership?.ownedAliasesEnabled===true;
@@ -73,13 +75,16 @@ export default function App({page,openRequest,onService,onWallet}) {
     MICRO: { name: 'Micro App', price: PROTOCOL_CONFIG.PRICING_TIERS.MICRO, size: 'Até 5 MiB', desc: 'Ideal para landing pages e micro-sites estáticos.' },
     STANDARD: { name: 'Standard (Base)', price: PROTOCOL_CONFIG.PRICING_TIERS.STANDARD, size: 'Até 50 MiB', desc: 'Para PWAs e aplicações estáticas com vários recursos.' },
     HEAVY: { name: 'Heavy App', price: PROTOCOL_CONFIG.PRICING_TIERS.HEAVY, size: 'Até 500 MiB', desc: 'Disponível em testnet-10' },
-    UPDATE: { name: 'Updates / Fixes', price: PROTOCOL_CONFIG.PRICING_TIERS.UPDATE, size: 'Até 500 MiB', desc: 'Atualização assinada pelo autor, mantendo o mesmo endereço.' }
+    SUPER_HEAVY:{name:'Super Heavy',price:500,size:'Até 1 GiB',desc:'Upload por blocos'},
+    ENTERPRISE:{name:'Enterprise',price:800,size:'Até 2 GiB',desc:'Upload por blocos'},
+    ENTERPRISE_PLUS:{name:'Enterprise Plus',price:1000,size:'Até 5 GiB',desc:'800 + 200 por GiB adicional acima de 2 GiB'},
+    UPDATE: { name: 'Updates / Fixes', price: PROTOCOL_CONFIG.PRICING_TIERS.UPDATE, size: 'Até 5 GiB', desc: 'Atualização assinada pelo autor, mantendo o mesmo endereço.' }
   };
 
-  const currentPrice = targetApp?(updateQuote?.priceKas??pricing.UPDATE.price):pricing[selectedTier].price;
+  const currentPrice = targetApp?(updateQuote?.priceKas??pricing.UPDATE.price):deploymentPrice(selectedTier,checkedSize);
   const founderFee = (currentPrice * PROTOCOL_CONFIG.FOUNDER_FEE_PERCENTAGE).toFixed(2);
   const p2pFee = (currentPrice * PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE).toFixed(2);
-  const validation=uploadedFile?uploadValidation(checkedSize,selectedTier,service?.limits?.maxUploadBytes):null;
+  const validation=uploadedFile?uploadValidation(checkedSize,selectedTier,isPrivate?LEGACY_UPLOAD_LIMIT:service?.limits?.maxUploadBytes):null;
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -99,7 +104,7 @@ export default function App({page,openRequest,onService,onWallet}) {
         else if(/\.zip$/i.test(uploadedFile.name)){try{info=await inspectZipLocal(uploadedFile);}catch{info={sizeBytes:uploadedFile.size,mode:null,pendingBackend:true};}}
         else info={sizeBytes:uploadedFile.size,mode:/\.html?$/i.test(uploadedFile.name)?'web':'drive'};
         if(cancelled)return;const tier=recommendedTier(info.sizeBytes);setCheckedSize(info.sizeBytes);setUploadMode(info.mode);setSelectedTier(current=>tierAfterUpload(current,info.sizeBytes));setInspection('ready');
-        setTierNotice(info.pendingBackend?'Plano provisório: este ZIP será validado ao confirmares o Deploy. Nenhum ficheiro foi enviado.':tier?`Escalão selecionado: ${tier} · ${pricing[tier].price} tKAS. Tamanho considerado: ${(info.sizeBytes/1048576).toFixed(2)} MiB.`:'O ficheiro excede 500 MiB.');
+        setTierNotice(info.pendingBackend?'Plano provisório: este ZIP será validado ao confirmares o Deploy. Nenhum ficheiro foi enviado.':tier?`Escalão selecionado: ${tier} · ${deploymentPrice(tier,info.sizeBytes)} tKAS. Tamanho considerado: ${(info.sizeBytes/1048576).toFixed(2)} MiB.`:'O ficheiro excede 5 GiB.');
       }catch(error){if(!cancelled){setInspection('failed');setError('Não foi possível validar o ficheiro: '+error.message);}}
     }
     preview();return()=>{cancelled=true;};
@@ -108,13 +113,13 @@ export default function App({page,openRequest,onService,onWallet}) {
   const handleProcessAndDeploy = async () => {
     if (!uploadedFile || processingRef.current) return;
     if(ownershipEnabled&&!publicationName.trim()){setError('Dá um nome à publicação antes de carregar o ficheiro.');return;}
-    if(inspection!=='ready'||uploadValidation(checkedSize,selectedTier,service?.limits?.maxUploadBytes).blocked){setError('O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.');return;}
+    if(inspection!=='ready'||uploadValidation(checkedSize,selectedTier,isPrivate?LEGACY_UPLOAD_LIMIT:service?.limits?.maxUploadBytes).blocked){setError('O tamanho do ficheiro ou ZIP ainda não foi validado para este escalão. Consulta os avisos.');return;}
     if(testnetDeploy&&(targetAppId&&!service?.ownership?.updatePaymentsEnabled||selectedTier==='UPDATE'&&!targetAppId)){setError('O pagamento UPDATE continua desativado. Desmarca a preparação do pagamento para testar apenas autoria.');return;}
     processingRef.current=true;
     setIsProcessing(true);
     setSliceProgress(0);setError('');setDeployment(null);
     try{
-      if(/\.zip$/i.test(uploadedFile.name)){
+      if(/\.zip$/i.test(uploadedFile.name)&&!shouldStreamFile(uploadedFile)){
         const inspected=await inspectUpload(uploadedFile);
         if(inspected.sizeBytes!==checkedSize){setCheckedSize(inspected.sizeBytes);setSelectedTier(recommendedTier(inspected.sizeBytes));setTierNotice('Plano confirmado pelo conteúdo descomprimido. Revê os valores antes de continuar.');throw Error('O tamanho validado alterou o plano. Revê os valores e continua novamente.');}
       }
@@ -123,7 +128,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       const account=ownershipEnabled&&bindAuthor?await walletConnection.current?.current():null;
       if(ownershipEnabled&&bindAuthor&&(!account?.messageSigningSupported||account.network!=='testnet-10'))throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
       if(targetApp&&account?.publicKey!==targetApp.author_pubkey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
-      const result=await publish(uploadedFile,selectedTier,setSliceProgress,{authorPublicKey:account?.publicKey});
+      uploadAbort.current=new AbortController();const result=await publish(uploadedFile,selectedTier,setSliceProgress,{authorPublicKey:account?.publicKey,signal:uploadAbort.current.signal});
       const existing=service.apps?.find(app=>app.ownershipVerified&&(targetAppId?app.id===targetAppId&&app.current===result.id:app.rootManifestId===result.id));
       setDeployment({...result,alreadyApplied:Boolean(existing)});
       {
@@ -134,7 +139,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       await refresh();
       if(testnetDeploy)setPaymentRequest({manifestId:result.id,name:publicationName.trim()||uploadedFile.name,updateIntent:paymentIntent,requestSignature:true,nonce:Date.now()});
     }
-    catch(e){setError(e.message);await refresh();}
+    catch(e){if(e.metadata){setCheckedSize(e.metadata.sizeBytes);setSelectedTier(e.metadata.recommendedTier);}setError(e.name==='AbortError'?'Envio ou acompanhamento pausado. Continua com o mesmo ficheiro; os blocos recebidos ficam guardados. A verificação já iniciada continua no motor.':e.message);await refresh();}
     finally{setIsProcessing(false);processingRef.current=false;}
   };
 
@@ -142,7 +147,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     if(processingRef.current||paymentBusy||ownershipBusy)throw Error('Conclui a operação atual antes de criar outro cofre.');
     if(!ownershipEnabled||service?.privateVaults?.enabled!==true||online<6)throw Error('Liga o laboratório de autoria com os seis nós disponíveis.');
     const account=await walletConnection.current.current();if(account.network!=='testnet-10'||account.publicKey!==owner||!account.signingSupported)throw Error('VAULT_WALLET_CHANGED');
-    const tier=recommendedTier(file.size);if(!tier||file.size>PILOT_UPLOAD_LIMIT)throw Error('O cofre excede 500 MiB.');
+    const tier=recommendedTier(file.size);if(!tier||file.size>LEGACY_UPLOAD_LIMIT)throw Error('O cofre excede 500 MiB.');
     processingRef.current=true;setIsProcessing(true);setError('');
     try{
       const result=await publish(file,tier,setSliceProgress,{authorPublicKey:owner});
@@ -174,11 +179,12 @@ export default function App({page,openRequest,onService,onWallet}) {
             {ownershipEnabled&&<><ol className="publication-steps" aria-label="Etapas da publicação"><li className={!activeDraft?'active':'done'}><b>01</b><span>Nome e ficheiro</span></li><li className={isProcessing?'active':activeDraft?'done':''}><b>02</b><span>Guardar e verificar</span></li><li className={activeProgress?.stage==='payment'||activeProgress?.stage==='tracking'?'active':activeDraft?'done':''}><b>03</b><span>Pagamento</span></li><li className={activeProgress?.stage==='ownership'?'active':activeProgress?.complete?'done':''}><b>04</b><span>Autoria e conclusão</span></li></ol>
               {draftWarning&&<p role="alert">{draftWarning}</p>}
               {!activeDraft&&pendingDrafts.length>0&&<details className="draft-shelf"><summary>Retomar uma publicação por concluir</summary>{pendingDrafts.map(draft=><div className="draft-row" key={draft.id}><span>{draft.name} · {draft.fileName}</span><button type="button" disabled={isProcessing} onClick={()=>resumeDraft(draft)}>Retomar publicação</button></div>)}</details>}
-              {targetApp&&<div className="access-note"><div><strong>Atualizar: {targetApp.name}</strong><p>O endereço mantém-se. A versão atual só muda depois de assinares.</p><p>{service.ownership.updatePaymentsEnabled?'UPDATE ativo em testnet: 10 até 100 MiB; 50 acima de 100 MiB. Taxa de rede à parte.':'Regra UPDATE: 10 até 100 MiB; 50 acima de 100 MiB. Ativação financeira ainda indisponível neste serviço.'}</p>{updateQuote&&<div className="update-price-preview"><strong>Preço previsto da atualização</strong>{updateQuote.blocked?<p>{updateQuote.reason}</p>:<><p>Capacidade paga: {updateQuote.paidTier} · {updateQuote.capacityBytes/1048576} MiB</p><p>Nova versão: {(checkedSize/1048576).toFixed(2)} MiB · {updateQuote.newTier}</p><p><span>Taxa fixa UPDATE:</span> {updateQuote.priceKas} tKAS</p></>}</div>}<button type="button" disabled={isProcessing} onClick={()=>startPublication()}>Criar outra publicação</button></div></div>}
+              {targetApp&&<div className="access-note"><div><strong>Atualizar: {targetApp.name}</strong><p>O endereço mantém-se. A versão atual só muda depois de assinares.</p><p>{service.ownership.updatePaymentsEnabled?'UPDATE: 10 até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional. Taxa de rede à parte.':'Regra UPDATE por tamanho até 5 GiB. Pagamento indisponível neste serviço.'}</p>{updateQuote&&<div className="update-price-preview"><strong>Preço previsto da atualização</strong>{updateQuote.blocked?<p>{updateQuote.reason}</p>:<><p>Capacidade paga: {updateQuote.paidTier} · {updateQuote.capacityBytes/1048576} MiB</p><p>Nova versão: {(checkedSize/1048576).toFixed(2)} MiB · {updateQuote.newTier}</p><p><span>Taxa fixa UPDATE:</span> {updateQuote.priceKas} tKAS</p></>}</div>}<button type="button" disabled={isProcessing} onClick={()=>startPublication()}>Criar outra publicação</button></div></div>}
 
               {activeDraft&&<div className="draft-completion"><div className="access-note"><div><strong>{activeDraft.name}</strong><p>{activeDraft.fileName}</p><p>Ficheiro guardado e verificado. Conclui os passos abaixo nesta página; não precisas de o carregar novamente.</p></div></div>{!isPrivate&&<button type="button" disabled={ownershipBusy||paymentBusy} onClick={()=>go('apps')}>Continuar mais tarde na Biblioteca</button>}</div>}
 
             </>}
+            {isProcessing&&shouldStreamFile(uploadedFile||{})&&<button type="button" onClick={()=>uploadAbort.current?.abort()}>Pausar e retomar mais tarde</button>}
             {!activeDraft&&<>
             <section className="publication-setup"><div className="publication-privacy publication-entry"><strong>Destino da publicação</strong><div className="publication-actions"><button type="button" aria-pressed={!isPrivate} disabled={isProcessing||vaultBusy} onClick={()=>setIsPrivate(false)}>Público · Biblioteca</button><button type="button" aria-pressed={isPrivate} disabled={isProcessing||vaultBusy||Boolean(targetApp)} onClick={()=>setIsPrivate(true)}>Privado · Cofres</button></div><p>{isPrivate?'Conclui o Deploy aqui. Depois do pagamento e da autoria, o conteúdo fica em Cofres, protegido por carteira e palavra-passe.':'Depois de concluir o Deploy, o conteúdo fica na Biblioteca e pode ser aberto por quem tiver o link.'}</p></div>{!activeDraft&&<div className="publication-name"><label>{isPrivate?'Nome privado':'Nome da publicação'}<input value={publicationName} onChange={event=>setPublicationName(event.target.value)} maxLength={80} placeholder="Ex.: Fotografias da viagem" disabled={isProcessing||vaultBusy||Boolean(targetApp)} required/></label><p>{isPrivate?'Este nome fica cifrado e só aparece depois do desbloqueio.':'Este nome identifica o conteúdo na Biblioteca. Depois de assinado, fica associado ao endereço estável.'}</p></div>}</section>{ownershipEnabled&&!activeDraft&&!isPrivate&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído na Biblioteca.</p>{!ownershipReady&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
             <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
@@ -187,7 +193,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               </h3>
 
               {!targetApp&&<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {Object.keys(pricing).filter(key=>key!=='UPDATE').map((tierKey) => (
+                {Object.keys(pricing).filter(key=>key!=='UPDATE'&&(!isPrivate||TIER_LIMITS[key]<=LEGACY_UPLOAD_LIMIT)).map((tierKey) => (
                   <button
                     key={tierKey}
                     disabled={isProcessing||inspecting||vaultBusy} onClick={() => {setSelectedTier(tierKey);setTierNotice('');}}
@@ -198,14 +204,14 @@ export default function App({page,openRequest,onService,onWallet}) {
                     }`}
                   >
                     <div className="font-bold text-sm">{pricing[tierKey].name}</div>
-                    <div className="text-xs text-cyan-400 font-mono mt-1">{pricing[tierKey].price} tKAS</div>
+                    <div className="text-xs text-cyan-400 font-mono mt-1">{deploymentPrice(tierKey,checkedSize||0)} tKAS</div>
                     <div className="pricing-limit">{pricing[tierKey].size}</div>
-                    {tierKey==='HEAVY'&&<div className="pricing-availability">{pricing[tierKey].desc}</div>}
+                    {['HEAVY','ENTERPRISE_PLUS'].includes(tierKey)&&<div className="pricing-availability">{pricing[tierKey].desc}</div>}
                   </button>
                 ))}
               </div>}
 
-              {!targetApp&&<p className="pricing-capacity-note">Até 500 MiB por publicação em testnet-10. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido.</p>}
+              {!targetApp&&<p className="pricing-capacity-note">Público: até 5 GiB por blocos. Cofres: até 500 MiB. Para ZIPs, considera-se o maior entre o arquivo e o conteúdo descomprimido.</p>}
               <div className="border-2 border-dashed border-slate-800 hover:border-cyan-500/50 rounded-2xl p-8 text-center space-y-3 bg-slate-950/50 transition">
                 <FileCode className="w-10 h-10 text-slate-500 mx-auto" />
                 <div className="text-sm text-slate-300">Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.</div>
@@ -226,8 +232,8 @@ export default function App({page,openRequest,onService,onWallet}) {
               {uploadedFile&&checkedSize>uploadedFile.size&&<p className="text-sm text-slate-400">{isPrivate?'Tamanho cifrado considerado:':'Tamanho descomprimido considerado:'} {(checkedSize/1048576).toFixed(2)} MiB.</p>}
               {validation?.blocked&&<div role="alert" className="operation-error space-y-2">
                 {validation.excessBytes>0&&<p>O ficheiro excede o escalão {selectedTier} ({TIER_LIMITS[selectedTier]/1048576} MiB) em {(validation.excessBytes/1048576).toFixed(2)} MiB ({validation.excessBytes.toLocaleString('pt-PT')} bytes).</p>}
-                {!validation.recommended&&<p>O ficheiro ultrapassa o máximo Heavy de 500 MiB. Reduz o tamanho antes de publicar.</p>}
-                {validation.excessBytes>0&&validation.recommended&&selectedTier!==validation.recommended&&<button type="button" disabled={isProcessing} onClick={()=>{setSelectedTier(validation.recommended);setTierNotice('Escalão recomendado selecionado.');setError('');}}>Mudar para {validation.recommended} · {pricing[validation.recommended].price} KAS</button>}
+                {!validation.recommended&&<p>O ficheiro ultrapassa o máximo público de 5 GiB. Reduz o tamanho antes de publicar.</p>}
+                {validation.excessBytes>0&&validation.recommended&&selectedTier!==validation.recommended&&<button type="button" disabled={isProcessing} onClick={()=>{setSelectedTier(validation.recommended);setTierNotice('Escalão recomendado selecionado.');setError('');}}>Mudar para {validation.recommended} · {deploymentPrice(validation.recommended,checkedSize)} tKAS</button>}
                 {validation.transportExceeded&&<p>Este serviço aceita até {validation.operationalLimit/1048576} MiB por publicação.</p>}
               </div>}
 
@@ -273,7 +279,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               )}
 
               {error&&<p role="alert" className="operation-error">{error}</p>}
-              <p className="text-xs text-slate-400">Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. São necessários os seis nós online.</p>
+              <p className="text-xs text-slate-400">Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. Ficheiros públicos até 5 GiB usam envio retomável. São necessários os seis nós online.</p>
               {deployment && (
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
                   <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">

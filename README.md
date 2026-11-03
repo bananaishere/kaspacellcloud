@@ -4,6 +4,8 @@
 palavra-passe, sem nomes em claro no armazenamento. Usar apenas ficheiros de teste
 e validar reabertura com a extensão instalada. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
 
+**Uploads públicos grandes:** transporte retomável até 5 GiB, com preços por tamanho e gateway em streaming. Cofres continuam até 500 MiB. Ver [limites, preços e ensaio real](docs/LARGE_UPLOADS.md).
+
 **Prioridade atual:** validação local do utilizador com KasWare/Kastle em
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
@@ -24,8 +26,7 @@ continuam locais, com RPC e envio testnet controlado configurados.
 O [fluxo atual](docs/PUBLICATION_WORKFLOW.md) concentra upload, pagamento e autoria
 num resumo em Deploy; Pendentes são retomados na Biblioteca e Histórico consulta
 recibos por nome. UPDATE/rollback custa 10 tKAS até 100 MiB ou 50 acima de 100 até
-500 MiB, mais taxa de rede, mantendo o endereço. O transporte local aceita 500
-MiB, tanto no arquivo como no total expandido. Links assinados incluem nome
+500 MiB; os novos tamanhos usam 100 até 1 GiB, 150 até 2 GiB e +50 por GiB adicional, mais taxa de rede, mantendo o endereço. O transporte público local aceita até 5 GiB por blocos; Cofres mantém 500 MiB. Ver [uploads grandes](docs/LARGE_UPLOADS.md). Links assinados incluem nome
 normalizado e identificador da raiz; links antigos continuam aceites.
 
 O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
@@ -148,7 +149,7 @@ Abrir http://127.0.0.1:5188. O comando compila e inicia backend (:5220), gateway
 | Kaspa: construção de transações testnet | SDK e fixtures; fluxo testnet real aprovado com KasWare |
 | Descoberta P2P, PoR e incentivos | Ainda não implementados |
 
-Limite local: 500 MiB por upload; Micro 5 MiB, Standard 50 MiB e Heavy 500 MiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy custa 250 tKAS em testnet. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
+Limite público local: 5 GiB por blocos; Cofres: 500 MiB. Micro 5 MiB, Standard 50 MiB, Heavy 500 MiB, Super Heavy 1 GiB, Enterprise 2 GiB e Enterprise Plus 5 GiB. O backend também verifica o tamanho expandido do ZIP contra o plano. Heavy custa 250 tKAS em testnet. Banana Arcade continua a depender de Tailwind e Font Awesome por CDN.
 
 ## GitHub e Vercel
 

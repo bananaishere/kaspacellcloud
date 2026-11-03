@@ -1,3 +1,4 @@
+import {MANIFEST_LIMIT} from './lib/large-policy.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -60,12 +61,12 @@ const server=http.createServer(async(req,res)=>{
     }
     const isManifest=req.url.startsWith('/manifests/'),digest=req.url.slice(isManifest?11:1);
     if(!/^[a-f0-9]{64}$/.test(digest)){json(res,{error:'INVALID_DIGEST'},400);return;}
-    const file=path.join(isManifest?manifests:directory,digest),limit=isManifest?4*1024*1024:131072;
+    const file=path.join(isManifest?manifests:directory,digest),limit=isManifest?MANIFEST_LIMIT:131072;
     if(req.method==='PUT'){
       const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>limit)throw Error('TOO_LARGE');chunks.push(chunk);}
       const bytes=Buffer.concat(chunks);if(!isManifest&&bytes.length!==131072)throw Error('INVALID_CELL_SIZE');if(hash(bytes)!==digest)throw Error('HASH_MISMATCH');
       const operation=writes.then(async()=>{
-        let existing=0;try{existing=(await fs.stat(file)).size;}catch(e){if(e.code!=='ENOENT')throw e;}
+        let existing=0;try{existing=(await fs.stat(file)).size;if(existing===bytes.length&&hash(await fs.readFile(file))===digest)return;}catch(e){if(e.code!=='ENOENT')throw e;}
         if(used-existing+bytes.length>quota)throw Error('NODE_QUOTA_EXCEEDED');
         const temp=file+'.'+randomUUID()+'.tmp';
         try{await fs.writeFile(temp,bytes);await fs.rename(temp,file);}catch(e){await fs.unlink(temp).catch(()=>{});throw e;}

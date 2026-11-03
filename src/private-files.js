@@ -1,5 +1,5 @@
 import {unzipSync} from 'fflate';
-import {PILOT_UPLOAD_LIMIT} from './upload-policy.js';
+import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
 export function privateFiles(bytes,info){
  if(!/\.zip$/i.test(info.fileName))return [{name:info.fileName,bytes}];
  let total=0,count=0;const names=new Set();

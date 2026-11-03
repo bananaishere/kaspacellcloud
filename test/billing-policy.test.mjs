@@ -18,7 +18,7 @@ test('billing derives the exact cheapest tier from manifest bytes; UPDATE and un
   }
   assert.equal(publicationSize({files:[{length:100},{length:200}],uploadBytes:6*MiB}),6*MiB);
   assert.equal(publicationBilling({files:[{length:100}],uploadBytes:6*MiB},'STANDARD').tier,'STANDARD');
-  assert.throws(()=>publicationBilling({files:[{length:500*MiB+1}]},'HEAVY'),/PILOT_BILLING_LIMIT/);
+  assert.throws(()=>publicationBilling({files:[{length:5*1024**3+1}]},'HEAVY'),/PILOT_BILLING_LIMIT/);
   for(const value of [NaN,-1,1.5,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>publicationSize({files:[{length:value}]}),/BILLING/);
   assert.throws(()=>publicationSize({files:[{length:1}],uploadBytes:-1}),/BILLING/);
 });
@@ -49,4 +49,14 @@ test('archive upload size is hash-bound and survives reload; unchanged HTML keep
   const archive=await storage.publish(files,{uploadBytes:6*MiB});assert.notEqual(archive.id,legacy.id);
   const reloaded=new Storage({},root),manifest=await reloaded.manifest(archive.id);assert.equal(publicationSize(manifest),6*MiB);assert.equal(publicationBilling(manifest,'STANDARD').tier,'STANDARD');
   const file=path.join(root,archive.id+'.json');manifest.uploadBytes=1;await fs.writeFile(file,JSON.stringify(manifest));await assert.rejects(()=>reloaded.manifest(archive.id),/TAMPERED/);
+});
+
+test('5 GiB billing reaches the atomic transaction and independent browser verifier with 1400 total and exact 95/5',()=>{
+  const sizeBytes=5*1024**3,tier='ENTERPRISE_PLUS';
+  assert.equal(publicationBilling({files:[{length:sizeBytes}]},tier).tier,tier);
+  const args={networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes,virtualDaaScore:'100',utxos:[{outpoint:{transactionId:'11'.repeat(32),index:0},amount:'300000000000',scriptPublicKey:k.payToAddressScript(address).toJSON(),blockDaaScore:'10',isCoinbase:false}]};
+  const plan={...prepareTestnetPayment(args),chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:'PUBLISH',manifestId,tier,sizeBytes}};
+  assert.equal(plan.totalSompi,'140000000000');assert.equal(plan.treasurySompi,'7000000000');assert.equal(plan.poolSompi,'133000000000');
+  assert.equal(verifyPaymentReview(plan,{address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes}).verified,true);
+  assert.throws(()=>verifyPaymentReview({...plan,totalSompi:'100000000000'},{address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes}));
 });

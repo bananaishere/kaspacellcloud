@@ -1,3 +1,6 @@
+import {ResumableUploads} from './lib/resumable-uploads.mjs';
+import {LEGACY_UPLOAD_LIMIT,UPLOAD_CHUNK_BYTES,LARGE_UPLOAD_LIMIT} from './lib/large-policy.mjs';
+import {readEntryStream} from './lib/stream-storage.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -60,13 +63,14 @@ for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publi
 const repairInterval=Number(process.env.CELLCLOUD_REPAIR_INTERVAL_MS??30000);
 if(!Number.isSafeInteger(repairInterval)||repairInterval<0||repairInterval>0&&repairInterval<5000)throw Error('INVALID_REPAIR_INTERVAL');
 if(storage.allowDegraded&&repairInterval===0)throw Error('DEGRADED_WRITES_REQUIRE_AUTOMATIC_REPAIR');
-const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy,registryRepair:()=>versions.repair(),intervalMs:repairInterval});
+const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy||Boolean(uploads.job),registryRepair:()=>versions.repair(),intervalMs:repairInterval});
 function originUrl(label){return `${scheme}://${label}.${domain}${publicPort?':'+publicPort:''}/`;}
 function siteUrl(id){return originUrl(id.slice(0,32));}
 function appInfo(app){return {...app,url:originUrl(publicationLabel(app))};}
 function allApps(){return [...versions.apps.map(app=>({...app,legacyReadOnly:ownedAliases})),...(ownership?.apps()||[])];}
 function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(value));}
-async function body(req,max=PILOT_UPLOAD_LIMIT){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}return Buffer.concat(chunks);}
+async function body(req,max=LEGACY_UPLOAD_LIMIT){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('UPLOAD_SIZE_LIMIT_EXCEEDED');chunks.push(b);}return Buffer.concat(chunks);}
+const uploads=new ResumableUploads({root:path.join(dataRoot,'uploads'),storage,onComplete:async({id,manifest},sizeBytes)=>{const result={id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),mode:manifest.mode||'web',hasOriginalArchive:Boolean(manifest.originalArchive),author_pubkey:manifest.author_pubkey,url:siteUrl(id),verified:true,merkleRoots:manifestEntries(manifest).flatMap(f=>f.stripes.map(s=>s.root)),files:manifest.files.map(f=>({name:f.name,bytes:f.length,sha256:f.sha256}))};if(!deployments.some(d=>d.id===id))deployments.push(result);return result;}});await uploads.load();
 const dashboard=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1:'+apiPort);
   try{
@@ -77,6 +81,7 @@ const dashboard=http.createServer(async(req,res)=>{
     if(req.method==='OPTIONS'){res.writeHead(204).end();return;}
     if(token){const digest=value=>createHash('sha256').update(value).digest();if(!timingSafeEqual(digest(req.headers.authorization||''),digest('Bearer '+token))){json(res,{error:'Acesso privado: introduz o código do serviço.'},401);return;}}
     res.setHeader('X-Content-Type-Options','nosniff');
+    if(req.method==='GET'&&url.pathname==='/api/uploads/status'){json(res,uploads.view(uploads.get(url.searchParams.get('id'))));return;}
     if(req.method==='GET'&&url.pathname==='/api/storage/repairs'){json(res,{degradedWritesEnabled:storage.allowDegraded,pending:storage.repairStatus()});return;}
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
@@ -95,17 +100,21 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,foregroundBusy:busy,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,running:maintenance.running,totals:maintenance.totals},privateVaults:{enabled:ownershipEnabled&&ownedAliases,version:1},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,foregroundBusy:busy,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,running:maintenance.running,totals:maintenance.totals},privateVaults:{enabled:ownershipEnabled&&ownedAliases,version:1},limits:{maxUploadBytes:PILOT_UPLOAD_LIMIT,legacyUploadBytes:LEGACY_UPLOAD_LIMIT,privateUploadBytes:LEGACY_UPLOAD_LIMIT,resumable:true,chunkBytes:UPLOAD_CHUNK_BYTES},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     // Ownership only reads immutable manifests and writes its own serialized journal.
     // It may overlap shard repair, but never another foreground storage operation.
     const ownershipRequest=Boolean(ownership)&&['/api/ownership/challenge','/api/ownership/authorize'].includes(url.pathname);
-    if(busy){json(res,{error:'STORAGE_OPERATION_IN_PROGRESS'},409);return;}
+    if(busy||uploads.job&&!ownershipRequest&&!url.pathname.startsWith('/api/uploads/')){json(res,{error:'STORAGE_OPERATION_IN_PROGRESS'},409);return;}
     busy=true;
     try{
       // Reserve the foreground slot before waiting: maintenance finishes its
       // current publication and yields, instead of repeatedly rejecting Deploy.
       if(!ownershipRequest)await maintenance.waitForIdle();
+      if(url.pathname==='/api/uploads/start'){const data=JSON.parse((await body(req,4096)).toString());if(data.author_pubkey&&!ownership)throw Error('EXPERIMENTAL_OWNERSHIP_DISABLED');json(res,await uploads.start(data));return;}
+      if(url.pathname==='/api/uploads/chunk'){const bytes=await body(req,UPLOAD_CHUNK_BYTES);json(res,await uploads.chunk(url.searchParams.get('id'),Number(url.searchParams.get('index')),bytes,url.searchParams.get('sha256')));return;}
+      if(url.pathname==='/api/uploads/inspect'){const data=JSON.parse((await body(req,4096)).toString());json(res,await uploads.inspect(data.id));return;}
+      if(url.pathname==='/api/uploads/finish'){const data=JSON.parse((await body(req,4096)).toString());json(res,await uploads.finish(data.id,data.tier));return;}
       if(url.pathname==='/api/inspect'){const {metadata}=inspectUpload(await body(req),url.searchParams.get('name')||'index.html');json(res,metadata);return;}
       if(url.pathname==='/api/publish'||url.pathname==='/api/demo'){
         const author_pubkey=url.searchParams.get('author_pubkey')??undefined;
@@ -138,13 +147,13 @@ const dashboard=http.createServer(async(req,res)=>{
       }
       if(url.pathname==='/api/repair'){json(res,await storage.repair(data.id));return;}
       if(url.pathname==='/api/verify'){
-        const m=await storage.manifest(data.id),results=[];for(const f of m.files){const b=await storage.read(data.id,f.name);results.push({name:f.name,bytes:b.length,sha256:f.sha256,verified:true});}
-        if(m.originalArchive)await storage.readOriginalArchive(data.id);
+        const m=await storage.manifest(data.id),results=[];for(const f of m.files){if(f.length>64*1024**2){for await(const bytes of readEntryStream(storage,f)){}results.push({name:f.name,bytes:f.length,sha256:f.sha256,verified:true});}else{const b=await storage.read(data.id,f.name);results.push({name:f.name,bytes:b.length,sha256:f.sha256,verified:true});}}
+        if(m.originalArchive)for await(const bytes of readEntryStream(storage,m.originalArchive)){}
         json(res,{verified:true,files:results,...(m.originalArchive?{originalArchiveVerified:true}:{})});return;
       }
       json(res,{error:'NOT_FOUND'},404);
     }finally{busy=false;}
-  }catch(e){json(res,{error:e.message},400);}
+  }catch(e){json(res,{error:e.message,...(e.metadata?{metadata:e.metadata}:{})},e.status||400);}
 });
 const gateway=createGateway({storage,domain,resolveDeployment:host=>{const app=resolvePublicationHost(allApps(),host,domain);return app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);}});
 dashboard.requestTimeout=UPLOAD_TIMEOUT_MS;
@@ -154,3 +163,5 @@ catch(e){await cluster.close();dashboard.close();gateway.close();throw e;}
 async function shutdown(){maintenance.stop();await ownershipPropagation?.stop();await submissions.stopTracking();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);process.on('exit',()=>{for(const child of cluster.children?.values()||[])child.kill();});
 process.on('disconnect',shutdown);
+
+if(process.env.CELLCLOUD_MEMORY_DIAGNOSTICS==='true')setInterval(()=>process.send?.({memory:process.memoryUsage()}),500).unref();

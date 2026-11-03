@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-03T18:43:18.703Z",
+  "passed": true,
+  "tests": [
+    {
+      "file": "real-site-3GiB.zip",
+      "bytes": 3221225472,
+      "manifest": "d28cc1899308251eb7d553399ed0a7d68dceec91222db90896081ece8f2ae163",
+      "seconds": 411.31,
+      "restarts": 1,
+      "reads": [
+        {
+          "route": "/",
+          "bytes": 137,
+          "sha256": "463731991f1fb459a33b7768a3aa8c3847aacdb2bb78f9869de4618c5bbc32da",
+          "seconds": 0.82
+        },
+        {
+          "route": "/assets/world.bin",
+          "bytes": 3221221376,
+          "sha256": "b8fd7e1671fa02e3ab81e8d71f659a3b898712ad8719cfbb90ba8ee7da192689",
+          "seconds": 44.751
+        },
+        {
+          "route": "/?__cellcloud=original-zip",
+          "bytes": 3221225472,
+          "sha256": "74ac7b786b424d5a75d8a5c9aaf4fa6b955c876e7a15a8337de8bc6a26369df1",
+          "seconds": 19.134
+        }
+      ]
+    },
+    {
+      "file": "real-5GiB.bin",
+      "bytes": 5368709120,
+      "manifest": "9964bd64c4736612bdd387180369d58fec232e34a88143cc7fa7f223ecf912b4",
+      "seconds": 408.357,
+      "restarts": 0,
+      "reads": [
+        {
+          "route": "/real-5GiB.bin",
+          "bytes": 5368709120,
+          "sha256": "0c2fa4a7710a35d4e44c6160443e893dfcdbf0e22179f95d8e7abded19e39cb5",
+          "seconds": 24.886
+        },
+        {
+          "route": "/real-5GiB.bin",
+          "bytes": 2001,
+          "sha256": "6470d5d221e64f0f579e7d945c466c83e06f0a8e9689f3220c2d3fb68dadb72e",
+          "seconds": 0.338
+        }
+      ]
+    }
+  ],
+  "peakRssMiB": {
+    "backend": 458,
+    "frontend": 173,
+    "client": 233
+  },
+  "browser": {
+    "passed": true,
+    "name": "real-5GiB.bin",
+    "size": 5368709120,
+    "bytesRead": 5368709120,
+    "chunks": 320,
+    "maxChunkBytes": 16777216,
+    "firstSha256": "fb04ea04f69d7f8590b0c3de81271fb9cdb2de5eca82e78c45e9a8bc5db81e77",
+    "lastSha256": "9cc7fbf67dc77bda5f94eafa3e5e2b772eb66072f316a0b0b291bc95c19c0faa",
+    "seconds": 22.27019999998808,
+    "uiHeartbeats": 222
+  }
+}

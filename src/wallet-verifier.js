@@ -1,4 +1,4 @@
-import {recommendedTier} from './upload-policy.js';
+import {recommendedTier,deploymentPrice} from './upload-policy.js';
 import {paymentPayload,updatePrice,updateIntent} from '../lab/lib/payment-intent.mjs';
 const check=(value,message='TRANSAÇÃO_DIFERENTE_DO_PEDIDO')=>{if(!value)throw Error(message);};
 export function accountScript(address,{testnetOnly=false}={}){
@@ -20,7 +20,7 @@ export function verifyPaymentReview(plan,expected,{now=Date.now()}={}){
   const updating=Boolean(expected.updateIntent);if(updating){const context=updateIntent(expected.updateIntent);check(expected.tier==='UPDATE'&&accountScript(expected.address)==='000020'+context.author_pubkey+'ac','UPDATE_OWNER_WALLET_REQUIRED');check(plan.billing?.operation==='UPDATE'&&Object.entries(context).every(([key,value])=>plan.billing[key]===value),'UPDATE_CONTEXT_CHANGED');}
   if(expected.sizeBytes!==undefined){check(Number.isSafeInteger(expected.sizeBytes)&&expected.sizeBytes>=0&&(updating||recommendedTier(expected.sizeBytes)===expected.tier),'PLANO_INCOMPATÍVEL_COM_O_TAMANHO');check(plan.billing?.operation===(updating?'UPDATE':'PUBLISH')&&plan.billing.manifestId===expected.manifestId&&plan.billing.tier===expected.tier&&plan.billing.sizeBytes===expected.sizeBytes,'COBRANÇA_DIFERENTE_DA_PUBLICAÇÃO');}
   check(Number.isFinite(plan.expiresAt)&&plan.expiresAt>now&&plan.expiresAt<=now+180000,'REVISÃO_EXPIRADA');
-  const price=updating?BigInt(updatePrice(expected.sizeBytes)):{MICRO:50n,STANDARD:100n,HEAVY:250n,UPDATE:10n}[expected.tier];check(price!==undefined);
+  const price=BigInt(updating?updatePrice(expected.sizeBytes):deploymentPrice(expected.tier,expected.sizeBytes));
   const total=price*100000000n,treasury=total*5n/100n,pool=total-treasury,own=accountScript(expected.address,{testnetOnly:true});
   const scripts=[accountScript(expected.treasuryAddress,{testnetOnly:true}),accountScript(expected.poolAddress,{testnetOnly:true}),own];check(new Set(scripts).size===3);
   check(typeof plan.unsignedJson==='string'&&plan.unsignedJson.length<=200000);const tx=JSON.parse(plan.unsignedJson);

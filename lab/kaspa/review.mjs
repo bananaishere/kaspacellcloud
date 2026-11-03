@@ -15,7 +15,7 @@ export class TestnetReview {
     const billing=await this.billing(address,manifestId,tier,updateIntent);
     const existing=this.existingPayment?.({address,manifestId,billing});if(existing)throw Error('PAYMENT_ALREADY_TRACKED: '+existing.transactionId);
     const snapshot=await this.rpc.snapshot(address);
-    const plan={...prepareTestnetPayment({...snapshot,address,networkId:'testnet-10',treasuryAddress:this.treasuryAddress,poolAddress:this.poolAddress,manifestId,tier,update:billing.operation==='UPDATE'?billing:undefined}),billing:{...billing,manifestId},mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:this.now()+120000,draftId:randomUUID(),snapshotCheckedAt:snapshot.checkedAt};
+    const plan={...prepareTestnetPayment({...snapshot,address,networkId:'testnet-10',treasuryAddress:this.treasuryAddress,poolAddress:this.poolAddress,manifestId,tier,sizeBytes:billing.sizeBytes,update:billing.operation==='UPDATE'?billing:undefined}),billing:{...billing,manifestId},mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:this.now()+120000,draftId:randomUUID(),snapshotCheckedAt:snapshot.checkedAt};
     this.drafts.set(plan.draftId,structuredClone(plan));return plan;
   }
   async validate({draftId,signedJson}){

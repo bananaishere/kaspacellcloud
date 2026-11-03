@@ -12,7 +12,7 @@ export class Maintenance {
       const candidates=new Map([...this.deployments(),...(this.storage.allowDegraded?this.storage.repairStatus():[])].map(entry=>[entry.id,entry]));
       for(const d of candidates.values()){
         if(this.isBusy())break;
-        try{const result=await this.storage.repair(d.id);this.totals.shardsRepaired+=result.repaired;this.totals.manifestsRepaired+=result.manifestReplicasRepaired||0;results.push({id:d.id,...result});}catch(e){results.push({id:d.id,error:e.message});}
+        try{const result=await this.storage.repair(d.id,{shouldYield:()=>this.isBusy()});this.totals.shardsRepaired+=result.repaired;this.totals.manifestsRepaired+=result.manifestReplicasRepaired||0;results.push({id:d.id,...result});}catch(e){results.push({id:d.id,error:e.message});}
       }
       this.last={state:this.isBusy()?'yielded':results.some(r=>r.error||r.missingCells||r.missingManifestNodes?.length)||nodes.some(n=>!n.online)?'degraded':'ok',onlineNodes:nodes.filter(n=>n.online).length,at:new Date().toISOString(),results};return this.last;
     }catch(e){this.last={state:'error',at:new Date().toISOString(),error:e.message};return this.last;}

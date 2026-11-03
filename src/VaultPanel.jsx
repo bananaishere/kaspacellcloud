@@ -4,7 +4,7 @@ import {ExternalLink as LinkIcon} from 'lucide-react';
 import {useCallback,useEffect,useRef,useState,useContext} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {request,readVaultBytes} from './service.js';
-import {PILOT_UPLOAD_LIMIT} from './upload-policy.js';
+import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
 import {vaultMasterKey,encryptVault,decryptVault,decryptVaultMetadata} from './vault-crypto.js';
 import {PrivateDrive} from './PrivateDrive.jsx';
 import {readVaultNames,rememberVaultName} from './vault-names.js';

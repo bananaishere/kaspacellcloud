@@ -29,8 +29,8 @@ test('Drive ZIP keeps exact original bytes, serves generic files safely and surv
     const partial=await get(drive,'/foto.png','GET',{Range:'bytes=1-4'});assert.equal(partial.status,206);assert.deepEqual(partial.bytes,image.subarray(1,5));assert.equal((await get(drive,'/foto.png','GET',{Range:'bytes=999999-'})).status,416);
     const verified=await post('verify',{id:drive.id});assert.equal(verified.originalArchiveVerified,true);assert.equal(verified.files.length,5);
     const webZip=new AdmZip(),html=Buffer.from('<h1>Web mode preserved</h1>');webZip.addFile('index.html',html);webZip.addFile('style.css',Buffer.from('body{color:teal}'));const webRaw=webZip.toBuffer(),web=await publish('web.zip',webRaw);assert.equal(web.mode,'web');assert.deepEqual((await get(web)).bytes,html);assert.deepEqual((await get(web,'/?__cellcloud=original-zip')).bytes,webRaw);
-    const single=await publish('nota.txt',note);assert.equal(single.mode,'drive');assert.match((await get(single)).bytes.toString(),/Descarregar ficheiro original/);assert.deepEqual((await get(single,'/nota.txt?__cellcloud=download')).bytes,note);
-    const emptyBytes=new AdmZip().toBuffer(),empty=await publish('vazio.zip',emptyBytes);assert.match((await get(empty)).bytes.toString(),/Arquivo vazio/);assert.deepEqual((await get(empty,'/?__cellcloud=original-zip')).bytes,emptyBytes);
+    const single=await publish('nota.txt',note);assert.equal(single.mode,'drive');assert.match((await get(single)).bytes.toString(),/Download original file/);assert.deepEqual((await get(single,'/nota.txt?__cellcloud=download')).bytes,note);
+    const emptyBytes=new AdmZip().toBuffer(),empty=await publish('vazio.zip',emptyBytes);assert.match((await get(empty)).bytes.toString(),/Empty archive/);assert.deepEqual((await get(empty,'/?__cellcloud=original-zip')).bytes,emptyBytes);
     for(const id of [0,1,2,3])await post('node',{id,action:'stop'});
     assert.deepEqual((await get(drive,'/?__cellcloud=original-zip')).bytes,original);assert.deepEqual((await get(drive,'/foto.png')).bytes,image);
     await post('node',{id:4,action:'stop'});assert.equal((await get(drive,'/?__cellcloud=original-zip')).status,503);

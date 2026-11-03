@@ -1,3 +1,4 @@
+import {MANIFEST_LIMIT} from './large-policy.mjs';
 import fs from 'node:fs/promises';
 import {hash} from './integrity.mjs';
 import {boundedBytes} from './transport.mjs';
@@ -29,6 +30,6 @@ export class RemoteCluster {
   async putOwnership(i,id,snapshot){await boundedBytes(await this.call(i,'ownership/'+id,{method:'PUT',body:JSON.stringify(snapshot)}),4096);}
   async getOwnership(i,id){const response=await this.call(i,'ownership/'+id);if(response.status===404){await response.body?.cancel();return null;}return JSON.parse((await boundedBytes(response,8*1024*1024)).toString());}
   async getOwnershipHead(i,id){const response=await this.call(i,'ownership/'+id+'/head');if(response.status===404){await response.body?.cancel();return null;}return JSON.parse((await boundedBytes(response,16384)).toString());}
-  async getManifest(i,id){const bytes=await boundedBytes(await this.call(i,'manifests/'+id),4*1024*1024);if(hash(bytes)!==id)throw Error('MANIFEST_TAMPERED');return bytes;}
+  async getManifest(i,id){const bytes=await boundedBytes(await this.call(i,'manifests/'+id),MANIFEST_LIMIT);if(hash(bytes)!==id)throw Error('MANIFEST_TAMPERED');return bytes;}
   async listManifests(){const lists=await Promise.all(this.nodes.map(async(_,i)=>{try{const value=JSON.parse((await boundedBytes(await this.call(i,'inventory'),1024*1024)).toString());return Array.isArray(value.ids)?value.ids:[];}catch{return [];}}));return [...new Set(lists.flat())].filter(id=>/^[a-f0-9]{64}$/.test(id));}
 }

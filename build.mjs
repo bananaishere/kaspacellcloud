@@ -12,7 +12,7 @@ const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].ma
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
 const runtimeConfig=frontendConfig();
 await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:'dist/vault.js',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
-await build({absWorkingDir:root,entryPoints:['src/main.jsx'],bundle:true,outdir:'dist',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
+await build({absWorkingDir:root,entryPoints:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:'dist',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
 const css = await postcss([tailwind({content:[path.join(root,'src/**/*.{jsx,js}')],theme:{extend:{colors:{cyan:teal,teal,slate,emerald:teal,purple:teal,violet:teal,gray:slate}}},plugins:[]})]).process(await fs.readFile(path.join(root,'src/theme.css'),'utf8'),{from:path.join(root,'src/theme.css')});
 await fs.writeFile(path.join(root,'dist/theme.css'),css.css);
 await fs.cp(path.join(root,'public'),path.join(root,'dist'),{recursive:true});

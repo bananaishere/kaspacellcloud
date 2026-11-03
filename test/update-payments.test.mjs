@@ -46,7 +46,7 @@ test('large UPDATE price boundary is shared with the transaction builder without
   const f=fixture();assert.equal(updatePrice(100*1048576),10);assert.equal(updatePrice(100*1048576+1),50);
   const plan=prepareTestnetPayment({...f.snapshot,networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId:next,tier:'UPDATE',update:{...f.intent,sizeBytes:100*1048576+1}});
   assert.equal(plan.totalSompi,'5000000000');assert.equal(plan.treasurySompi,'250000000');assert.equal(plan.poolSompi,'4750000000');
-  assert.throws(()=>updatePrice(500*1048576+1),/UPDATE_SIZE_LIMIT/);
+  assert.throws(()=>updatePrice(5*1024**3+1),/UPDATE_SIZE_LIMIT/);
 });
 
 test('signed stable alias changes only after a fresh matching UPDATE payment; old payments cannot fund a rollback',async()=>{

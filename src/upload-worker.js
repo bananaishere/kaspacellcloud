@@ -1,0 +1,1 @@
+self.onmessage=async event=>{const {id,file,start,end}=event.data;try{const buffer=await file.slice(start,end).arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',buffer),sha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');self.postMessage({id,buffer,sha256},[buffer]);}catch(error){self.postMessage({id,error:error.message});}};

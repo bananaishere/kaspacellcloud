@@ -2,10 +2,10 @@
 import {createRequire} from 'node:module';
 import {hash} from '../lib/integrity.mjs';
 import {paymentPayload,updatePrice,updateIntent} from '../lib/payment-intent.mjs';
+import {deploymentPrice} from '../lib/upload-policy.mjs';
 const require=createRequire(import.meta.url);
 export const sdk=require('../../vendor/kaspa/kaspa.js');
 const k=sdk,NETWORK='testnet-10',SOMPI=100000000n,MAX_FEE=10000000n;
-const prices={MICRO:50n,STANDARD:100n,HEAVY:250n,UPDATE:10n};
 function account(address){
   if(typeof address!=='string'||!k.Address.validate(address))throw Error('INVALID_ADDRESS');
   const parsed=new k.Address(address);if(parsed.prefix!=='kaspatest'||parsed.version!=='PubKey')throw Error('TESTNET_SCHNORR_ADDRESS_REQUIRED');
@@ -20,15 +20,15 @@ function measure(transaction){
 // RPC feerate is sompi per mass unit, not a multiplier of the SDK relay minimum.
 function estimatedFee(measured,feeRate){const marketFee=measured.mass*BigInt(feeRate);return marketFee>measured.minimumFee?marketFee:measured.minimumFee;}
 export function requiredFeeForReview(unsignedJson,feeRate){if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>1000)throw Error('INVALID_FEE_RATE');return estimatedFee(measure(k.Transaction.deserializeFromSafeJSON(unsignedJson)),feeRate);}
-export function prepareTestnetPayment({networkId,address,treasuryAddress,poolAddress,manifestId,tier,utxos,virtualDaaScore,feeRate=1,update}){
+export function prepareTestnetPayment({networkId,address,treasuryAddress,poolAddress,manifestId,tier,utxos,virtualDaaScore,feeRate=1,update,sizeBytes}){
   if(networkId!==NETWORK)throw Error('TESTNET_ONLY');
   if(!/^[a-f0-9]{64}$/.test(manifestId))throw Error('INVALID_MANIFEST');
-  if(!Object.hasOwn(prices,tier))throw Error('INVALID_TIER');
+  deploymentPrice(tier,sizeBytes);
   if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>1000)throw Error('INVALID_FEE_RATE');
   const owner=account(address),treasury=account(treasuryAddress),pool=account(poolAddress);
   if(new Set([owner.address,treasury.address,pool.address]).size!==3)throw Error('DISTINCT_PAYMENT_ADDRESSES_REQUIRED');
   if(update){updateIntent(update);if(tier!=='UPDATE')throw Error('UPDATE_TIER_REQUIRED');}
-  const total=(update?BigInt(updatePrice(update.sizeBytes)):prices[tier])*SOMPI,founder=total*5n/100n,p2p=total-founder,daa=BigInt(virtualDaaScore);
+  const total=BigInt(update?updatePrice(update.sizeBytes):deploymentPrice(tier,sizeBytes))*SOMPI,founder=total*5n/100n,p2p=total-founder,daa=BigInt(virtualDaaScore);
   if(daa<=0n||!Array.isArray(utxos)||!utxos.length||utxos.length>1000)throw Error('INVALID_UTXO_SET');
   const seen=new Set(),available=[];
   for(const u of utxos){

@@ -1,3 +1,4 @@
+import {sendEntryStream} from './stream-storage.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {driveView,fileType,safeDriveInline,sendBytes} from './drive-view.mjs';
@@ -21,10 +22,11 @@ export function createGateway({storage,domain,resolveDeployment}){return http.cr
       }
     }
     if(url.pathname==='/'&&url.searchParams.get('__cellcloud')==='original-zip'){
+      if(manifest.originalArchive?.length>64*1024**2){await sendEntryStream(req,res,storage,manifest.originalArchive,{type:'application/zip',name:manifest.originalArchive.name,attachment:true,headers});return;}
       const bytes=await storage.readOriginalArchive(deployment.id);sendBytes(req,res,bytes,{type:'application/zip',name:manifest.originalArchive.name,attachment:true,headers:{...headers,'X-CellCloud-SHA256':manifest.originalArchive.sha256}});return;
     }
     if(url.pathname==='/'&&drive){const html=Buffer.from(driveView(manifest,deployment.id,url.searchParams.get('lang')||'en'));res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8','Content-Length':html.length,'X-CellCloud-Verified':'manifest-sha256','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}).end(req.method==='HEAD'?undefined:html);return;}
-    const name=decodeURIComponent(url.pathname.slice(1)||'index.html'),bytes=await storage.read(deployment.id,name),attachment=url.searchParams.get('__cellcloud')==='download'||drive&&!safeDriveInline(name);
+    const name=decodeURIComponent(url.pathname.slice(1)||'index.html'),entry=manifest.files.find(f=>f.name===name);if(!entry)throw Error('FILE_NOT_FOUND');if(entry.length>64*1024**2){await sendEntryStream(req,res,storage,entry,{type:drive&&!safeDriveInline(name)?'application/octet-stream':fileType(name),attachment:url.searchParams.get('__cellcloud')==='download'||drive&&!safeDriveInline(name),headers:{...headers,...(drive?{'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}:{})}});return;}const bytes=await storage.read(deployment.id,name),attachment=url.searchParams.get('__cellcloud')==='download'||drive&&!safeDriveInline(name);
     sendBytes(req,res,bytes,{type:drive&&!safeDriveInline(name)?'application/octet-stream':fileType(name),name,attachment,headers:{...headers,...(drive?{'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}:{})}});
   }catch(e){res.writeHead(e.message==='FILE_NOT_FOUND'?404:503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('CellCloud: '+e.message);}
 });
