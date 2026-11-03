@@ -20,10 +20,10 @@ export function publicationProgress(draft,service,receipts=[]){
   // A persisted confirmation is historical evidence, not a claim of a fresh
   // network check. A known receipt always resumes tracking, never another send.
   const paymentDone=!paymentRequired||receipt?.state==='CONFIRMED';
-  // An exact applied UPDATE plus its recorded network confirmation is a
+  // An applied CREATE or exact UPDATE plus its recorded confirmation is a
   // completed workflow during a temporary recheck. This never authorizes a
   // new version or claims that a historical receipt is currently confirmed.
-  const historicalCompletion=Boolean(draft.updateIntent&&ownershipRequired&&ownershipDone&&['RECHECK_REQUIRED','CHECK_UNAVAILABLE'].includes(receipt?.state)&&Number.isFinite(receipt.lastConfirmed?.at)&&receipt.lastConfirmed.at>0&&receipt.lastConfirmed.confirmations>=10);
+  const historicalCompletion=Boolean(paymentRequired&&ownershipRequired&&ownershipDone&&['RECHECK_REQUIRED','CHECK_UNAVAILABLE'].includes(receipt?.state)&&Number.isFinite(receipt.lastConfirmed?.at)&&receipt.lastConfirmed.at>0&&receipt.lastConfirmed.confirmations>=10);
   const complete=Boolean(publication)&&ownershipDone&&(paymentDone||historicalCompletion);
   return {publication,receipt,ownershipRequired,ownershipDone,paymentRequired,paymentDone,historicalCompletion,complete,
     stage:!publication?'missing':complete?'complete':paymentRequired&&!paymentDone?(receipt?'tracking':'payment'):!ownershipDone?'ownership':'complete'};

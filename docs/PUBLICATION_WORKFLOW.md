@@ -2,6 +2,23 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
+### Cancelamento e retoma KasWare — 3 novembro 2026
+
+O utilizador recusou a assinatura, retomou e concluiu `Teste cancelamento KasWare`,
+manifesto `4d360dcccdd4e9e9362e068835abca79d1240371e76477012120cdd5a27511c3`.
+A autoria CREATE está verificada na revisão 1. Existe um único recibo para esse
+manifesto, `3415e8f394524849f80eae9ab690147062c8714660e1c9eaffef2eac7d0e88ac`,
+50 tKAS, observado CONFIRMED. A retoma após reload não duplicou o pagamento.
+
+O teste revelou uma alternância incorreta em Pendentes durante a reconsulta do
+RPC. A correção conserva a conclusão tanto de CREATE como de UPDATE quando
+existem autoria aplicada e confirmação histórica suficiente do recibo exato.
+RECHECK_REQUIRED/CHECK_UNAVAILABLE não voltam a pedir autoria ou pagamento;
+a confirmação atual permanece separada no Histórico. Reorganizações continuam
+a retirar a confirmação e mantêm acompanhamento. Sem autoria válida ou sem
+confirmação anterior, a publicação continua pendente. Ensaio Kastle de recusa
+e retoma ainda por concluir.
+
 O formulário apresenta destino e nome, por esta ordem, num cartão único. A primeira
 visita usa inglês; escolhas posteriores PT/EN são conservadas neste navegador.
 Links gerados ou copiados de Drive e Cofres levam `lang=pt` ou `lang=en` e mantêm a

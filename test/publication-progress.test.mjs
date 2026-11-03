@@ -17,6 +17,19 @@ test('completion separates payment from authorship; uncertain or reorganized rec
   assert.equal(publicationProgress(draft,{...service,apps:[{...app,ownershipVerified:false}]},[confirmed]).complete,false);
   assert.equal(publicationProgress(draft,service,[{...confirmed,manifestId:'00'.repeat(32)}]).stage,'payment');
 });
+test('a completed CREATE remains in the library while its recorded payment is temporarily rechecked after reload',()=>{
+  const app={rootManifestId:id,current:id,author_pubkey:author,ownershipVerified:true,history:[{deploymentId:id}]};
+  const completedService={...service,apps:[app]},receipt={manifestId:id,transactionId:'ef'.repeat(32),lastConfirmed:{at:123,confirmations:166}};
+  for(const state of ['RECHECK_REQUIRED','CHECK_UNAVAILABLE']){
+    const progress=publicationProgress(draft,completedService,[{...receipt,state}]);
+    assert.equal(progress.complete,true);assert.equal(progress.stage,'complete');assert.equal(progress.paymentDone,false);assert.equal(progress.historicalCompletion,true);
+    assert.equal(publicationProgress(draft,service,[{...receipt,state}]).complete,false);
+    assert.equal(publicationProgress(draft,{...completedService,apps:[{...app,author_pubkey:'00'.repeat(32)}]},[{...receipt,state}]).complete,false);
+    assert.equal(publicationProgress(draft,completedService,[{...receipt,state,lastConfirmed:undefined}]).complete,false);
+  }
+  const fresh=publicationProgress(draft,completedService,[{...receipt,state:'CONFIRMED'}]);assert.equal(fresh.complete,true);assert.equal(fresh.paymentDone,true);
+  for(const state of ['REORGED','PENDING','SUBMISSION_UNKNOWN'])assert.equal(publicationProgress(draft,completedService,[{...receipt,state}]).complete,false);
+});
 test('file-only workflow and names survive reload without persisting signatures, access codes or payment approvals',()=>{
   const data=new Map(),storage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
   const file={...draft,author:null,ownershipRequired:false};saveDraft(storage,'instance',{...file,signature:'secret',approved:true,signedJson:'private',token:'secret'});
