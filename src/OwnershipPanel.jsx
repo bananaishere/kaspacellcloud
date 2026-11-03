@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {uiReact as React} from './ui-language.jsx';
 import {request} from './service.js';
 import {verifyOwnershipManifest,verifyOwnershipChallenge,ownershipError,walletOperationInProgress} from './ownership-client.js';
-export function OwnershipPanel({service,wallet,connection,refresh,selection,onApplied,onBusyChange}){
+export function OwnershipPanel({service,wallet,connection,refresh,selection,onApplied,onBusyChange,compact=false}){
   const {appId='',manifestId='',name=''}=selection||{};
   const [review,setReview]=useState(null),[approved,setApproved]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[clock,setClock]=useState(Date.now());
   const pending=useRef(false),intent=useRef(0);
@@ -32,20 +32,20 @@ export function OwnershipPanel({service,wallet,connection,refresh,selection,onAp
     if(result.cryptographicOwnershipVerified!==true||result.stableAliasChanged!==true||result.paymentEnabled!==false||result.appId!==saved.expected.appId||result.currentManifestId!==saved.expected.manifestId||result.revision!==saved.expected.revision)throw Error('OWNERSHIP_RESPONSE_NOT_VERIFIED');
     setReview(null);setApproved(false);setMessage('Autoria verificada. Endereço estável atualizado sem pagamento.');await refresh();onApplied?.(result);
   }
-  return <section className="publication-entry space-y-4" aria-labelledby="ownership-title">
-    <h3 id="ownership-title" className="text-lg font-bold">Rever e autorizar</h3>
-    <p>Assinas uma mensagem de autorização. A prova liga a chave da carteira à aplicação e à versão escolhida. Não é uma transação nem movimenta KAS.</p>
+  return <section className="publication-entry space-y-4" aria-label={compact?"Autorização de autoria":undefined} aria-labelledby={compact?undefined:"ownership-title"}>
+    {!compact&&<><h3 id="ownership-title" className="text-lg font-bold">Rever e autorizar</h3>
+    <p>Assinas uma mensagem de autorização. A prova liga a chave da carteira à aplicação e à versão escolhida. Não é uma transação nem movimenta KAS.</p></>}
     {!ready&&<><p>Liga uma carteira testnet-10 com chave pública e assinatura de mensagens compatível.</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button></>}
-    <div className="version-form">
+    {(!review||clock>=review.challenge.expiresAt)&&<div className="version-form">
       <strong>{app?.name||name}</strong>
       <p>{app?'A alteração mantém o mesmo endereço. Revê a versão antes de assinar.':'O nome e o conteúdo ficam vinculados à tua assinatura. Só depois aparece como concluído na Biblioteca.'}</p>
       {ready&&!publications.some(item=>item.id===manifestId)&&<p role="alert">Liga a mesma conta que carregou este ficheiro para concluir a autoria.</p>}
       <button type="button" disabled={busy||!ready||!publications.some(item=>item.id===manifestId)||(!appId&&!name.trim())} onClick={()=>run(prepare)}>{busy?'A processar…':'Preparar revisão de autoria'}</button>
-    </div>
-    {review&&<div className="publication-entry space-y-3">
+    </div>}
+    {review&&clock<review.challenge.expiresAt&&<div className="publication-entry space-y-3">
       <strong>Revisão de autoria — sem pagamento</strong>
       <p>Operação: {review.expected.operation} · {review.expected.name} · revisão {review.expected.revision}</p>
-      <p>Nova versão: <code>{review.expected.manifestId.slice(0,16)}…</code></p>
+
       <details className="technical-details"><summary>Detalhes técnicos da autorização</summary><code>Domínio: {review.expected.domain}</code><code>Aplicação: {review.expected.appId}</code>
       <code>Raiz original: {review.expected.rootManifestId}</code><code>Versão anterior: {review.expected.previousManifestId||'—'}</code><code>Nova versão: {review.expected.manifestId}</code>
       <code>Merkle original: {review.expected.originalMerkleRoot}</code><code>Merkle nova: {review.expected.merkleRoot}</code><code>Autor: {review.expected.author_pubkey}</code>

@@ -25,9 +25,11 @@ Mainnet continua desativada.
 Os ficheiros podem ser abertos com Abrir aqui dentro da sessão desbloqueada dos Cofres, sem
 nova assinatura. Abrir o gateway noutro separador inicia uma sessão independente
 que exige os dois fatores novamente; não se transferem chaves entre origens.
-Imagens e texto simples têm pré-visualização; ZIP/PDF/HTML e outros tipos podem ser descarregados
-como originais decifrados. Não executamos HTML privado nem descompactamos ZIPs
-privados no backend. Um download decifrado é uma cópia em claro no computador.
+Depois do desbloqueio, ZIPs abrem num explorador local com lista, tamanhos,
+pré-visualização de imagens, texto e PDF, e download individual ou do arquivo
+original. A descompactação ocorre apenas no browser, com limites de quantidade,
+tamanho expandido e validação de caminhos. HTML/SVG aparecem como texto; não são
+executados. Um download decifrado é uma cópia em claro no computador.
 Gestão de UPDATE privado ainda não é disponibilizada nesta interface inicial;
 o UPDATE público e os seus preços não foram alterados.
 
@@ -53,8 +55,13 @@ o UPDATE público e os seus preços não foram alterados.
   identidade da carteira, manifesto e existência do conteúdo não são ocultados
   à rede/operador; nomes, tipo original e bytes em claro ficam cifrados.
 - Backend e recibos usam apenas o nome genérico Cofre privado/content.ccvault.
-  A Biblioteca e os seus contadores excluem estas publicações. Antes de
-  desbloquear, a página Cofres não apresenta lista ou contagem de conteúdos.
+  A Biblioteca e os seus contadores excluem estas publicações. Cofres apresenta
+  uma contagem e cartões da carteira ligada. Os nomes de identificação ficam só
+  no localStorage deste navegador, separados por carteira e manifesto: são
+  visíveis a quem aceder ao ecrã/perfil do browser, mas não vão para a rede.
+  Noutro navegador, usa-se um identificador genérico até ao primeiro desbloqueio.
+  Escolher outro cofre bloqueia o anterior e exige novamente os fatores; a sessão
+  nunca desbloqueia todos os arquivos automaticamente.
 - Novos manifestos conservam explicitamente `mode: vault`. Os primeiros cofres,
   que omitiram esse campo, são reconhecidos pelo ficheiro reservado único e pelo
   cabeçalho verificado, com proprietário igual a `author_pubkey`. Essa leitura não

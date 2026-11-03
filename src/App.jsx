@@ -7,6 +7,7 @@ import { request, publish, inspectUpload, setAccessToken } from './service';
 import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
+import {rememberVaultName} from './vault-names.js';
 import {NodesPanel} from './NodesPanel.jsx';
 import {VaultPanel} from './VaultPanel.jsx';
 import {estimateVaultSize} from './vault-crypto.js';
@@ -135,7 +136,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     finally{setIsProcessing(false);processingRef.current=false;}
   };
 
-  async function publishPrivate(file,owner){
+  async function publishPrivate(file,owner,privateName){
     if(processingRef.current||paymentBusy||ownershipBusy)throw Error('Conclui a operação atual antes de criar outro cofre.');
     if(!ownershipEnabled||service?.privateVaults?.enabled!==true||online<6)throw Error('Liga o laboratório de autoria com os seis nós disponíveis.');
     const account=await walletConnection.current.current();if(account.network!=='testnet-10'||account.publicKey!==owner||!account.signingSupported)throw Error('VAULT_WALLET_CHANGED');
@@ -143,6 +144,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     processingRef.current=true;setIsProcessing(true);setError('');
     try{
       const result=await publish(file,tier,setSliceProgress,{authorPublicKey:owner});
+      rememberVaultName(localStorage,owner,result.id,privateName);
       const draft={id:result.id,name:'Cofre privado',fileName:'content.ccvault',author:owner,appId:null,createdAt:Date.now(),paymentRequired:true,ownershipRequired:true};
       setDrafts(saveDraft(localStorage,draftScope,draft));setFlowLocation('deploy');setActiveDraft(draft);setTestnetDeploy(true);setSelectedTier(tier);setPublicationName('');setUploadedFile(null);await refresh();
       setPaymentRequest({manifestId:result.id,name:'Cofre privado',requestSignature:true,nonce:Date.now()});
@@ -152,7 +154,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const completionPanel=activeDraft&&activeProgress&&<section className="publication-completion publication-entry">
       {activeProgress.ownershipRequired&&!activeProgress.ownershipDone&&(activeProgress.paymentDone?<>
         <h3>Último passo: autoria</h3><p>O pagamento e a autoria têm estados separados. Esta autorização não movimenta KAS.</p>
-        {service.ownership.domain===location.origin?<OwnershipPanel key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
+        {service.ownership.domain===location.origin?<OwnershipPanel compact key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
       </>:<p>Depois da confirmação do pagamento, a autorização de autoria aparece aqui.</p>)}
       {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{activeProgress.publication?.mode==='vault'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico na Biblioteca.'}</p><button type="button" onClick={finishPublication}>{activeProgress.publication?.mode==='vault'?'Ver nos Cofres':'Ver na Biblioteca'}</button></>}
       {draftWarning&&<p role="alert">{draftWarning}</p>}

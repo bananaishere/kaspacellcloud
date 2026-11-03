@@ -1,0 +1,3 @@
+const key=owner=>'cellcloud:vault-names:v1:'+owner;
+export function readVaultNames(storage,owner){if(!/^[a-f0-9]{64}$/.test(owner||''))return {};try{const data=JSON.parse(storage.getItem(key(owner))||'{}');return Object.fromEntries(Object.entries(data).filter(([id,name])=>/^[a-f0-9]{64}$/.test(id)&&typeof name==='string'&&name.length>0&&name.length<=80));}catch{return {};}}
+export function rememberVaultName(storage,owner,id,name){if(!/^[a-f0-9]{64}$/.test(owner||'')||!/^[a-f0-9]{64}$/.test(id)||typeof name!=='string'||!name.trim()||name.length>80)return;try{storage.setItem(key(owner),JSON.stringify({...readVaultNames(storage,owner),[id]:name.trim()}));}catch{}}
