@@ -1,4 +1,8 @@
 export const vaultEnglish={
+ 'Versão atual: ':'Current version: ',
+ 'Versões anteriores: ':'Previous versions: ',
+ 'Total guardado: ':'Total stored: ',
+ 'cifrado':'encrypted',
  'Liga a carteira para ver o teu conteúdo.':'Connect your wallet to see your content.',
  'A Biblioteca apresenta apenas publicações associadas à carteira ligada.':'The Library shows only publications associated with the connected wallet.',
  'Assina o pagamento':'Sign the payment',

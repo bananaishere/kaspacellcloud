@@ -2,6 +2,19 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
+### Resumo de espaço por carteira
+
+A Visão geral soma o tamanho lógico de cada manifesto próprio uma única vez,
+com divisões por público/privado e versão atual/anterior/outros ou pendentes.
+Não inclui a sobrecarga de paridade/réplicas nem representa uma quota disponível.
+UPDATE acrescenta o tamanho do novo manifesto; rollback apenas reclassifica uma
+versão que já estava guardada. Manifestos repetidos no histórico não duplicam
+bytes. Tamanhos indisponíveis são sinalizados e excluídos do total. Biblioteca
+mostra o tamanho atual e o resumo por aplicação; Cofres mostra bytes cifrados.
+
+Registo manual do utilizador em 3 novembro 2026: os testes atuais com KasWare
+foram reportados sem problemas; a repetição do fluxo atual com Kastle está pendente.
+
 A Biblioteca, os pendentes e os contadores pessoais são filtrados pela chave
 pública da carteira ligada em testnet-10; só aliases com autoria verificada são
 listados como aplicações próprias. O histórico mostra os recibos da conta que

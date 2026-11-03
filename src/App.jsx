@@ -1,3 +1,4 @@
+import {StorageUsage} from './StorageUsage.jsx';
 import { useEffect, useState, useRef,useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { uiReact as React } from './ui-language.jsx';
@@ -298,6 +299,7 @@ export default function App({page,openRequest,onService,onWallet}) {
 </div>,document.getElementById('operations-deploy'))}
     {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
     {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} pendingDrafts={pendingDrafts.filter(d=>service?.deployments.find(p=>p.id===d.id)?.mode==='vault'&&d.author===wallet?.publicKey)} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
+    {createPortal(<div className="operations"><StorageUsage service={service} wallet={wallet}/></div>,document.getElementById('operations-storage-usage'))}
     {createPortal(<div className="operations"><NodesPanel service={service} refresh={refresh}/></div>,document.getElementById('operations-nodes'))}
     {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
