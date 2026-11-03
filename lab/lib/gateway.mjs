@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {driveView,fileType,safeDriveInline,sendBytes} from './drive-view.mjs';
-import {storedVaultHeader} from './vault-header.mjs';
+import {storedVaultHeader,isVaultManifest} from './vault-header.mjs';
 // Each deployment has its own origin; HTML cannot access dashboard controls.
 export function createGateway({storage,domain,resolveDeployment}){return http.createServer(async(req,res)=>{
   try{
@@ -10,7 +10,7 @@ export function createGateway({storage,domain,resolveDeployment}){return http.cr
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
     const url=new URL(req.url,'http://localhost'),manifest=await storage.manifest(deployment.id),drive=manifest.mode==='drive'||!manifest.files.some(file=>file.name==='index.html');
     const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-CellCloud-Manifest':deployment.id,'X-CellCloud-Verified':'sha256','Content-Security-Policy':"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"};
-    if(manifest.mode==='vault'){
+    if(isVaultManifest(manifest)){
       const vaultHeader=await storedVaultHeader(storage,deployment.id);
       if(url.pathname==='/_cellcloud/vault.js'){const bytes=await fs.readFile(new URL('../../dist/vault.js',import.meta.url));res.writeHead(200,{...headers,'Content-Type':'text/javascript; charset=utf-8'}).end(req.method==='HEAD'?undefined:bytes);return;}
       if(url.pathname==='/'&&url.searchParams.get('__cellcloud')==='vault-header'){const bytes=Buffer.from(JSON.stringify({header:vaultHeader}));res.writeHead(200,{...headers,'Content-Type':'application/json','Content-Length':bytes.length}).end(req.method==='HEAD'?undefined:bytes);return;}

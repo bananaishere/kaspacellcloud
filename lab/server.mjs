@@ -13,7 +13,7 @@ import {OwnershipPropagation} from './lib/ownership-sync.mjs';
 import {manifestEntries} from './lib/manifest-entries.mjs';
 import {createGateway} from './lib/gateway.mjs';
 import {publicationLabel,resolvePublicationHost} from './lib/publication-link.mjs';
-import {storedVaultHeader} from './lib/vault-header.mjs';
+import {storedVaultHeader,isVaultManifest} from './lib/vault-header.mjs';
 import {VAULT_FILE} from './lib/vault-format.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
@@ -56,7 +56,7 @@ const deployments=[];let busy=false;
 await fs.mkdir(storage.root,{recursive:true});
 const knownIds=new Set((await fs.readdir(storage.root)).filter(f=>/^[a-f0-9]{64}\.json$/.test(f)).map(f=>f.slice(0,-5)));
 for(const id of await cluster.listManifests())knownIds.add(id);
-for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,mode:m.mode||'web',hasOriginalArchive:Boolean(m.originalArchive),files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
+for(const id of knownIds){try{const m=await storage.manifest(id),sizeBytes=publicationSize(m);let mode=m.mode||'web';if(isVaultManifest(m)){await storedVaultHeader(storage,id);mode='vault';}deployments.push({id,sizeBytes,recommendedTier:recommendedTier(sizeBytes),author_pubkey:m.author_pubkey,mode,hasOriginalArchive:Boolean(m.originalArchive),files:m.files.map(f=>({name:f.name,bytes:f.length})),url:siteUrl(id)});}catch{}}
 const repairInterval=Number(process.env.CELLCLOUD_REPAIR_INTERVAL_MS??30000);
 if(!Number.isSafeInteger(repairInterval)||repairInterval<0||repairInterval>0&&repairInterval<5000)throw Error('INVALID_REPAIR_INTERVAL');
 if(storage.allowDegraded&&repairInterval===0)throw Error('DEGRADED_WRITES_REQUIRE_AUTOMATIC_REPAIR');

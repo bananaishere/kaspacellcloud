@@ -42,7 +42,7 @@ export class Storage {
     }
     const manifest={version:1,cellBytes:CELL,data:K,total:N,files:entries};
     if(archiveEntry)manifest.originalArchive=archiveEntry;
-    if(mode==='drive')manifest.mode='drive';
+    if(mode==='drive'||mode==='vault')manifest.mode=mode;
     if(author_pubkey!==undefined)manifest.author_pubkey=author_pubkey;
     const contentBytes=entries.reduce((sum,file)=>sum+file.length,0);
     if(uploadBytes>contentBytes)manifest.uploadBytes=uploadBytes;

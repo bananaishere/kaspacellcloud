@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {sdk as k,prepareTestnetPayment} from '../lab/kaspa/payment.mjs';
+import {sdk as k,prepareTestnetPayment,validateSignedPaymentSignatures} from '../lab/kaspa/payment.mjs';
 import {WalletConnection,detectWallets,normalizeNetwork} from '../src/wallets.js';
 import {accountScript,verifyPaymentReview} from '../src/wallet-verifier.js';
 // Public test fixtures. No funded accounts or real wallet extensions are used.
@@ -24,6 +24,20 @@ test('both native signing APIs preserve the independently reviewed transaction a
   for(const kind of ['kasware','kastle']){const p=provider(kind),c=new WalletConnection({[kind]:p});await c.connect(kind);const plan=fixture();
     assert.equal(verifyPaymentReview(plan,expected).verified,true);await assert.rejects(()=>c.signReview(plan,expected),/Confirma/);
     const signed=await c.signReview(plan,expected,{approved:true});assert.equal(signed.broadcast,false);assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);c.dispose();}
+});
+
+test('two-input STANDARD review preserves SDK ordinal sequences through both wallets and native verification',async()=>{
+ const sizeBytes=13682866,context={...expected,sizeBytes};
+ const makePlan=()=>({...prepareTestnetPayment({...args,utxos:[0,1].map(index=>({...args.utxos[0],amount:'6000000000',outpoint:{...args.utxos[0].outpoint,index}}))}),mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:'PUBLISH',manifestId:args.manifestId,tier:'STANDARD',sizeBytes}});
+ for(const kind of ['kasware','kastle']){
+  const p=provider(kind);
+  if(kind==='kasware')p.signPskt=async input=>{p.signCalls++;assert.deepEqual(input.options.signInputs,[{index:0,sighashType:1},{index:1,sighashType:1}]);return k.signTransaction(k.Transaction.deserializeFromSafeJSON(input.txJsonString),[key],true).serializeToSafeJSON();};
+  const c=new WalletConnection({[kind]:p});await c.connect(kind);const plan=makePlan();
+  assert.deepEqual(JSON.parse(plan.unsignedJson).inputs.map(i=>i.sequence),['0','1']);assert.equal(verifyPaymentReview(plan,context).verified,true);
+  const signed=await c.signReview(plan,context,{approved:true});assert.equal(validateSignedPaymentSignatures(plan,signed.signedJson).verifiedInputCount,2);assert.equal(p.signCalls,1);assert.equal(p.broadcastCalls,0);
+  for(const sequence of ['0','2','18446744073709551615']){const altered=makePlan(),tx=JSON.parse(altered.unsignedJson);tx.inputs[1].sequence=sequence;altered.unsignedJson=JSON.stringify(tx);await assert.rejects(()=>c.signReview(altered,context,{approved:true}),/entradas da transação/);}
+  assert.equal(p.signCalls,1);c.dispose();
+ }
 });
 
 test('stalled native signatures time out, never retry and discard late results even after reconnect',async()=>{

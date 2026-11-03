@@ -53,6 +53,10 @@ o UPDATE público e os seus preços não foram alterados.
 - Backend e recibos usam apenas o nome genérico Cofre privado/content.ccvault.
   A Biblioteca e os seus contadores excluem estas publicações. Antes de
   desbloquear, a página Cofres não apresenta lista ou contagem de conteúdos.
+- Novos manifestos conservam explicitamente `mode: vault`. Os primeiros cofres,
+  que omitiram esse campo, são reconhecidos pelo ficheiro reservado único e pelo
+  cabeçalho verificado, com proprietário igual a `author_pubkey`. Essa leitura não
+  reescreve o manifesto, não muda o hash nem requer novo upload ou pagamento.
 - Saída da página, alteração de carteira, ocultação do separador ou dois minutos
   de inatividade bloqueiam a sessão, removem referências às chaves, limpam buffers
   controlados pela aplicação e revogam URLs temporários. JavaScript e o browser

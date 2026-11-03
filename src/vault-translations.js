@@ -1,4 +1,5 @@
 export const vaultEnglish={
+ 'As entradas da transação não correspondem à revisão. Prepara uma nova revisão.':'The transaction inputs do not match the review. Prepare a new review.',
  'O armazenamento está a concluir outra operação. Aguarda um momento e tenta novamente.':'Storage is finishing another operation. Wait a moment and try again.',
  'Proteção do Cofre privado':'Private vault protection',
  'O nome e o ficheiro ficam cifrados antes do envio. Conclui a cifragem, o pagamento e a autoria aqui em Deploy.':'The name and file are encrypted before sending. Complete encryption, payment and authorship here in Deploy.',
