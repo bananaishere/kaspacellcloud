@@ -21,6 +21,13 @@ mostra o tamanho atual e o resumo por aplicação; Cofres mostra bytes cifrados.
 
 Registo manual do utilizador em 3 novembro 2026: os testes atuais com KasWare
 foram reportados sem problemas; a repetição do fluxo atual com Kastle está pendente.
+Confirmação posterior do utilizador: testes KasWare, UPDATE e Cofres, incluindo
+palavra-passe errada e reabertura após atualizar a página, concluídos sem problemas.
+No novo ensaio Kastle, a conta escolhida coincidiu com a tesouraria de teste; o
+pagamento foi recusado antes de preparar a transação. Repetir com uma conta
+testnet-10 distinta dos dois destinatários, criando o Deploy nessa conta para
+manter a autoria correta. O frontend passa a explicar a coincidência sem mostrar
+apenas `DISTINCT_PAYMENT_ADDRESSES_REQUIRED`; a regra financeira mantém-se.
 
 UPDATE KasWare confirmado em 3 novembro: transação
 `1cd91f0c52ae47cbb9ad73b007ac8b86a844e68522c92dbe30e61eaf756c8eed`,

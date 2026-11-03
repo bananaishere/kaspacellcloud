@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareLinkedPayment,confirmedGatewayUrl} from '../src/payment-navigation.js';
+import {prepareLinkedPayment,confirmedGatewayUrl,paymentAddressConflict} from '../src/payment-navigation.js';
 import {sdk,prepareTestnetPayment} from '../lab/kaspa/payment.mjs';
 const address=n=>new sdk.PrivateKey(n.repeat(32)).toPublicKey().toAddress('testnet').toString(),owner=address('01'),treasury=address('02'),pool=address('03'),manifestId='ab'.repeat(32);
 const publication={id:manifestId,recommendedTier:'MICRO',sizeBytes:1000,url:'http://'+manifestId.slice(0,32)+'.localhost:6071/'};
@@ -9,6 +9,14 @@ function plan(){return {...prepareTestnetPayment({networkId:'testnet-10',address
 test('linked Deploy prepares exactly the stored publication and 95/5 review without requesting signing or broadcast',async()=>{
   const calls=[],connection={async current(){return {address:owner,network:'testnet-10'};},signReview(){assert.fail('MUST_NOT_SIGN');}},request=async(route,expected)=>{calls.push(route);assert.equal(expected.manifestId,manifestId);assert.equal(expected.tier,'MICRO');return plan();};
   const result=await prepareLinkedPayment({connection,request,publication,config});assert.deepEqual(calls,['kaspa/prepare']);assert.equal(result.plan.treasurySompi,'250000000');assert.equal(result.plan.poolSompi,'4750000000');
+});
+test('treasury and pool accounts cannot prepare a payment: explain the recipient collision before requesting a transaction',async()=>{
+  for(const address of [treasury,pool]){
+    let requests=0;const connection={async current(){return {address,network:'testnet-10'};},signReview(){assert.fail('MUST_NOT_SIGN');}};
+    await assert.rejects(()=>prepareLinkedPayment({connection,request:async()=>{requests++;assert.fail('MUST_NOT_PREPARE');},publication,config}),/conta ligada/);
+    assert.equal(requests,0);assert.match(paymentAddressConflict(address,config),/outro|outra/);
+  }
+  assert.equal(paymentAddressConflict(owner,config),'');
 });
 test('linked review refuses mainnet, wallet changes and altered output accounting',async()=>{
   let reads=0;const request=async()=>plan(),connection={async current(){return {network:'testnet-10',address:++reads===1?owner:pool};}};

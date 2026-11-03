@@ -1,7 +1,15 @@
 import {verifyPaymentReview} from './wallet-verifier.js';
+export const DISTINCT_PAYMENT_MESSAGE='O pagador, a tesouraria e o pool precisam de endereços diferentes. Seleciona outra conta testnet-10 na carteira e inicia um novo Deploy com essa conta.';
+export function paymentAddressConflict(address,config){
+  if(!address||!config)return '';
+  if(address===config.treasuryAddress)return 'A conta ligada é a tesouraria que recebe os 5%. '+DISTINCT_PAYMENT_MESSAGE;
+  if(address===config.poolAddress)return 'A conta ligada é o pool que recebe os 95%. '+DISTINCT_PAYMENT_MESSAGE;
+  return '';
+}
 export async function prepareLinkedPayment({connection,request,publication,config,updateIntent}){
   if(!publication||!config?.rpcConfigured||!config.destinationsConfigured)throw Error('TESTNET_REVIEW_NOT_READY');
   const current=await connection.current();if(current.network!=='testnet-10')throw Error('TESTNET_WALLET_REQUIRED');
+  const conflict=paymentAddressConflict(current.address,config);if(conflict)throw Error(conflict);
   if(updateIntent&&!config.updatePaymentsEnabled)throw Error('UPDATE_PAYMENT_DISABLED');
   const expected={address:current.address,manifestId:publication.id,tier:updateIntent?'UPDATE':publication.recommendedTier,sizeBytes:publication.sizeBytes,treasuryAddress:config.treasuryAddress,poolAddress:config.poolAddress,...(updateIntent?{updateIntent}:{})};
   const plan=await request('kaspa/prepare',expected),fresh=await connection.current();
