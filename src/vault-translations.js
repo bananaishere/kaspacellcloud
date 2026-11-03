@@ -1,4 +1,9 @@
 export const vaultEnglish={
+ 'Abrir aqui':'Open here',
+ 'Abrir num separador separado':'Open in a separate tab',
+ 'O gateway tem uma sessão independente. Vai pedir novamente a carteira e a palavra-passe.':'The gateway has an independent session. It will request your wallet and password again.',
+ 'Abrir gateway e desbloquear novamente ↗':'Open gateway and unlock again ↗',
+ 'Usa Abrir aqui para consultar os ficheiros nesta sessão sem voltar a assinar. Ao sair deste separador ou após dois minutos de inatividade, o cofre bloqueia.':'Use Open here to access files in this session without signing again. Leaving this tab or two minutes of inactivity locks the vault.',
  'Fases do Deploy':'Deploy stages',
  'Rever e assinar':'Review and sign',
  'Confirmar envio':'Confirm sending',

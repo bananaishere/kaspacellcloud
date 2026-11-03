@@ -22,8 +22,10 @@ Mainnet continua desativada.
    palavra-passe. Testar também palavra-passe errada e outra carteira, sem voltar
    a pagar. Os nomes só aparecem após decifrar os metadados.
 
-O gateway disponibiliza a mesma abertura local no browser. Imagens e texto
-simples têm pré-visualização; ZIP/PDF/HTML e outros tipos podem ser descarregados
+Os ficheiros podem ser abertos com Abrir aqui dentro da sessão desbloqueada dos Cofres, sem
+nova assinatura. Abrir o gateway noutro separador inicia uma sessão independente
+que exige os dois fatores novamente; não se transferem chaves entre origens.
+Imagens e texto simples têm pré-visualização; ZIP/PDF/HTML e outros tipos podem ser descarregados
 como originais decifrados. Não executamos HTML privado nem descompactamos ZIPs
 privados no backend. Um download decifrado é uma cópia em claro no computador.
 Gestão de UPDATE privado ainda não é disponibilizada nesta interface inicial;
