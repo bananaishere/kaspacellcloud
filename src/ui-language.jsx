@@ -1,5 +1,5 @@
 import React,{createContext,useContext} from 'react';
-export const LanguageContext=createContext('pt');
+export const LanguageContext=createContext('en');
 import {translate} from './ui-translations.js';
 // Translate text at render time, keeping React in control of the DOM. Native
 // event handlers, refs, form values, signatures, addresses and IDs pass through.

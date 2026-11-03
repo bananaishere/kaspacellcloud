@@ -99,6 +99,8 @@ Object.assign(english,{
   'Esta publicação antiga não tem chave de autoria. Publica novamente com a carteira ligada.':'This legacy publication has no author key. Publish again with your connected wallet.'
 });
 const patterns=[
+  [/^(KasWare|Kastle) · trocar carteira$/,(_,name)=>`${name} · switch wallet`],
+  [/^Escalão selecionado: (\w+) · (\d+) tKAS\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,tier,price,size)=>`Selected tier: ${tier} · ${price} tKAS. Considered size: ${size} MiB.`],
   [/^Falha na carteira: (.*)$/,(_,error)=>`Wallet error: ${translate(error,'en')}`],
   [/^Falha no laboratório: (.*)$/,(_,error)=>`Lab error: ${translate(error,'en')}`],
   [/^Armazenamento ligado · (\d+)\/(\d+) nós online$/,(_,a,b)=>`Storage connected · ${a}/${b} nodes online`],
@@ -111,7 +113,7 @@ const patterns=[
 ];
 export function translate(value,language){
   if(language!=='en'||typeof value!=='string')return value;
-  const trimmed=value.trim(),translated=english[trimmed];
+  const trimmed=value.trim(),translated=english[trimmed]||english[value];
   if(translated)return value.replace(trimmed,translated);
   for(const [pattern,replace] of patterns)if(pattern.test(value))return value.replace(pattern,replace);
   return value;

@@ -2,6 +2,13 @@
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
+O formulário apresenta destino e nome, por esta ordem, num cartão único. A primeira
+visita usa inglês; escolhas posteriores PT/EN são conservadas neste navegador.
+Links gerados ou copiados de Drive e Cofres levam `lang=pt` ou `lang=en` e mantêm a
+seleção de idioma no gateway. Nos cofres, mudar o idioma não recarrega nem bloqueia
+a sessão. Websites publicados conservam o seu URL e conteúdo: o idioma interno de
+um site depende dos controlos implementados pelo seu autor, não é traduzido pelo gateway.
+
 ### Resumo de espaço por carteira
 
 A Visão geral soma o tamanho lógico de cada manifesto próprio uma única vez,
