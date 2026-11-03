@@ -1,4 +1,5 @@
 import {recommendedTier} from './upload-policy.js';
+import {paymentPayload,updatePrice,updateIntent} from '../lab/lib/payment-intent.mjs';
 const check=(value,message='TRANSAÇÃO_DIFERENTE_DO_PEDIDO')=>{if(!value)throw Error(message);};
 export function accountScript(address,{testnetOnly=false}={}){
   check(typeof address==='string'&&address===address.toLowerCase(),'ENDEREÇO_INVÁLIDO');
@@ -16,9 +17,10 @@ const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+'
 export function verifyPaymentReview(plan,expected,{now=Date.now()}={}){
   check(plan?.networkId==='testnet-10'&&plan.broadcastEnabled===false&&plan.chainVerified===true,'PLANO_TESTNET_NÃO_VERIFICADO');
   check(plan.address===expected.address&&plan.manifestId===expected.manifestId&&plan.tier===expected.tier&&plan.treasuryAddress===expected.treasuryAddress&&plan.poolAddress===expected.poolAddress);
-  if(expected.sizeBytes!==undefined){check(Number.isSafeInteger(expected.sizeBytes)&&expected.sizeBytes>=0&&recommendedTier(expected.sizeBytes)===expected.tier,'PLANO_INCOMPATÍVEL_COM_O_TAMANHO');check(plan.billing?.operation==='PUBLISH'&&plan.billing.manifestId===expected.manifestId&&plan.billing.tier===expected.tier&&plan.billing.sizeBytes===expected.sizeBytes,'COBRANÇA_DIFERENTE_DA_PUBLICAÇÃO');}
+  const updating=Boolean(expected.updateIntent);if(updating){const context=updateIntent(expected.updateIntent);check(expected.tier==='UPDATE'&&accountScript(expected.address)==='000020'+context.author_pubkey+'ac','UPDATE_OWNER_WALLET_REQUIRED');check(plan.billing?.operation==='UPDATE'&&Object.entries(context).every(([key,value])=>plan.billing[key]===value),'UPDATE_CONTEXT_CHANGED');}
+  if(expected.sizeBytes!==undefined){check(Number.isSafeInteger(expected.sizeBytes)&&expected.sizeBytes>=0&&(updating||recommendedTier(expected.sizeBytes)===expected.tier),'PLANO_INCOMPATÍVEL_COM_O_TAMANHO');check(plan.billing?.operation===(updating?'UPDATE':'PUBLISH')&&plan.billing.manifestId===expected.manifestId&&plan.billing.tier===expected.tier&&plan.billing.sizeBytes===expected.sizeBytes,'COBRANÇA_DIFERENTE_DA_PUBLICAÇÃO');}
   check(Number.isFinite(plan.expiresAt)&&plan.expiresAt>now&&plan.expiresAt<=now+180000,'REVISÃO_EXPIRADA');
-  const price={MICRO:50n,STANDARD:100n,HEAVY:250n,UPDATE:10n}[expected.tier];check(price!==undefined);
+  const price=updating?BigInt(updatePrice(expected.sizeBytes)):{MICRO:50n,STANDARD:100n,HEAVY:250n,UPDATE:10n}[expected.tier];check(price!==undefined);
   const total=price*100000000n,treasury=total*5n/100n,pool=total-treasury,own=accountScript(expected.address,{testnetOnly:true});
   const scripts=[accountScript(expected.treasuryAddress,{testnetOnly:true}),accountScript(expected.poolAddress,{testnetOnly:true}),own];check(new Set(scripts).size===3);
   check(typeof plan.unsignedJson==='string'&&plan.unsignedJson.length<=200000);const tx=JSON.parse(plan.unsignedJson);
@@ -30,7 +32,7 @@ export function verifyPaymentReview(plan,expected,{now=Date.now()}={}){
   check(integer(tx.outputs[0].value)===treasury&&integer(tx.outputs[1].value)===pool&&change>=100000000n&&fee>0n&&fee<=10000000n);
   check(integer(plan.totalSompi)===total&&integer(plan.treasurySompi)===treasury&&integer(plan.poolSompi)===pool&&integer(plan.feeSompi)===fee&&integer(plan.changeSompi)===change);
   check(plan.signInputs?.length===tx.inputs.length&&plan.signInputs.every((s,i)=>s.index===i&&s.sighashType===1));
-  const payload=JSON.stringify({p:'cellcloud',v:1,op:'publish',manifest:expected.manifestId,tier:expected.tier,network:'testnet-10'});
+  const payload=paymentPayload({manifestId:expected.manifestId,tier:expected.tier,update:expected.updateIntent});
   check(tx.payload===[...new TextEncoder().encode(payload)].map(n=>n.toString(16).padStart(2,'0')).join(''));
   return {verified:true,totalSompi:String(total),feeSompi:String(fee)};
 }

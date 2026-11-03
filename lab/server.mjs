@@ -12,11 +12,13 @@ import {OwnershipRegistry} from './lib/ownership.mjs';
 import {OwnershipPropagation} from './lib/ownership-sync.mjs';
 import {manifestEntries} from './lib/manifest-entries.mjs';
 import {createGateway} from './lib/gateway.mjs';
+import {publicationLabel,resolvePublicationHost} from './lib/publication-link.mjs';
 import {recommendedTier} from './lib/upload-policy.mjs';
 import { RemoteCluster } from './lib/remote-cluster.mjs';
 import { Maintenance } from './lib/maintenance.mjs';
 import {ReadOnlyKaspaRpc} from './kaspa/rpc.mjs';
 import {TestnetReview} from './kaspa/review.mjs';
+import {updateBilling,requireUpdatePayment} from './kaspa/update-billing.mjs';
 import {TestnetBroadcastRpc} from './kaspa/broadcast-rpc.mjs';
 import {TestnetSubmissions,REQUIRED_CONFIRMATIONS} from './kaspa/submissions.mjs';
 import { createHash,timingSafeEqual } from 'node:crypto';
@@ -38,11 +40,14 @@ const ownership=ownershipEnabled?new OwnershipRegistry({file:path.join(dataRoot,
 if(ownership)await ownership.load();
 const ownershipPropagation=ownership&&externalNodes&&process.env.CELLCLOUD_ENABLE_OWNERSHIP_SYNC==='true'?new OwnershipPropagation({ownership,cluster}):null;
 const kaspaRpc=new ReadOnlyKaspaRpc({url:process.env.CELLCLOUD_KASPA_RPC_URL||''});
-const testnet=new TestnetReview({rpc:kaspaRpc,storage,treasuryAddress:process.env.CELLCLOUD_TESTNET_TREASURY||'',poolAddress:process.env.CELLCLOUD_TESTNET_POOL||''});
+const paidUpdates=process.env.CELLCLOUD_ENABLE_PAID_UPDATES==='true';
+if(paidUpdates&&(!ownership||!ownedAliases||process.env.CELLCLOUD_ENABLE_TESTNET_BROADCAST!=='true'))throw Error('PAID_UPDATES_REQUIRE_OWNED_TESTNET_LAB');
+const testnet=new TestnetReview({rpc:kaspaRpc,storage,treasuryAddress:process.env.CELLCLOUD_TESTNET_TREASURY||'',poolAddress:process.env.CELLCLOUD_TESTNET_POOL||'',updatePolicy:paidUpdates?args=>updateBilling({...args,apps:ownership.apps(),receipts:submissions.receipts}):null});
 const testnetBroadcastEnabled=process.env.CELLCLOUD_ENABLE_TESTNET_BROADCAST==='true';
 if(testnetBroadcastEnabled&&(!testnet.config().rpcConfigured||!testnet.config().destinationsConfigured))throw Error('TESTNET_BROADCAST_REQUIRES_RPC_AND_DESTINATIONS');
 const submissions=new TestnetSubmissions({file:path.join(dataRoot,'testnet-receipts.json'),review:testnet,rpc:new TestnetBroadcastRpc({readOnly:kaspaRpc,enabled:testnetBroadcastEnabled}),enabled:testnetBroadcastEnabled});await submissions.load();
 testnet.existingPayment=plan=>submissions.existingIntent(plan);
+if(paidUpdates)ownership.beforeAuthorize=body=>requireUpdatePayment(body,submissions);
 const versions=new Versions(path.join(dataRoot,'versions.json'),storage,{identityFile:process.env.CELLCLOUD_VERSION_IDENTITY_FILE||undefined,publicKey:process.env.CELLCLOUD_VERSION_PUBLIC_KEY||''});await versions.load();
 const demoPath=path.join(root,'fixtures/banana_arcade_pwa.html');
 const deployments=[];let busy=false;
@@ -56,7 +61,7 @@ if(storage.allowDegraded&&repairInterval===0)throw Error('DEGRADED_WRITES_REQUIR
 const maintenance=new Maintenance({cluster,storage,deployments:()=>deployments,isBusy:()=>busy,registryRepair:()=>versions.repair(),intervalMs:repairInterval});
 function originUrl(label){return `${scheme}://${label}.${domain}${publicPort?':'+publicPort:''}/`;}
 function siteUrl(id){return originUrl(id.slice(0,32));}
-function appInfo(app){return {...app,url:originUrl('app-'+app.id)};}
+function appInfo(app){return {...app,url:originUrl(publicationLabel(app))};}
 function allApps(){return [...versions.apps.map(app=>({...app,legacyReadOnly:ownedAliases})),...(ownership?.apps()||[])];}
 function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(value));}
 async function body(req,max=50*1024*1024){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>max)throw Error('LIMIT_50_MB');chunks.push(b);}return Buffer.concat(chunks);}
@@ -73,7 +78,7 @@ const dashboard=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/api/storage/repairs'){json(res,{degradedWritesEnabled:storage.allowDegraded,pending:storage.repairStatus()});return;}
     if(req.method==='GET'&&url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile(path.join(root,'public/index.html')));return;}
     if(req.method==='GET'&&url.pathname==='/api/kaspa/config'){json(res,{...testnet.config(),broadcastEnabled:testnetBroadcastEnabled,testnetBroadcastEnabled,requiredConfirmations:REQUIRED_CONFIRMATIONS});return;}
-    if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?{...ownership.state(),replication:ownershipPropagation?ownershipPropagation.last:{enabled:false}}:{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
+    if(req.method==='GET'&&url.pathname==='/api/ownership/state'){json(res,ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,replication:ownershipPropagation?ownershipPropagation.last:{enabled:false}}:{error:'EXPERIMENTAL_OWNERSHIP_DISABLED'},ownership?200:404);return;}
     if(req.method==='GET'&&url.pathname==='/api/ownership/publication'&&ownership){json(res,await storage.manifest(url.searchParams.get('id')));return;}
     if(req.method==='POST'&&url.pathname.startsWith('/api/kaspa/')){
       const data=JSON.parse((await body(req,250000)).toString()||'{}');
@@ -86,7 +91,7 @@ const dashboard=http.createServer(async(req,res)=>{
       if(url.pathname==='/api/kaspa/broadcast'&&testnetBroadcastEnabled){json(res,await submissions.send(data));return;}
       json(res,{error:'NOT_FOUND'},404);return;
     }
-    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
+    if(req.method==='GET'&&url.pathname==='/api/status'){json(res,{nodes:await cluster.status(),deployments,apps:allApps().map(appInfo),registry:versions.status(),ownership:ownership?{...ownership.state(),updatePaymentsEnabled:paidUpdates,legacyAliasesReadOnly:ownedAliases}:{ownedAliasesEnabled:false},busy:busy||maintenance.running,mode:remote?'PRIVATE_PILOT':'LOCAL',storageMode:externalNodes?'ENDPOINTS':'LOCAL_PROCESSES',canManageNodes:!externalNodes,maintenance:{enabled:repairInterval>0,...maintenance.last,totals:maintenance.totals},limits:{maxUploadBytes:50*1024*1024},paymentsEnabled:false});return;}
     if(req.method!=='POST'){json(res,{error:'NOT_FOUND'},404);return;}
     // Ownership only reads immutable manifests and writes its own serialized journal.
     // It may overlap shard repair, but never another foreground storage operation.
@@ -133,7 +138,7 @@ const dashboard=http.createServer(async(req,res)=>{
     }finally{busy=false;}
   }catch(e){json(res,{error:e.message},400);}
 });
-const gateway=createGateway({storage,domain,resolveDeployment:host=>{const app=allApps().find(a=>host==='app-'+a.id+'.'+domain);return app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);}});
+const gateway=createGateway({storage,domain,resolveDeployment:host=>{const app=resolvePublicationHost(allApps(),host,domain);return app?deployments.find(d=>d.id===app.current):deployments.find(d=>host===d.id.slice(0,32)+'.'+domain);}});
 try{await new Promise((resolve,reject)=>dashboard.once('error',reject).listen(apiPort,bind,resolve));await new Promise((resolve,reject)=>gateway.once('error',reject).listen(gatewayPort,bind,resolve));if(repairInterval>0)maintenance.start();if(testnet.config().rpcConfigured)submissions.startTracking();ownershipPropagation?.start();console.log(`CellCloud backend: http://${bind}:${apiPort} — ${externalNodes?'nós por endpoints':'seis nós locais'}, gateway ${gatewayPort}`);process.send?.({ready:true});}
 catch(e){await cluster.close();dashboard.close();gateway.close();throw e;}
 async function shutdown(){maintenance.stop();await ownershipPropagation?.stop();await submissions.stopTracking();await kaspaRpc.close();await cluster.close();dashboard.close();gateway.close();process.exit();}

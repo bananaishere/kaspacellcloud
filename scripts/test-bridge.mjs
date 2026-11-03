@@ -10,7 +10,7 @@ const upstreamApiPort=Number(process.env.CELLCLOUD_BRIDGE_API_PORT||5580),upstre
 if([upstreamApiPort,upstreamGatewayPort].some(port=>!Number.isSafeInteger(port)||port<1024||port>65535))throw Error('INVALID_BRIDGE_UPSTREAM_PORT');
 await fs.mkdir(privateDir,{recursive:true});await fs.access(binary);
 const status=await fetch('http://127.0.0.1:'+upstreamApiPort+'/api/status').then(r=>r.json());if(!Array.isArray(status.nodes)||status.nodes.filter(n=>n.online).length!==6)throw Error('START_LOCAL_NETWORK_LAB_FIRST');
-if(allowTestnetBroadcast){const config=await fetch('http://127.0.0.1:'+upstreamApiPort+'/api/kaspa/config').then(r=>r.json());if(config.networkId!=='testnet-10'||config.testnetBroadcastEnabled!==true||config.updatePaymentsEnabled!==false)throw Error('START_GUARDED_TESTNET_PAYMENT_LAB_FIRST');}
+if(allowTestnetBroadcast){const config=await fetch('http://127.0.0.1:'+upstreamApiPort+'/api/kaspa/config').then(r=>r.json());if(config.networkId!=='testnet-10'||config.testnetBroadcastEnabled!==true)throw Error('START_GUARDED_TESTNET_PAYMENT_LAB_FIRST');}
 function tunnel(port,host){
   if(tunnels.has(host))return tunnels.get(host);if(tunnels.size>=32)throw Error('TEST_BRIDGE_MAX_32_TUNNELS');
   const promise=new Promise((resolve,reject)=>{

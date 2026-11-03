@@ -6,13 +6,19 @@ import {prepareLinkedPayment} from './payment-navigation.js';
 import {request} from './service.js';
 import {TestnetPayments} from './TestnetPayments.jsx';
 import {WalletPicker} from './WalletPicker.jsx';
+import {publicationName,receiptMatchesPublication} from './publication-progress.js';
+import {verifyOwnershipManifest} from './ownership-client.js';
 const kas=value=>{const n=BigInt(value);return (n/100000000n)+'.'+(n%100000000n).toString().padStart(8,'0')+' KAS';};
-export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest}){
+export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,onReceipt,onBusyChange}){
   const [signedReview,setSignedReview]=useState(null);
+  const [manifestProof,setManifestProof]=useState(null);
 
-  const picker=useRef(null),pickerTrigger=useRef(null);
+  const picker=useRef(null),pickerTrigger=useRef(null),checkout=useRef(null);
   const connection=useRef(null),[wallet,setWallet]=useState(null),[detected,setDetected]=useState([]),[config,setConfig]=useState(null),[message,setMessage]=useState(''),[configError,setConfigError]=useState(''),[busy,setBusy]=useState(false),[manifestId,setManifestId]=useState(''),[review,setReview]=useState(null),[approved,setApproved]=useState(false),[clock,setClock]=useState(Date.now());
-  const publication=service?.deployments.find(d=>d.id===manifestId),paymentTier=publication?.recommendedTier,updateRequested=tier==='UPDATE';
+  const publication=service?.deployments.find(d=>d.id===manifestId),paymentTier=paymentRequest?.updateIntent?'UPDATE':publication?.recommendedTier,updateRequested=Boolean(paymentRequest?.updateIntent)||tier==='UPDATE';
+  const knownReceipt=receipts.find(receipt=>receiptMatchesPublication(receipt,manifestId,paymentRequest?.updateIntent)),[sending,setSending]=useState(false),operation=useRef(false);
+  useEffect(()=>{onBusyChange?.(busy||sending);},[busy,sending,onBusyChange]);
+  useEffect(()=>{const dialog=checkout.current;if(!dialog)return;if(deployVisible&&!dialog.open)dialog.showModal();else if(!deployVisible&&dialog.open)dialog.close();},[deployVisible,paymentRequest?.nonce]);
   useEffect(()=>{let live=true;const c=new WalletConnection(window,value=>{if(!live)return;setWallet(value);onWallet(value);setReview(null);setSignedReview(null);setApproved(false);});connection.current=c;
     const detect=()=>{const next=detectWallets(window).map(({id,name})=>({id,name}));setDetected(previous=>previous.map(w=>w.id).join()===next.map(w=>w.id).join()?previous:next);};
     if(sharedConnection)sharedConnection.current=c;
@@ -20,21 +26,32 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
     window.addEventListener('focus',detect);window.addEventListener('kasware#initialized',detect);window.addEventListener('kastle#initialized',detect);
     return()=>{live=false;if(sharedConnection?.current===c)sharedConnection.current=null;clearInterval(timer);window.removeEventListener('focus',detect);window.removeEventListener('kasware#initialized',detect);window.removeEventListener('kastle#initialized',detect);c.dispose();};
   },[onWallet,sharedConnection]);
-  useEffect(()=>{if(!visible&&!paymentVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,service]);
+  useEffect(()=>{if(!visible&&!paymentVisible&&!deployVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,deployVisible,service]);
   function openPicker(){setDetected(detectWallets(window).map(({id,name})=>({id,name})));if(picker.current&&!picker.current.open){setMessage('');pickerTrigger.current=document.activeElement;picker.current.showModal();}}
   useEffect(()=>{if(openRequest>0)openPicker();},[openRequest]);
-  useEffect(()=>{setReview(null);setSignedReview(null);setApproved(false);},[manifestId,tier,paymentTier,publication?.sizeBytes]);
+  useEffect(()=>{setReview(null);setSignedReview(null);setManifestProof(null);setApproved(false);},[manifestId,tier,paymentTier,publication?.sizeBytes]);
   useEffect(()=>{if(!review)return;const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[review]);
-  async function run(action){if(busy)return;setBusy(true);setMessage('');try{await action();}catch(e){setMessage(e.code===4001?'Pedido recusado na carteira.':e.source==='wallet'?'Falha na carteira: '+e.message:e.source==='storage'?'Falha no laboratório: '+e.message:e.message||'Falha na carteira.');setReview(null);setSignedReview(null);setApproved(false);}finally{setBusy(false);}}
-  async function preparePayment(){
-    setReview(null);setSignedReview(null);setApproved(false);const result=await prepareLinkedPayment({connection:connection.current,request,publication,config});setClock(Date.now());setReview(result);setMessage('Plano verificado neste navegador. Revê os valores e os destinos.');
+  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');try{await action();}catch(e){setMessage(e.code===4001?'Pedido recusado na carteira.':e.source==='wallet'?'Falha na carteira: '+e.message:e.source==='storage'?'Falha no laboratório: '+e.message:e.message||'Falha na carteira.');setReview(null);setSignedReview(null);setApproved(false);}finally{operation.current=false;setBusy(false);}}
+  async function signPayment(result){
+    setMessage('Pedido de assinatura enviado à carteira. Confirma os valores na extensão. Não cliques novamente.');
+    const signed=await connection.current.signReview(result.plan,result.expected,{approved:true});
+    const checked=await request('kaspa/validate',{draftId:result.plan.draftId,signedJson:signed.signedJson});
+    if(checked.cryptographicSignaturesVerified!==true||checked.shapeVerified!==true||checked.utxosRechecked!==true||checked.broadcastEnabled!==false||checked.paymentConfirmed!==false)throw Error('Verificação criptográfica incompleta.');
+    if(!/^[a-f0-9]{64}$/.test(checked.transactionId))throw Error('ID de transação inválido.');
+    setSignedReview({plan:result.plan,transactionId:checked.transactionId});setReview(null);setApproved(false);setMessage('Assinatura verificada. Confirma o envio abaixo para concluir o pagamento testnet.');
+  }
+  async function preparePayment({signImmediately=false}={}){
+    setReview(null);setSignedReview(null);setApproved(false);const result=await prepareLinkedPayment({connection:connection.current,request,publication,config,updateIntent:paymentRequest?.updateIntent});
+    if(publication.author_pubkey){const manifest=await request('ownership/publication?id='+publication.id);const merkleRoot=await verifyOwnershipManifest(manifest,publication.id,publication.author_pubkey);setManifestProof({manifestId:publication.id,merkleRoot});}
+    setClock(Date.now());setReview(result);setMessage('Plano verificado neste navegador. Revê os valores e os destinos.');
+    if(signImmediately)await signPayment(result);
   }
   const preparedRequest=useRef(null);
   useEffect(()=>{if(paymentRequest?.manifestId)setManifestId(paymentRequest.manifestId);},[paymentRequest]);
   useEffect(()=>{
-    if(!paymentVisible||!paymentRequest||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
-    preparedRequest.current=paymentRequest.nonce;run(preparePayment);
-  },[paymentVisible,paymentRequest,manifestId,busy,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured]);
+    if(!deployVisible||!paymentRequest||knownReceipt||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested&&!config?.updatePaymentsEnabled||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
+    preparedRequest.current=paymentRequest.nonce;run(()=>preparePayment({signImmediately:paymentRequest.requestSignature===true}));
+  },[deployVisible,paymentRequest,manifestId,knownReceipt,busy,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured,config?.updatePaymentsEnabled]);
   function connectWallet(id){run(async()=>{await connection.current.connect(id);setMessage((id==='kastle'?'Kastle':'KasWare')+' ligada.');picker.current?.close();});}
   return <><section className="wallet-panel max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
     {createPortal(<div className="operations"><WalletPicker dialogRef={picker} detected={detected} wallet={wallet} busy={busy} message={message} onConnect={connectWallet} onDisconnect={()=>{connection.current.clear();setMessage('Sessão desligada nesta app. Escolhe uma carteira para voltar a ligar.');}} onClose={()=>picker.current?.close()} onClosed={()=>{if(pickerTrigger.current?.isConnected)pickerTrigger.current.focus();}}/></div>,document.body)}
@@ -48,18 +65,23 @@ export function WalletPanel({visible,paymentVisible=false,openRequest=0,service,
     {wallet&&wallet.network!=='testnet-10'&&<p className="text-sm text-slate-400">Seleciona testnet-10 na carteira e volta a ligá-la para rever transações de teste.</p>}
     </details>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
-  </section>{createPortal(<div className="operations"><section className="wallet-panel space-y-4"><p>Seleciona a publicação, revê os valores e assina. O envio exige uma confirmação separada.</p>
+  </section>{paymentRequest&&createPortal(<div className="operations"><div className="checkout-launch"><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>O ficheiro está guardado. Conclui a revisão e os passos em falta no mesmo resumo.</p><button type="button" onClick={()=>checkout.current?.showModal()}>Rever e concluir</button></div><dialog ref={checkout} className="checkout-dialog" onCancel={event=>{if(busy||sending)event.preventDefault();}}><section className="wallet-panel space-y-4"><div className="checkout-heading"><h2>Concluir Deploy</h2><button type="button" disabled={busy||sending} onClick={()=>checkout.current.close()} aria-label="Fechar resumo">×</button></div><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>Revê, assina e confirma o envio aqui. A confirmação da rede aparece nesta página.</p>
     {!wallet&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira</button>}
     {config&&!config.destinationsConfigured&&<p className="text-sm text-slate-400">Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.</p>}
-    <div className="version-form"><label>Conteúdo para o pagamento de teste<select value={manifestId} disabled={busy} onChange={e=>setManifestId(e.target.value)}><option value="">Selecionar publicação</option>{service?.deployments.map(d=><option key={d.id} value={d.id}>{service.apps?.find(app=>app.history.some(version=>version.deploymentId===d.id))?.name||d.files.map(file=>file.name).join(', ')} · {d.id.slice(0,8)}…</option>)}</select></label><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
-    {updateRequested&&<p role="alert">O pagamento UPDATE permanece desativado neste piloto. A autorização de autoria é separada e não ativa cobranças.</p>}
-    <button disabled={busy||wallet?.network!=='testnet-10'||!manifestId||!paymentTier||updateRequested||!config?.rpcConfigured||!config?.destinationsConfigured} onClick={()=>run(preparePayment)}>Preparar revisão testnet</button></div>
-    {review&&<div className="publication-entry space-y-3"><strong>Revisão antes de assinar</strong><p>Preço: {kas(review.plan.totalSompi)} · taxa de rede: {kas(review.plan.feeSompi)}</p><p>Tesouraria (5%): {kas(review.plan.treasurySompi)}</p><code>{review.expected.treasuryAddress}</code><p>Pool (95%): {kas(review.plan.poolSompi)}</p><code>{review.expected.poolAddress}</code><p>Troco: {kas(review.plan.changeSompi)}</p><code>Manifesto: {review.expected.manifestId}</code>
+    {!knownReceipt&&<div className="version-form"><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
+    {updateRequested&&!config?.updatePaymentsEnabled&&<p role="alert">O pagamento UPDATE permanece desativado neste piloto. A autorização de autoria é separada e não ativa cobranças.</p>}
+    <button disabled={busy||wallet?.network!=='testnet-10'||!manifestId||!paymentTier||updateRequested&&!config?.updatePaymentsEnabled||!config?.rpcConfigured||!config?.destinationsConfigured} onClick={()=>run(preparePayment)}>Rever pagamento</button></div>}
+    {knownReceipt&&<p>Já existe um recibo para este conteúdo. Retomamos a verificação sem pedir outra assinatura nem enviar outro pagamento.</p>}
+    {review&&!knownReceipt&&<div className="publication-entry space-y-3"><strong>Revisão antes de assinar</strong><p>Preço: {kas(review.plan.totalSompi)} · taxa de rede: {kas(review.plan.feeSompi)}</p><p>Tesouraria (5%): {kas(review.plan.treasurySompi)}</p><code>{review.expected.treasuryAddress}</code><p>Pool (95%): {kas(review.plan.poolSompi)}</p><code>{review.expected.poolAddress}</code><p>Troco: {kas(review.plan.changeSompi)}</p><code>Manifesto: {review.expected.manifestId}</code>
+      <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify({name:publicationName(manifestId,service,names),network:'testnet-10',price:kas(review.plan.totalSompi),fee:kas(review.plan.feeSompi),treasury:{address:review.expected.treasuryAddress,amount:kas(review.plan.treasurySompi)},pool:{address:review.expected.poolAddress,amount:kas(review.plan.poolSompi)},manifestId},null,2));setMessage('Resumo copiado.');}catch{setMessage('Não foi possível copiar neste navegador.');}}}>Copiar resumo</button>
       <label className="wallet-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)} disabled={busy}/> Confirmei os valores, os destinos e o manifesto. Assinar não confirma nem envia um pagamento.</label>
-      <button disabled={busy||!approved||clock>=review.plan.expiresAt||!wallet?.signingSupported} onClick={()=>run(async()=>{setMessage('Pedido de assinatura enviado à carteira. Se a janela ficar a carregar, a espera termina ao fim de 60 segundos. Não cliques novamente.');const signed=await connection.current.signReview(review.plan,review.expected,{approved});const result=await request('kaspa/validate',{draftId:review.plan.draftId,signedJson:signed.signedJson});if(result.cryptographicSignaturesVerified!==true||result.shapeVerified!==true||result.utxosRechecked!==true||result.broadcastEnabled!==false||result.paymentConfirmed!==false)throw Error('Verificação criptográfica incompleta.');if(!/^[a-f0-9]{64}$/.test(result.transactionId))throw Error('ID de transação inválido.');setSignedReview({plan:review.plan,transactionId:result.transactionId});setMessage('Assinaturas verificadas criptograficamente e UTXOs revistos. Sem envio ou pagamento confirmado.');setReview(null);setApproved(false);})}>Assinar e verificar (sem envio)</button>
+      <button disabled={busy||!approved||clock>=review.plan.expiresAt||!wallet?.signingSupported} onClick={()=>run(()=>signPayment(review))}>Assinar e verificar (sem envio)</button>
       {clock>=review.plan.expiresAt&&<p>A revisão expirou. Prepara uma nova transação.</p>}
     </div>}
-    <TestnetPayments visible={paymentVisible} publications={service?.deployments||[]} enabled={config?.testnetBroadcastEnabled===true} signedReview={signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Tentativa de envio registada. Consulta o recibo para ver o resultado e a confirmação.');}}/>
+    {(signedReview||knownReceipt)&&publication&&<div className="publication-entry space-y-2"><strong>{publicationName(publication.id,service,names)}</strong>{manifestProof?.manifestId===publication.id&&<><p>Merkle Root verificada</p><code>{manifestProof.merkleRoot}</code></>}<details className="technical-details"><summary>Manifesto e link do conteúdo</summary><code>{publication.id}</code><code>{publication.url}</code></details><a className="app-link" href={publication.url} target="_blank" rel="noopener noreferrer">Abrir {publicationName(publication.id,service,names)} ↗</a><p>Pré-visualização do ficheiro guardado. A assinatura não confirma o pagamento.</p></div>}
+    <TestnetPayments visible={deployVisible} manifestId={paymentRequest.manifestId} updateIntent={paymentRequest.updateIntent} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} onBusyChange={setSending} enabled={config?.testnetBroadcastEnabled===true} signedReview={knownReceipt?null:signedReview} currentWallet={()=>connection.current.current()} onConsumed={()=>{setSignedReview(null);setMessage('Envio registado. Acompanha a confirmação abaixo, sem sair desta página.');}}/>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
-  </section></div>,document.getElementById('operations-payments'))}</>;
+    {completion}
+  </section></dialog></div>,document.getElementById(flowLocation==='apps'?'operations-library-payment':'operations-deploy-payment'))}
+  {createPortal(<div className="operations"><TestnetPayments historyOnly visible={paymentVisible} publications={service?.deployments||[]} service={service} names={names} onReceipt={onReceipt} enabled={config?.testnetBroadcastEnabled===true}/></div>,document.getElementById('operations-payments'))}</>;
 }

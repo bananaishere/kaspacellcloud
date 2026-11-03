@@ -1,6 +1,7 @@
+import {updateIntent as normalizeUpdateIntent} from '../lab/lib/payment-intent.mjs';
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const key=scope=>'cellcloud-publication-drafts-v1:'+scope;
-const metadata=draft=>({id:draft.id,name:draft.name.trim(),fileName:draft.fileName,author:draft.author,appId:draft.appId,createdAt:draft.createdAt});
+const metadata=draft=>({id:draft.id,name:draft.name.trim(),fileName:draft.fileName,author:draft.author,appId:draft.appId,createdAt:draft.createdAt,...(typeof draft.paymentRequired==='boolean'?{paymentRequired:draft.paymentRequired}:{}),...(typeof draft.ownershipRequired==='boolean'?{ownershipRequired:draft.ownershipRequired}:{}),...(draft.updateIntent?{updateIntent:normalizeUpdateIntent(draft.updateIntent)}:{})});
 export function validDraft(value){return Boolean(value&&hex(value.id)&&typeof value.name==='string'&&value.name.trim()&&value.name.length<=80&&typeof value.fileName==='string'&&value.fileName.length<=240&&(value.author===null||hex(value.author))&&(value.appId===null||/^owned-[a-f0-9]{48}$/.test(value.appId))&&Number.isSafeInteger(value.createdAt)&&value.createdAt>0);}
 export function readDrafts(storage,scope){
   if(!scope)return [];

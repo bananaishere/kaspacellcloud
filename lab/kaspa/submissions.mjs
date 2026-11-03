@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {samePaymentIntent} from '../lib/payment-intent.mjs';
 const hex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 export const REQUIRED_CONFIRMATIONS=10,TRACKING_WINDOW_MS=15*60*1000;
 export const RECEIPT_FRESH_MS=30000,MAX_CHECK_BACKOFF_MS=300000;
@@ -41,7 +42,7 @@ export class TestnetSubmissions {
   serial(action){const next=this.queue.then(action);this.queue=next.catch(()=>{});return next;}
   view(receipt){const {inputs,...publicReceipt}=receipt;const verificationFresh=this.sessionChecked.has(receipt.transactionId)&&Number.isFinite(receipt.checkedAt)&&this.now()>=receipt.checkedAt&&this.now()-receipt.checkedAt<=RECEIPT_FRESH_MS;return {...structuredClone(publicReceipt),...(receipt.paymentConfirmed&&!verificationFresh?{paymentConfirmed:false,accepted:false,confirmations:0,acceptingBlockHash:null,state:'RECHECK_REQUIRED'}:{}),verificationFresh,requiredConfirmations:REQUIRED_CONFIRMATIONS,testnetOnly:true};}
   list(){return this.receipts.slice(-100).reverse().map(r=>this.view(r));}
-  existingIntent(plan){return this.receipts.find(r=>r.address===plan.address&&r.manifestId===plan.manifestId);}
+  existingIntent(plan){return this.receipts.find(r=>samePaymentIntent(r,plan));}
   send(args){return this.serial(()=>this.sendOne(args));}
   async sendOne({draftId,transactionId,confirmTestnetBroadcast}){
     if(!this.enabled)throw Error('TESTNET_BROADCAST_DISABLED');

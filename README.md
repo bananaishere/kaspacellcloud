@@ -4,7 +4,7 @@
 testnet-10. Preparação de VPS/Oracle cancelada pelo utilizador; nenhuma VM ou
 certificado foi criado. Seguir [ensaio local com carteira](docs/LOCAL_TESTNET_FLOW.md).
 
-**Estado verificado em 2 novembro 2026:** 89 testes locais e build aprovados,
+**Estado verificado em 2 novembro 2026:** 101 testes locais e build aprovados,
 incluindo ligação do Deploy à revisão de pagamento e acesso pelo recibo confirmado.
 Propagação assinada, reconciliação pós-partição,
 Dual Gateway e escrita degradada opt-in foram ensaiados no mesmo computador.
@@ -15,7 +15,14 @@ Os modelos externos anteriores permanecem arquivados e privados. O plano que
 estava em standby foi marcado como cancelado; os serviços habituais em 5191
 continuam locais, com RPC e envio testnet controlado configurados.
 
-**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago continua bloqueado e Heavy acima de 50 MiB não está disponível.
+**PILOTO TESTNET — mainnet desativada.** Esta versão serve para demonstração e testes. Os ciclos reais KasWare/Standard e Kastle/Micro passaram. Os nós atuais correm no mesmo computador; não existe garantia de armazenamento permanente, covenant de armazenamento, PoR ou remuneração automática dos operadores. UPDATE pago é opt-in (`--payments --updates`) e aguarda ensaio manual com extensão. Uploads acima de 50 MiB e Cofres privados continuam indisponíveis.
+
+O [fluxo atual](docs/PUBLICATION_WORKFLOW.md) concentra upload, pagamento e autoria
+num resumo em Deploy; Pendentes são retomados na Biblioteca e Histórico consulta
+recibos por nome. UPDATE/rollback custa 10 tKAS até 100 MiB ou 50 acima de 100 até
+500 MiB, mais taxa de rede, mantendo o endereço. O transporte ainda limita a 50
+MiB; o ramo superior só foi validado com fixtures. Links assinados incluem nome
+normalizado e identificador da raiz; links antigos continuam aceites.
 
 O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
 
@@ -46,7 +53,7 @@ Piloto funcional de publicação e recuperação verificável de aplicações we
 
 ## Interface integrada
 
-A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. No novo laboratório de autoria, a barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Deploy, Pagamentos e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
+A entrada `/` é uma landing independente. “Entrar na app” abre a visão geral. A barra lateral reúne Visão geral (conta/saldo), Biblioteca (conteúdos e versões), Cofres (indisponível), Deploy, Histórico e Como funciona. O botão no topo concentra ligar/trocar/desligar carteira. O logo regressa à landing. PT/EN e dark/light são guardados neste navegador; a cotação EUR/USD indica a hora e pode ficar indisponível ou desatualizada. Ver [fluxo guiado](docs/PUBLICATION_WORKFLOW.md).
 
 O visual aprovado está integrado nos controlos reais de upload, versões, KasWare/Kastle e revisão/envio testnet. O upload guarda e verifica os dados sem cobrar KAS; preparar, assinar e enviar o pagamento continuam a ser passos separados. O plano é calculado pelo tamanho considerado, incluindo ZIP expandido. Uma redução manual incompatível bloqueia a publicação.
 
@@ -56,7 +63,7 @@ O visual aprovado está integrado nos controlos reais de upload, versões, KasWa
 
 ## Propriedade e backups
 
-A API experimental verifica provas KIP-5 de CREATE/UPDATE, chave do autor, raiz original, versão atual, validade e repetição. Fica **desativada por defeito**. O laboratório `node scripts/dev-ownership.mjs` abre em http://127.0.0.1:5191 com dados separados, revisão e consentimento nas carteiras reais. CREATE com KasWare e Kastle foi confirmado criptograficamente. Neste modo, apenas provas válidas alteram novos endereços assinados; endereços antigos ficam em leitura. UPDATE pago permanece bloqueado. Ver [limites da autorização](docs/OWNED_ALIASES.md).
+A API experimental verifica provas KIP-5 de CREATE/UPDATE, chave do autor, raiz original, versão atual, validade e repetição. Fica **desativada por defeito**. O laboratório `node scripts/dev-ownership.mjs` abre em http://127.0.0.1:5191 com dados separados, revisão e consentimento nas carteiras reais. CREATE com KasWare e Kastle foi confirmado criptograficamente. Neste modo, apenas provas válidas alteram novos endereços assinados; endereços antigos ficam em leitura. UPDATE pago exige ativação explícita com `--payments --updates` e confirmação RPC fresca antes de aplicar autoria. Ver [fluxo atual](docs/PUBLICATION_WORKFLOW.md) e [limites da autorização](docs/OWNED_ALIASES.md).
 
 O backup persistente pode ser verificado e restaurado para um diretório novo, sem substituir os dados ativos. O ensaio mais recente recuperou 2 aplicações assinadas, 6 provas reais de autoria (CREATE, UPDATE e rollback com KasWare e Kastle), 8 publicações e 4 ZIPs originais, com leitura mesmo após desligar 4 dos 6 nós restaurados. O backup inclui identidade privada e deve ficar fora do Git, protegido e guardado também fora deste computador. Ver [backup e restauro](docs/BACKUP_RESTORE.md).
 

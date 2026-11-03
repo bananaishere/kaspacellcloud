@@ -1,8 +1,9 @@
 import {verifyPaymentReview} from './wallet-verifier.js';
-export async function prepareLinkedPayment({connection,request,publication,config}){
+export async function prepareLinkedPayment({connection,request,publication,config,updateIntent}){
   if(!publication||!config?.rpcConfigured||!config.destinationsConfigured)throw Error('TESTNET_REVIEW_NOT_READY');
   const current=await connection.current();if(current.network!=='testnet-10')throw Error('TESTNET_WALLET_REQUIRED');
-  const expected={address:current.address,manifestId:publication.id,tier:publication.recommendedTier,sizeBytes:publication.sizeBytes,treasuryAddress:config.treasuryAddress,poolAddress:config.poolAddress};
+  if(updateIntent&&!config.updatePaymentsEnabled)throw Error('UPDATE_PAYMENT_DISABLED');
+  const expected={address:current.address,manifestId:publication.id,tier:updateIntent?'UPDATE':publication.recommendedTier,sizeBytes:publication.sizeBytes,treasuryAddress:config.treasuryAddress,poolAddress:config.poolAddress,...(updateIntent?{updateIntent}:{})};
   const plan=await request('kaspa/prepare',expected),fresh=await connection.current();
   if(fresh.address!==current.address||fresh.network!=='testnet-10')throw Error('A carteira mudou.');
   verifyPaymentReview(plan,expected);return {plan,expected};

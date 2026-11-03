@@ -5,6 +5,8 @@ export function appShell(preview){
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
   html=replaceOnce(html,'<body>','<body class="functional-app">');
   html=replaceOnce(html,'<strong>TESTNET-10</strong>','<strong>Kaspa Testnet-10</strong>');
+  html=replaceOnce(html,'<button class="nav-item" data-page="deploy">','<button class="nav-item" data-page="vaults"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><span data-i18n="vaults">Cofres</span></button><button class="nav-item" data-page="deploy">');
+  html=replaceOnce(html,'<section class="page" data-section="guide">','<section class="page" data-section="vaults"><div class="page-heading"><div><h1 data-i18n="vaultsTitle">Cofres privados</h1><p data-i18n="vaultsDescription">Um espaço separado, bloqueado por defeito, sem expor nomes ou pré-visualizações.</p></div></div><article class="surface vault-locked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><h2 data-i18n="vaultLocked">Cofre bloqueado</h2><p data-i18n="vaultUnavailable">A dupla proteção criptográfica por carteira e palavra-passe ainda não está disponível. Esta versão não cria nem guarda cofres privados.</p><button class="secondary" type="button" disabled data-i18n="vaultValidation">Dupla proteção em validação</button><p data-i18n="vaultSecrets">Não introduzas palavras-passe ou PIN. Os uploads atuais na Biblioteca são públicos.</p></article></section><section class="page" data-section="guide">');
   html=html.replace('CELLCLOUD / APPLICATIONS','CELLCLOUD / LIBRARY');
   html=replaceOnce(html,'<span class="preview-pill">DESIGN PREVIEW</span>','<span class="preview-pill">PILOT / TESTNET-10</span>');
   html=replaceOnce(html,'<section class="page active" data-section="home">','<div class="pilot-network-notice" role="note">Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled</div><div id="operations-status"></div><section class="page active" data-section="home">');
@@ -17,6 +19,8 @@ export function appShell(preview){
   html=replaceOnce(html,'<div class="metric-grid">','<div id="operations-wallet"></div><div class="metric-grid">');
   html=replaceOnce(html,'<div id="app-list" class="app-list"></div>','<div id="app-list" class="app-list"></div><div id="operations-apps"></div>');
   html=replaceOnce(html,'<div id="receipt-list" class="app-list"></div>','<div id="receipt-list" class="app-list"></div><div id="operations-payments"></div>');
+  html=replaceOnce(html,'<div id="operations-deploy"></div>','<div id="operations-deploy"></div><div id="operations-deploy-payment"></div><div id="operations-deploy-ownership"></div>');
+  html=replaceOnce(html,'<div id="operations-apps"></div>','<div id="operations-apps"></div><div id="operations-library-payment"></div><div id="operations-library-ownership"></div>');
   // Controls belonging exclusively to the visual proposal are retained hidden
   // for its shared script; none can invoke wallet operations in the preview.
   html=html.replace('<script src="/runtime.js"></script>','<div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');

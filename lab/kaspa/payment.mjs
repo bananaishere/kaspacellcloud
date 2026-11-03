@@ -1,6 +1,7 @@
 // Offline-only transaction builder. No RPC, wallet custody or broadcast capability.
 import {createRequire} from 'node:module';
 import {hash} from '../lib/integrity.mjs';
+import {paymentPayload,updatePrice,updateIntent} from '../lib/payment-intent.mjs';
 const require=createRequire(import.meta.url);
 export const sdk=require('../../vendor/kaspa/kaspa.js');
 const k=sdk,NETWORK='testnet-10',SOMPI=100000000n,MAX_FEE=10000000n;
@@ -19,14 +20,15 @@ function measure(transaction){
 // RPC feerate is sompi per mass unit, not a multiplier of the SDK relay minimum.
 function estimatedFee(measured,feeRate){const marketFee=measured.mass*BigInt(feeRate);return marketFee>measured.minimumFee?marketFee:measured.minimumFee;}
 export function requiredFeeForReview(unsignedJson,feeRate){if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>1000)throw Error('INVALID_FEE_RATE');return estimatedFee(measure(k.Transaction.deserializeFromSafeJSON(unsignedJson)),feeRate);}
-export function prepareTestnetPayment({networkId,address,treasuryAddress,poolAddress,manifestId,tier,utxos,virtualDaaScore,feeRate=1}){
+export function prepareTestnetPayment({networkId,address,treasuryAddress,poolAddress,manifestId,tier,utxos,virtualDaaScore,feeRate=1,update}){
   if(networkId!==NETWORK)throw Error('TESTNET_ONLY');
   if(!/^[a-f0-9]{64}$/.test(manifestId))throw Error('INVALID_MANIFEST');
   if(!Object.hasOwn(prices,tier))throw Error('INVALID_TIER');
   if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>1000)throw Error('INVALID_FEE_RATE');
   const owner=account(address),treasury=account(treasuryAddress),pool=account(poolAddress);
   if(new Set([owner.address,treasury.address,pool.address]).size!==3)throw Error('DISTINCT_PAYMENT_ADDRESSES_REQUIRED');
-  const total=prices[tier]*SOMPI,founder=total*5n/100n,p2p=total-founder,daa=BigInt(virtualDaaScore);
+  if(update){updateIntent(update);if(tier!=='UPDATE')throw Error('UPDATE_TIER_REQUIRED');}
+  const total=(update?BigInt(updatePrice(update.sizeBytes)):prices[tier])*SOMPI,founder=total*5n/100n,p2p=total-founder,daa=BigInt(virtualDaaScore);
   if(daa<=0n||!Array.isArray(utxos)||!utxos.length||utxos.length>1000)throw Error('INVALID_UTXO_SET');
   const seen=new Set(),available=[];
   for(const u of utxos){
@@ -41,7 +43,7 @@ export function prepareTestnetPayment({networkId,address,treasuryAddress,poolAdd
   const selected=[];let inputTotal=0n;
   for(const u of available){selected.push(u);inputTotal+=u.amount;if(inputTotal>=total+SOMPI+MAX_FEE)break;if(selected.length>=32)break;}
   if(inputTotal<total+SOMPI+MAX_FEE)throw Error('MORE_CONFIRMED_TEST_KAS_REQUIRED');
-  const payload=Buffer.from(JSON.stringify({p:'cellcloud',v:1,op:'publish',manifest:manifestId,tier,network:NETWORK})).toString('hex');
+  const payload=Buffer.from(paymentPayload({manifestId,tier,update})).toString('hex');
   let fee=1000n,tx,measured;
   for(let round=0;round<10;round++){
     const change=inputTotal-total-fee;

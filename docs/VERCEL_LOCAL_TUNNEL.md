@@ -11,12 +11,13 @@ carregar dados confidenciais. Isto não torna o armazenamento permanente.
 Na raiz do repositório, com a configuração testnet privada já preparada:
 
 ```powershell
-node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments
+node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments --updates
 ```
 
 Se o laboratório já estiver ativo em 5191, não iniciar outra cópia. API 6070,
 gateway 6071 e seis nós 6081–6086 devem permanecer ligados. Não publicar portas
-dos nós. Mainnet e cobrança UPDATE continuam bloqueadas.
+dos nós. Mainnet continua bloqueada. `--updates` permite a cobrança UPDATE apenas
+no laboratório testnet com autoria; omitir essa opção mantém UPDATE desativado.
 
 ## 2. Ponte HTTPS (PowerShell, terminal 2)
 

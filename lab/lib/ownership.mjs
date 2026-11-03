@@ -66,6 +66,8 @@ export class OwnershipRegistry {
     const body=this.pending.get(challengeId);if(!body||body.expiresAt<=this.now())throw Error('OWNERSHIP_CHALLENGE_EXPIRED_OR_USED');
     if(author_pubkey!==body.author_pubkey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
     const record={body,signature,acceptedAt:this.now()},roots=new Map(this.roots),nonces=new Set(this.nonces);await this.verifyRecord(record,roots,nonces);
+    await this.beforeAuthorize?.(body);
+    if(body.expiresAt<=this.now())throw Error('OWNERSHIP_CHALLENGE_EXPIRED_OR_USED');
     await this.save([...this.records,record]);this.records.push(record);this.roots=roots;this.nonces=nonces;this.pending.delete(challengeId);
     return {...this.roots.get(body.rootManifestId),cryptographicOwnershipVerified:true,stableAliasChanged:this.ownedAliases&&body.version===2,paymentEnabled:false};
   }

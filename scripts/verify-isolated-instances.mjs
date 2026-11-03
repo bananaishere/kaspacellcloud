@@ -15,6 +15,7 @@ import {createGatewayFailover} from '../lab/lib/gateway-failover.mjs';
 import {verifyGatewaySnapshot} from '../lab/lib/read-gateway.mjs';
 import {OwnershipReplica} from '../lab/lib/ownership-sync.mjs';
 import {RemoteCluster} from '../lab/lib/remote-cluster.mjs';
+import {resolvePublicationHost} from '../lab/lib/publication-link.mjs';
 
 export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=8001,replicaGatewayPort=8002,routerPort=8000,nodeBase=6251,relayBase=6261}={}){
   const project=path.resolve(import.meta.dirname,'..');
@@ -122,7 +123,7 @@ export async function verifyIsolatedInstances({root,apiPort=6240,gatewayPort=800
     const repair=await request('repair',{id:second.id});assert.equal(repair.status,200);assert.ok(repair.data.repaired>0&&repair.data.manifestReplicasRepaired>0);assert.equal(hash(await fs.readFile(damaged)),digest);
     await startReplica();
     routerState=new OwnershipReplica({cluster:stateCluster,storage:new Storage(stateCluster,path.join(root,'router/manifests')),file:path.join(root,'router/state.json'),bootstrap});await routerState.load();
-    router=createGatewayFailover({upstreams:['http://127.0.0.1:'+gatewayPort,'http://127.0.0.1:'+replicaGatewayPort],expectedManifest:async host=>{await routerState.refresh();return routerState.apps().find(app=>'app-'+app.id+'.localhost'===host)?.current;},onAttempt:event=>{routerEvents.push(event);log(1,'ROUTER '+JSON.stringify(event));}});
+    router=createGatewayFailover({upstreams:['http://127.0.0.1:'+gatewayPort,'http://127.0.0.1:'+replicaGatewayPort],expectedManifest:async host=>{await routerState.refresh();return resolvePublicationHost(routerState.apps(),host,'localhost')?.current;},onAttempt:event=>{routerEvents.push(event);log(1,'ROUTER '+JSON.stringify(event));}});
     await new Promise((resolve,reject)=>router.once('error',reject).listen(routerPort,'127.0.0.1',resolve));
     assert.equal((await get(app,routerPort)).headers['x-cellcloud-gateway'],'A');
     await stop(0);await assert.rejects(()=>get(app));assert.equal((await fetch(nodes[3].url+'/health',{headers:{Authorization:'Bearer '+nodes[3].token}})).status,200);

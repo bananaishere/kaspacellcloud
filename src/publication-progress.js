@@ -1,0 +1,21 @@
+import {draftIsApplied} from './publication-drafts.js';
+export const updateIntentForApp=app=>({operation:'UPDATE',appId:app.id,rootManifestId:app.rootManifestId,previousManifestId:app.current,revision:app.revision+1,author_pubkey:app.author_pubkey});
+export function receiptMatchesPublication(receipt,id,intent){return receipt.manifestId===id&&(intent?receipt.billing?.operation==='UPDATE'&&['appId','rootManifestId','previousManifestId','revision','author_pubkey'].every(key=>receipt.billing[key]===intent[key]):receipt.billing?.operation!=='UPDATE');}
+export function resumePublication(draft,receipts=[]){return {...draft,paymentRequired:draft.paymentRequired??receipts.some(receipt=>receipt.manifestId===draft.id),ownershipRequired:draft.ownershipRequired??Boolean(draft.author)};}
+export function publicationName(id,service,drafts=[]){
+  return drafts.find(item=>item.id===id)?.name||service?.apps?.find(app=>app.history?.some(version=>version.deploymentId===id))?.name||service?.deployments?.find(item=>item.id===id)?.files?.map(file=>file.name).join(', ')||id.slice(0,12)+'…';
+}
+export function publicationProgress(draft,service,receipts=[]){
+  const publication=service?.deployments?.find(item=>item.id===draft.id&&(item.author_pubkey||null)===draft.author);
+  const receipt=receipts.find(item=>receiptMatchesPublication(item,draft.id,draft.updateIntent));
+  const ownershipRequired=draft.ownershipRequired??Boolean(draft.author);
+  const ownershipDone=!ownershipRequired||draftIsApplied(draft,service?.apps||[]);
+  const paymentRequired=draft.paymentRequired===true;
+  // A persisted confirmation is historical evidence, not a claim of a fresh
+  // network check. A known receipt always resumes tracking, never another send.
+  const paymentDone=!paymentRequired||receipt?.state==='CONFIRMED';
+  const complete=Boolean(publication)&&ownershipDone&&paymentDone;
+  return {publication,receipt,ownershipRequired,ownershipDone,paymentRequired,paymentDone,complete,
+    stage:!publication?'missing':paymentRequired&&!paymentDone?(receipt?'tracking':'payment'):!ownershipDone?'ownership':'complete'};
+}
+export const progressLabel=progress=>({missing:'Conteúdo indisponível',payment:'Pagamento por concluir',tracking:'A acompanhar pagamento — não pagar novamente',ownership:'Autoria por concluir',complete:'Concluído'})[progress.stage];

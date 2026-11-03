@@ -1,4 +1,64 @@
-# Fluxo guiado local — 2 novembro 2026
+# Deploy, UPDATE e retoma — estado atual em 2 novembro 2026
+
+## Fluxo atual (substitui o registo histórico abaixo)
+
+Para ativar UPDATE pago apenas no laboratório testnet:
+
+```powershell
+node --env-file=.env.testnet.local scripts/dev-ownership.mjs --payments --updates
+```
+
+Não iniciar outra cópia enquanto 5191 estiver ocupado. Os dados permanecem em
+`.local/ownership-lab`. Sem `--updates`, a cobrança UPDATE fica desativada.
+Mainnet não é suportada neste percurso.
+
+A navegação atual é Visão geral, Biblioteca, Cofres, Deploy, Histórico e Como
+funciona. Deploy concentra nome, upload, resumo copiável, assinatura, envio
+explícito, confirmação e autoria. A Biblioteca permite retomar Pendentes sem
+outro upload/pagamento. Histórico é apenas consulta de recibos por nome.
+O pagamento e a mensagem de autoria continuam a ser duas aprovações distintas.
+O clique explícito em “Deploy/Update · assinar na carteira” prepara a revisão e
+pede a assinatura à extensão ligada depois de guardar/verificar o ficheiro.
+Não repete automaticamente uma assinatura recusada ou expirada e não envia a
+transação automaticamente. Retomas/Pendentes exigem rever e assinar explicitamente.
+O resumo apresenta o nome, a Merkle Root verificada e uma pré-visualização do
+conteúdo guardado; isso não representa pagamento confirmado.
+
+| Tamanho total considerado da nova versão | Preço UPDATE |
+| --- | --- |
+| Até 100 MiB inclusive | 10 tKAS |
+| Acima de 100 até 500 MiB | 50 tKAS |
+
+A taxa de rede é adicional, com outputs de 5% tesouraria e 95% pool.
+Considera-se o maior entre arquivo e conteúdo expandido, não o aumento de tamanho.
+**O transporte permanece limitado a 50 MiB**: o ramo de 50 tKAS só tem testes
+com fixtures. O ciclo UPDATE com extensão real ainda requer ensaio manual.
+
+Só o autor original pode pagar/aplicar UPDATE sobre uma publicação originalmente
+paga. O pagamento vincula aplicação, raiz, autor, versão anterior, revisão e
+manifesto candidato. Uma reserva persistente impede cobrar outra vez a mesma
+revisão, mesmo com um candidato diferente. Aplicar autoria exige confirmação RPC
+fresca do pagamento correspondente. Rollback também é UPDATE pago; não reutiliza
+um recibo antigo. Em falhas, consultar o Pendente/recibo antes de outra tentativa.
+
+Aplicações assinadas têm links `app-NOME-ID.localhost:6071`: nome normalizado e
+sufixo da raiz original. UPDATE/rollback mantêm o endereço. Links antigos
+`app-owned-…` continuam resolvidos. Links imutáveis conservam hashes. Isto não
+regista DNS público; o túnel temporário ainda usa origens HTTPS próprias.
+
+**Cofres permanece indisponível**: sem nomes, miniaturas, contagens ou entrada de
+password/PIN. Falta validar a dupla proteção criptográfica real, gestão de chaves
+e recuperação. Não existe migração de conteúdo público para privado nesta versão.
+Não confundir esta página bloqueada com cifragem implementada.
+
+O laboratório é a visão do operador, não um serviço público multiutilizador.
+Os bytes ficam nos nós CellCloud. Nós RPC/mineiros Kaspa não passam a armazenar
+ficheiros CellCloud automaticamente. A autoria existente permanece vinculada a
+5191: o ciclo completo UPDATE/autoria deve ser ensaiado nessa origem local.
+
+---
+
+## Registo histórico anterior à reorganização (não usar como instruções atuais)
 
 ## Testes locais atuais
 

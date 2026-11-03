@@ -44,11 +44,11 @@ export function createTestBridge({token,origins,upstream='http://127.0.0.1:5580'
           if(payload.confirmTestnetBroadcast!==true||!/^[a-f0-9]{64}$/.test(payload.transactionId||'')||typeof payload.draftId!=='string'||payload.draftId.length>100||!payload.draftId.length){json(400,{error:'EXPLICIT_TESTNET_SEND_REQUIRED'});return;}
           const check=await fetcher(target.origin+'/api/kaspa/config',{signal:AbortSignal.timeout(12000)});
           const config=await check.json();
-          if(!check.ok||config.networkId!=='testnet-10'||config.testnetBroadcastEnabled!==true||config.updatePaymentsEnabled!==false){json(403,{error:'TESTNET_BRIDGE_BROADCAST_NOT_READY'});return;}
+          if(!check.ok||config.networkId!=='testnet-10'||config.testnetBroadcastEnabled!==true){json(403,{error:'TESTNET_BRIDGE_BROADCAST_NOT_READY'});return;}
         }
         const response=await fetcher(target.origin+url.pathname+url.search,{method:req.method,headers:req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{},body:req.method==='POST'?Buffer.concat(chunks):undefined,signal:AbortSignal.timeout(120000)});
         const data=await response.json();
-        if(response.ok){if(route==='/api/kaspa/config'){const enabled=allowTestnetBroadcast===true&&data.networkId==='testnet-10'&&data.testnetBroadcastEnabled===true&&data.updatePaymentsEnabled===false;data.testnetBroadcastEnabled=enabled;data.broadcastEnabled=enabled;data.updatePaymentsEnabled=false;}if(route!=='/api/ownership/publication')await rewrite(data);}
+        if(response.ok){if(route==='/api/kaspa/config'){const enabled=allowTestnetBroadcast===true&&data.networkId==='testnet-10'&&data.testnetBroadcastEnabled===true;data.testnetBroadcastEnabled=enabled;data.broadcastEnabled=enabled;data.updatePaymentsEnabled=enabled&&data.updatePaymentsEnabled===true;}if(route!=='/api/ownership/publication')await rewrite(data);}
         json(response.status,data);
       }finally{active--;}
     }catch(e){json(502,{error:'TEST_BRIDGE_ERROR: '+e.message+'. Se estavas a publicar, consulta a lista antes de repetir.'});}

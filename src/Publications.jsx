@@ -4,10 +4,10 @@ import { request } from './service';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
 import {ApplicationLibrary} from './ApplicationLibrary.jsx';
 function AppLink({url,children}){try{if(!['http:','https:'].includes(new URL(url).protocol))return null;}catch{return null;}return <a className="app-link" href={url} target="_blank" rel="noopener noreferrer">{children}</a>;}
-export function Publications({service,refresh,showDeployments=true,wallet,connection,drafts=[],onResume,onNew,onApplied}){
+export function Publications({service,refresh,showDeployments=true,wallet,connection,drafts=[],receipts=[],onResume,onNew,onApplied}){
   const [message,setMessage]=useState(''),[pending,setPending]=useState(false),[name,setName]=useState(''),[appId,setAppId]=useState(''),[deploymentId,setDeploymentId]=useState('');
   if(!service)return null;
-  if(service.ownership?.ownedAliasesEnabled)return <ApplicationLibrary {...{service,refresh,wallet,connection,drafts,onResume,onNew,onApplied}}/>;
+  if(service.ownership?.ownedAliasesEnabled)return <ApplicationLibrary {...{service,refresh,wallet,connection,drafts,receipts,onResume,onNew,onApplied}}/>;
   async function run(action){if(pending)return;setPending(true);setMessage('A verificar…');try{setMessage(await action());}catch(e){setMessage('Falha: '+e.message);}finally{await refresh();setPending(false);}}
   return <section className="publication-panel p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
     <h3 className="font-bold text-white text-lg">Endereços estáveis e versões</h3>
