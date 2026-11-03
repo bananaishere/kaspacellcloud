@@ -1,4 +1,4 @@
-# Deploy, UPDATE e retoma — estado atual em 2 novembro 2026
+# Deploy, UPDATE e retoma — estado atual em 3 novembro 2026
 
 ## Fluxo atual (substitui o registo histórico abaixo)
 
@@ -20,18 +20,29 @@ bytes. Tamanhos indisponíveis são sinalizados e excluídos do total. Bibliotec
 mostra o tamanho atual e o resumo por aplicação; Cofres mostra bytes cifrados.
 
 Registo manual do utilizador em 3 novembro 2026: os testes atuais com KasWare
-foram reportados sem problemas; a repetição do fluxo atual com Kastle está pendente.
+foram reportados sem problemas; Deploy público e UPDATE Kastle também concluídos.
 Confirmação posterior do utilizador: testes KasWare, UPDATE e Cofres, incluindo
 palavra-passe errada e reabertura após atualizar a página, concluídos sem problemas.
 Deploy público Kastle confirmado pelo utilizador. O Deploy privado Kastle falhou
 a verificação de assinatura reproduzível antes do envio; a incompatibilidade é
 agora indicada antes de pedir password/assinatura. Cofres usa a KasWare validada;
-ver PRIVATE_VAULTS.md. UPDATE pago com Kastle ainda por confirmar no fluxo atual.
-No novo ensaio Kastle, a conta escolhida coincidiu com a tesouraria de teste; o
+ver PRIVATE_VAULTS.md. UPDATE pago Kastle confirmado no fluxo atual, conforme abaixo.
+Na primeira tentativa Kastle, a conta escolhida coincidiu com a tesouraria de teste; o
 pagamento foi recusado antes de preparar a transação. Repetir com uma conta
 testnet-10 distinta dos dois destinatários, criando o Deploy nessa conta para
 manter a autoria correta. O frontend passa a explicar a coincidência sem mostrar
 apenas `DISTINCT_PAYMENT_ADDRESSES_REQUIRED`; a regra financeira mantém-se.
+
+UPDATE Kastle confirmado em 3 novembro para `onchainpos banner`: transação
+`e4e9ab4274fbd23d33d964b758673851200ec3d4cf68fd78aa399fc7dd2b3856`,
+10 tKAS (0,5 tesouraria e 9,5 pool), taxa de rede de 0,021053 tKAS.
+O recibo foi observado CONFIRMED, com verificação fresca e 265 blocos. A autoria
+da revisão 2 está verificada, manifesto
+`0c4d19891b8ec24ed340c2f85e07106a06d119de0dbc7153ee1b3ad790e7075d`.
+O endereço estável conservou a raiz `c69096b4…`; a leitura de `/og-image.jpg`
+devolveu HTTP 200, 64916 bytes e SHA-256
+`9c0062cbdd0286a481224330b0996f53cd27a01ef247dee3e23d0ccfbb87ce08`,
+igual ao manifesto. Esta verificação não assinou nem reenviou pagamentos.
 
 UPDATE KasWare confirmado em 3 novembro: transação
 `1cd91f0c52ae47cbb9ad73b007ac8b86a844e68522c92dbe30e61eaf756c8eed`,
