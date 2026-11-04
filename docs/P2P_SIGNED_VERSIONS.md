@@ -28,9 +28,35 @@ anterior continuam disponíveis com os respetivos dados e regras.
    e o recarregamento de uma página interna. Se interromperes antes da autoria,
    retoma em **Pendentes**; o recibo pago é reutilizado.
 
-Esta sequência de extensão real ainda precisa de ser executada pelo utilizador
-no novo percurso. Os ensaios antigos KasWare/Kastle não são contabilizados como
-validação manual desta implementação nova. O agente não assinou nem enviou tKAS.
+O utilizador concluiu esta sequência no novo percurso para **Teste site P2P**,
+conforme o registo abaixo. A verificação não identifica automaticamente a marca
+da extensão utilizada; a cobertura individual das duas extensões e a retoma
+manual de um UPDATE entre pagamento e autoria continuam a precisar de registo.
+O agente não assinou nem enviou tKAS.
+
+### Ensaio real confirmado — 4 novembro 2026
+
+- CREATE assinado, revisão 1, reutilizando o pagamento original do manifesto
+  `081f043b0c2e4545d765c8dc4e3c0d7be9be34e2700144937e11e4ef6575ce3d`.
+- UPDATE pago de **10 tKAS**, taxa de rede **0.021054 tKAS**, com 0.5 tKAS para
+  a tesouraria e 9.5 tKAS para a pool. Transação:
+  `85d9fbc50c5a928cefde4ce89fe10658b67c4f8e98ac8108c63d59e918caa4f4`.
+- Novo manifesto:
+  `f52ff454ec020ca2abc6ce5ac011741f4ac84f2dc69218b8af8e43211ef9231c`;
+  Merkle root:
+  `662ec45cdc26013b4503a8e862991bd992ae159c77458e7113372a0564da3825`.
+- O registo persistido do nó indicava pagamento CONFIRMED, aceitação observada
+  e 77 blocos no momento da consulta. A cadeia CREATE → UPDATE foi verificada
+  criptograficamente, preservando o autor e a raiz original, agora na revisão 2.
+- Um navegador de verificação abriu o link completo com a mesma origem estável,
+  reconstruiu o ZIP e mostrou **UPDATE P2P · Versão 2**, CSS, imagem, módulos
+  relativos, import dinâmico e JSON. `/dashboard` funcionou e manteve a versão 2
+  depois de recarregar. O agente efetuou apenas leitura/verificação.
+
+Para guardar/abrir noutro navegador, usar **Copiar link** na app: o link completo
+`/_viewer/#…` inclui raiz, autor e peers. O endereço limpo `/` ou `/dashboard`
+no browser já inicializado depende do cache/bootstrap dessa origem. Continua a
+ser um endereço localhost, acessível apenas neste computador.
 
 ## Preços preservados
 
