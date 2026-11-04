@@ -46,7 +46,7 @@ test('browser ingestion reads bounded stripes; Merkle proofs and parity restore 
 test('direct peer verifies identity, denies unauthorised/corrupt/cross-network writes, confirms only an independently checked payment and recovers after restart',async t=>{
  const directory=await temp(t),{rpc,state}=rpcFixture();let store=await new PeerStore({directory,rpc,quotaBytes:64*1024**2}).init();
  const token=JSON.parse(await fs.readFile(store.grantPath,'utf8')).token,nodeId=store.nodeId;
- let server=await startPeerServer({store,origins:['http://127.0.0.1:5191']}),peer=clientFor(server.port);t.after(async()=>{peer.close();await server.close();await rpc.close();});
+ let server=await startPeerServer({store,origins:['http://127.0.0.1:5191'],viewerOrigins:['http://{site}.viewer.localhost:5192']}),peer=clientFor(server.port);t.after(async()=>{peer.close();await server.close();await rpc.close();});
  const hello=await peer.connect();assert.equal(hello.nodeId,nodeId);await assert.rejects(()=>peer.request('auth',{token}),/IDENTITY_APPROVAL/);peer.trust(hello.nodeId);
  await assert.rejects(()=>peer.request('resume',{manifestId:'ab'.repeat(32)}),/AUTHORIZATION/);
  await assert.rejects(()=>peer.request('auth',{token:'00'.repeat(32)}),/AUTHORIZATION/);await peer.request('auth',{token});
@@ -72,13 +72,14 @@ test('direct peer verifies identity, denies unauthorised/corrupt/cross-network w
  used=store.usedBytes;
  peer.close();await server.close();
  store=await new PeerStore({directory,rpc,quotaBytes:64*1024**2}).init();assert.equal(store.nodeId,nodeId);assert.equal(store.jobs.size,1);assert.equal(store.usedBytes,used);
- server=await startPeerServer({store,origins:['http://127.0.0.1:5191']});peer=clientFor(server.port,{pin:nodeId});await peer.connect();await peer.request('auth',{token});
+ server=await startPeerServer({store,origins:['http://127.0.0.1:5191'],viewerOrigins:['http://{site}.viewer.localhost:5192']});peer=clientFor(server.port,{pin:nodeId});await peer.connect();await peer.request('auth',{token});
  const reads=state.reads;state.entries=[];
  const resumed=await peer.request('resume',{manifestId:publication.id});assert.equal(resumed.transactionId,authorized.transactionId);assert.equal(resumed.signedJson,signedJson);assert.ok(resumed.submissionIntentAt);assert.equal(state.reads,reads);
  await assert.rejects(()=>peer.request('beginSend',{manifestId:publication.id}),/ALREADY_REQUESTED/);assert.equal(state.submissions,0);
  state.accepted=true;assert.equal((await peer.request('confirm',{manifestId:publication.id})).state,'CONFIRMED');assert.equal(state.submissions,0);assert.equal(store.jobs.size,1);
  // A fresh read-only connection retrieves content without upload credentials.
- const reader=clientFor(server.port,{pin:nodeId});await reader.connect();t.after(()=>reader.close());
+ const reader=clientFor(server.port,{pin:nodeId,socketFactory:url=>new WebSocket(url,{headers:{Origin:'http://tn10-'+publication.id.slice(0,32)+'.viewer.localhost:5192'}})});await reader.connect();t.after(()=>reader.close());
+ await assert.rejects(()=>reader.request('auth',{token}),/AUTHORIZATION_REQUIRED/);
  const metadata=await reader.request('manifest',{manifestId:publication.id});assert.equal(metadata.manifest.author_pubkey,publicKey);
  const available=[];for(let shard=20;shard<30;shard++)available.push({index:shard,data:await reader.request('get',{id:publication.id,file:0,stripe:0,shard})});
  assert.equal(hash(reconstructStripe(publication.manifest.files[0].stripes[0],available)),hash(new TextEncoder().encode(await file.text())));

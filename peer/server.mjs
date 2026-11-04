@@ -4,9 +4,10 @@ import {WebSocketServer} from 'ws';
 import {FRAME_LIMIT,unpack,pack} from '../protocol/wire.js';
 import {MAX_MANIFEST_BYTES} from '../protocol/manifest.js';
 import {PROTOCOL,sameNetwork} from '../protocol/network.js';
+import {readOnlyViewerOrigin} from '../viewer/policy.js';
 
 const publicErrors=new Set(['UPLOAD_AUTHORIZATION_REQUIRED','PEER_NETWORK_MISMATCH','INVALID_HELLO_NONCE','INVALID_PUBLICATION_REQUEST','AUTHOR_WALLET_MISMATCH','MANIFEST_HASH_MISMATCH','INVALID_MANIFEST','MANIFEST_LIMIT','INVALID_CELL_PROOF','STORAGE_QUOTA_EXCEEDED','STAGED_PUBLICATION_LIMIT','PUBLICATION_METADATA_CHANGED','PUBLICATION_NOT_FOUND','PUBLICATION_NOT_STAGED','INVALID_CELL_POSITION','UPLOAD_INCOMPLETE','STORED_CELL_CORRUPTED','PAYMENT_CONTEXT_CHANGED','PAYMENT_INPUT_SPENT_OR_CHANGED','PAYMENT_FEE_CHANGED','EXISTING_PAYMENT_MUST_BE_RESUMED','SIGNED_PAYMENT_REQUIRED','PAYMENT_CONFIRMATION_REQUIRED','TRANSACTION_ID_CHANGED','PLAN_CHANGED','CRYPTOGRAPHIC_SIGNATURE_INVALID','PEER_PAYMENT_RPC_REQUIRED','MAINNET_PAYMENTS_NOT_ENABLED','KASPA_RPC_TIMEOUT','KASPA_RPC_WRONG_NETWORK','KASPA_RPC_NOT_READY','PEER_VAULT_NOT_SUPPORTED','SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION']);
-export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],tls,log=()=>{}}){
+export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],viewerOrigins=[],tls,log=()=>{}}){
  const allowed=new Set(origins.map(origin=>{const parsed=new URL(origin);if(parsed.origin!==origin||parsed.username||parsed.password||!['https:','http:'].includes(parsed.protocol)||parsed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw Error('INVALID_ALLOWED_ORIGIN');return origin;}));
  if(!allowed.size)throw Error('EXPLICIT_BROWSER_ORIGINS_REQUIRED');
  const handler=(req,res)=>{res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.writeHead(req.method==='GET'&&req.url==='/health'?200:404);res.end(JSON.stringify(req.url==='/health'?{protocol:PROTOCOL,networkId:store.network,nodeId:store.nodeId,status:'online'}:{error:'NOT_FOUND'}));};
@@ -14,10 +15,12 @@ export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],
  server.on('upgrade',(req,socket,head)=>{
   // Origin is a browser isolation policy, not authentication. Writes additionally
   // require an operator upload token. Non-browser clients must supply Origin too.
-  if(closing||req.url!=='/peer'||!allowed.has(req.headers.origin)||wss.clients.size>=16){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}
+  const viewer=readOnlyViewerOrigin(req.headers.origin,viewerOrigins);
+  if(closing||req.url!=='/peer'||!allowed.has(req.headers.origin)&&!viewer||wss.clients.size>=16){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}
   wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
  });
- wss.on('connection',ws=>{
+ wss.on('connection',(ws,req)=>{
+  const readOnly=readOnlyViewerOrigin(req.headers.origin,viewerOrigins);
   let greeted=false,authenticated=false,queue=Promise.resolve(),waiting=0;ws.alive=true;
   ws.on('error',()=>{});ws.on('pong',()=>ws.alive=true);
   const send=value=>{if(ws.readyState===1)ws.send(JSON.stringify(value));};
@@ -37,7 +40,7 @@ export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],
       if(isBinary)throw Error('INVALID_HELLO');result=store.hello(args.nonce);greeted=true;
      }else{
       if(!greeted)throw Error('HANDSHAKE_REQUIRED');
-      if(request.operation==='auth'){store.auth(args.token);authenticated=true;result={authenticated:true};}
+      if(request.operation==='auth'){if(readOnly)throw Error('UPLOAD_AUTHORIZATION_REQUIRED');store.auth(args.token);authenticated=true;result={authenticated:true};}
       else if(request.operation==='manifest'){result=store.publication(args.manifestId);}
       else if(request.operation==='get'){
        const data=await store.get(args);ws.send(pack({id,ok:true},data),{binary:true});return;

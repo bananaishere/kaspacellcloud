@@ -37,6 +37,12 @@ test('both native message-signing APIs bind wallet, manifest and intent; no appr
     const proof=await c.signOwnership(challenge,f.expected,{approved:true});assert.equal(p.calls,1);assert.equal(sdk.verifyMessage({message:challenge.message,signature:proof.signature,publicKey:pub}),true);const result=await f.book.authorize(proof);assert.equal(result.stableAliasChanged,true);assert.equal(result.paymentEnabled,false);c.dispose();
   }
 });
+
+test('ownership challenge derives its exact expiry from one clock sample even when the clock advances on every read',async()=>{
+ const f=await fixture();let clock=Date.now();f.book.now=()=>clock++;
+ const challenge=await f.book.challenge(f.expected);assert.equal(challenge.expiresAt-challenge.issuedAt,120000);
+ assert.equal(verifyOwnershipChallenge(challenge,f.expected,{now:challenge.issuedAt}).manifestId,f.id);
+});
 test('ownership signer rejects modified messages, expired challenges, mainnet and wallet changes during the prompt',async()=>{
   const f=await fixture(),p=provider('kasware'),c=new WalletConnection({kasware:p});await c.connect('kasware');const challenge=await f.book.challenge(f.expected);
   await assert.rejects(()=>c.signOwnership({...challenge,message:challenge.message+' '},f.expected,{approved:true}),/CANONICAL/);

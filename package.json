@@ -9,6 +9,7 @@
     "dev:network": "node scripts/dev-network.mjs",
     "storage-node": "node lab/node.mjs",
     "peer-node": "node peer/cli.mjs",
+    "viewer": "node scripts/serve-viewer.mjs",
     "preview": "node serve.mjs",
     "lab": "node lab/server.mjs",
     "test": "node --test lab/test/lab.test.mjs test/*.test.mjs",

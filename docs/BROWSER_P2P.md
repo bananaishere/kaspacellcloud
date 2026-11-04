@@ -170,9 +170,10 @@ production protocol validation are still missing; a selector does not enable it.
 - At least two independently reachable peers, distribution/quorum/repair and
   automatic signed-state reconciliation over the new transport. This initial
   node stores all 30 positions locally and does not claim machine redundancy.
-- Browser ZIP extraction/website resource serving on an isolated origin/service
-  worker, signed mutable aliases/UPDATE/rollback and vault migration. Existing
-  versions remain accessible through the lab; their rules were not replaced.
+- Website viewing is now implemented in the [isolated P2P viewer](P2P_VIEWER.md).
+  Integrating it into the main Deploy/Library flow, signed mutable aliases/
+  UPDATE/rollback and vault migration remain. Existing versions stay accessible
+  through the lab; their rules were not replaced.
 - Reliable long-term receipt recovery beyond pruned RPC checkpoints, signed peer
   receipts, admission/replay/abuse protections for an open community, transport
   discovery/relays (WebRTC/libp2p), authenticated state history, and verifiable

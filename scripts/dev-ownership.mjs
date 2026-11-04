@@ -12,6 +12,6 @@ function start(file){const child=fork(path.join(root,file),[],{windowsHide:true,
 try{
   const build=start('build.mjs');await new Promise((resolve,reject)=>build.once('exit',code=>code===0?resolve():reject(Error('BUILD_FAILED'))));
   const backend=start('lab/server.mjs');await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('START_TIMEOUT')),20000);backend.once('message',()=>{clearTimeout(timer);resolve();});backend.once('exit',()=>{clearTimeout(timer);reject(Error('BACKEND_EXIT'));});});
-  const frontend=start('serve.mjs');for(const child of [backend,frontend])child.once('exit',code=>process.exit(code||0));
+  const frontend=start('serve.mjs'),viewer=start('scripts/serve-viewer.mjs');for(const child of [backend,frontend,viewer])child.once('exit',code=>process.exit(code||0));
   console.log('Local app: http://127.0.0.1:5191 — signed aliases; '+(payments?'testnet payment review and explicit send enabled':'RPC and payments disabled'));
 }catch(error){console.error(error.message);process.exit(1);}

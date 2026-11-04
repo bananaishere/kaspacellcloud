@@ -40,7 +40,8 @@ export class OwnershipRegistry {
     if(original?.currentManifestId===manifestId)throw Error('OWNERSHIP_UPDATE_MUST_CHANGE_MANIFEST');
     const aliasName=original?.name||name;
     if(this.ownedAliases&&(typeof aliasName!=='string'||!aliasName.trim()||aliasName.length>80||name!==undefined&&original?.name&&name!==original.name))throw Error('INVALID_OWNED_APP_NAME');
-    const body={protocol:'cellcloud-ownership',version:1,networkId:'testnet-10',domain:this.domain,instanceId:this.instanceId,operation,rootManifestId:original?.rootManifestId||manifestId,originalMerkleRoot:original?.originalMerkleRoot||next.merkleRoot,previousManifestId:original?.currentManifestId||null,manifestId,merkleRoot:next.merkleRoot,author_pubkey,revision:original?original.revision+1:1,nonce:randomUUID(),issuedAt:this.now(),expiresAt:this.now()+120000};
+    const issuedAt=this.now();
+    const body={protocol:'cellcloud-ownership',version:1,networkId:'testnet-10',domain:this.domain,instanceId:this.instanceId,operation,rootManifestId:original?.rootManifestId||manifestId,originalMerkleRoot:original?.originalMerkleRoot||next.merkleRoot,previousManifestId:original?.currentManifestId||null,manifestId,merkleRoot:next.merkleRoot,author_pubkey,revision:original?original.revision+1:1,nonce:randomUUID(),issuedAt,expiresAt:issuedAt+120000};
     if(this.ownedAliases){body.version=2;body.appId='owned-'+body.rootManifestId.slice(0,48);body.name=aliasName.trim();}
     this.pending.set(body.nonce,body);return {challengeId:body.nonce,message:message(body),...body};
   }

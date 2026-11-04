@@ -7,6 +7,11 @@ ainda requer o ensaio manual com carteira e um peer WSS acessível para a Vercel
 não constitui uma rede pública pronta nem ativa Mainnet.
 Ver [como executar, testar e o que falta](docs/BROWSER_P2P.md).
 
+**Visualizador P2P:** sites ZIP/HTML já podem abrir numa origem própria por
+publicação, com assets verificados, navegação SPA e modo Drive. A interface
+compilada da KasRegister foi aberta num peer de integração sem novo pagamento.
+Ver [configuração local, isolamento, limites e ensaio real pendente](docs/P2P_VIEWER.md).
+
 **Cofres experimental (testnet-10):** cifragem no browser com carteira e
 palavra-passe, sem nomes em claro no armazenamento. Usar apenas ficheiros de teste
 e conservar ambos os fatores. KasWare foi validada manualmente; Kastle ainda não é compatível com Cofres, com aviso antes de pedir password/assinaturas. Deploy público e UPDATE Kastle funcionam. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
