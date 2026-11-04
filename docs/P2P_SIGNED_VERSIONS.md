@@ -28,10 +28,11 @@ anterior continuam disponíveis com os respetivos dados e regras.
    e o recarregamento de uma página interna. Se interromperes antes da autoria,
    retoma em **Pendentes**; o recibo pago é reutilizado.
 
-O utilizador concluiu esta sequência no novo percurso para **Teste site P2P**,
-conforme o registo abaixo. A verificação não identifica automaticamente a marca
-da extensão utilizada; a cobertura individual das duas extensões e a retoma
-manual de um UPDATE entre pagamento e autoria continuam a precisar de registo.
+O utilizador concluiu esta sequência no novo percurso para **Teste site P2P**
+e confirmou usar **KasWare** neste ciclo de UPDATE e reabertura do recibo.
+A cobertura manual da **Kastle neste transporte direto** e a interrupção de um
+UPDATE entre pagamento e autoria continuam pendentes. Os testes Kastle do
+laboratório anterior não são contabilizados como cobertura deste transporte.
 O agente não assinou nem enviou tKAS.
 
 ### Ensaio real confirmado — 4 novembro 2026
@@ -79,9 +80,17 @@ do protocolo nem prova de que o passo de recarregamento foi executado.
   `/dashboard` manteve-se funcional após recarregar o visualizador. Este reload
   do site publicado é distinto do reload da dApp durante o processo de UPDATE.
 
-O próximo ensaio sem outro pagamento é recarregar a dApp, voltar a ligar a mesma
-conta e verificar o recibo concluído em Apps. A interrupção entre pagamento e
-autoria fica pendente para um próximo UPDATE que o utilizador decida fazer.
+Depois de instruído a recarregar a dApp, voltar a ligar a mesma conta e verificar
+o recibo em Apps, o utilizador apresentou novamente o resumo confirmado com o
+mesmo manifesto, transação `67376a77…` e link estável. Confirmou usar **KasWare**
+no ciclo e na reabertura após F5. Regista-se recuperação do recibo concluído,
+sem relato de novo pedido de pagamento ou autoria. O agente não observou o F5
+no navegador do utilizador; a validação manual inclui este relato e os IDs
+persistidos, já verificados independentemente.
+
+A interrupção entre pagamento e autoria continua pendente. A próxima cobertura
+de extensão é o percurso público direto com Kastle em testnet-10; Cofres Kastle
+permanecem indisponíveis pelas razões já documentadas.
 
 ## Preços preservados
 
