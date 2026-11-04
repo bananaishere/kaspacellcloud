@@ -228,9 +228,13 @@ do snapshot Git de **284 ficheiros**, sem caminhos privados nem padrões de
 credenciais reconhecidos. O nó local foi reiniciado com a mesma identidade e
 o armazenamento existente; os processos de fixture foram encerrados.
 
+Replicação WebSocket foi acrescentada na etapa seguinte: ver
+[dois peers, verificação independente e failover](PEER_REPLICATION.md).
+
 Limites explícitos:
 
-- Um peer operador com token; não foi ativada admissão pública de armazenamento.
+- Ingestão por peer operador com token e replicação entre vizinhos explicitamente
+  configurados; não foi ativada admissão pública de armazenamento.
 - Até 128 revisões por aplicação e 128 aplicações no índice desta implementação.
   O limite de revisões é recusado antes de preparar o próximo UPDATE.
 - A reserva de uma revisão impede iniciar outro ficheiro para a mesma revisão:
@@ -239,9 +243,9 @@ Limites explícitos:
 - Um manifesto já existente no peer não é cobrado de novo como outro UPDATE.
   Rollback para bytes históricos já guardados continua no percurso antigo;
   a reserva/pagamento separado para rollback no transporte direto fica pendente.
-- Não há importação automática dos índices do laboratório, gossip ou reconciliação
-  entre novos peers WebSocket nesta etapa. Esses mecanismos antigos não são
-  apresentados como se já estivessem neste transporte.
+- Não há importação automática dos índices do laboratório REST anterior.
+  A reconciliação entre peers WebSocket foi implementada posteriormente e
+  tem as suas próprias garantias e limitações documentadas acima.
 - A maior revisão conhecida é a maior que os peers consultados conseguem provar.
   Um browser novo não consegue descobrir uma revisão ocultada por todos os peers;
   não existe ainda um consenso global ou serviço de disponibilidade verificável.

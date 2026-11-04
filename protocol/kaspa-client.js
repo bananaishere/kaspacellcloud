@@ -72,6 +72,19 @@ export class DirectKaspaClient{
   return {checked:true};
  }
  async validate(plan,expected,signedJson){await this.recheck(plan,expected);return this.engine.validateSignedPaymentSignatures(plan,signedJson);}
+ async verifySettled(record,expected){
+  requirePaymentNetwork(this.network);
+  // Historical read verification deliberately does not query spendable UTXOs:
+  // the already accepted transaction has consumed them. Never renew authority
+  // to sign/send, construct another plan, or submit during replication.
+  const plan=record.plan;verifyPaymentReview({...plan,expiresAt:Date.now()+120000},expected);
+  if(hash(plan.unsignedJson)!==plan.unsignedSha256)throw Error('PLAN_CHANGED');
+  this.engine.validateSignedPaymentSignatures(plan,record.signedJson);
+  const tx=this.sdk.Transaction.deserializeFromSafeJSON(record.signedJson);let id;try{tx.finalize();id=tx.id;}finally{tx.free();}
+  if(id!==record.transactionId||id!==plan.transactionId)throw Error('TRANSACTION_ID_CHANGED');
+  const confirmation=await this.acceptance(record.anchor,id);
+  if(!confirmation.accepted||confirmation.confirmations<10)throw Error('REPLICA_PAYMENT_UNCONFIRMED');return confirmation;
+ }
  async checkpoint(){const rpc=await this.connect();this.check(await deadline(rpc.getServerInfo()));const {sink}=await deadline(rpc.getSink());if(!isDigest(sink))throw Error('INVALID_CHECKPOINT');await deadline(rpc.getVirtualChainFromBlock({startHash:sink,includeAcceptedTransactionIds:true,minConfirmationCount:0}));return sink;}
  async submit(signedJson,{approved=false}={}){
   requirePaymentNetwork(this.network);if(!approved)throw Error('EXPLICIT_TESTNET_SEND_REQUIRED');

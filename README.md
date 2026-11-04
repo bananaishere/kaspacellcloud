@@ -8,8 +8,15 @@ Falta o novo ensaio manual de CREATE/UPDATE com extensão real e um peer WSS
 acessível para a Vercel; não constitui uma rede pública pronta nem ativa Mainnet.
 Ver [como executar, testar e o que falta](docs/BROWSER_P2P.md).
 
-**Próximo teste local:** reutilizar um deploy P2P já pago, assinar o link estável
-sem novo pagamento e fazer um UPDATE mantendo esse link. Ver o
+**Replicação P2P local:** dois peers WebSocket com identidades e discos separados
+sincronizam publicações confirmadas e históricos assinados. Os sites reais dos
+testes continuaram legíveis ao desligar A ou B. Foram copiadas 127 células e seis
+publicações, sem novos pagamentos; **178 testes aprovados**.
+Ver [configuração, logs, resultado e limites](docs/PEER_REPLICATION.md).
+
+**Guião de validação local:** reutilizar um deploy P2P já pago, assinar o link estável
+sem novo pagamento e fazer um UPDATE mantendo esse link. KasWare e Kastle já
+completaram os ciclos reais documentados. Ver o
 [guião e limites dos endereços P2P assinados](docs/P2P_SIGNED_VERSIONS.md).
 
 **Visualizador P2P:** sites ZIP/HTML já podem abrir numa origem própria por

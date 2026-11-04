@@ -3,6 +3,7 @@ import {hexToBytes,bytesToHex} from '@noble/hashes/utils.js';
 import {hash,isDigest,canonicalJson,utf8} from '../protocol/integrity.js';
 import {PROTOCOL,networkId,sameNetwork} from '../protocol/network.js';
 import {pack,unpack,peerUrl} from '../protocol/wire.js';
+import {replicaPeers} from '../protocol/replicas.js';
 
 export class PeerClient{
  constructor({url,network='testnet-10',pin='',secureContext=false,socketFactory=value=>new WebSocket(value),timeoutMs=30000}){
@@ -13,6 +14,7 @@ export class PeerClient{
   const socket=this.socketFactory(this.url);this.socket=socket;socket.binaryType='arraybuffer';
   socket.addEventListener('message',event=>{
    try{
+    if(typeof event.data==='string'&&event.data.length>18*1024**2)throw Error('PEER_RESPONSE_LIMIT');
     const binary=typeof event.data!=='string',frame=binary?unpack(new Uint8Array(event.data)):null,message=binary?frame.header:JSON.parse(event.data);
     const request=this.pending.get(message.id);if(!request)throw Error('UNEXPECTED_PEER_RESPONSE');
     this.pending.delete(message.id);clearTimeout(request.timer);
@@ -30,6 +32,7 @@ export class PeerClient{
    sameNetwork(this.network,b.networkId);
    if(b.cellBytes!==128*1024||b.data!==10||b.total!==30)throw Error('PEER_CODEC_INCOMPATIBLE');
    if(this.pin&&this.pin!==b.nodeId)throw Error('PEER_IDENTITY_CHANGED');
+   replicaPeers(b.replicas||[],b.nodeId);
    this.hello=b;this.trusted=Boolean(this.pin);return b;
   }catch(error){this.close();throw error;}
  }

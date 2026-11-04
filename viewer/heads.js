@@ -1,7 +1,8 @@
-import {verifyHeadChain,proofHash} from '../protocol/heads.js';
+import {verifyHeadChain,proofHash,verifyHeadFork} from '../protocol/heads.js';
 import {validateManifest} from '../protocol/manifest.js';
 
 export function verifyResolvedHead(result,application,{minimum}={}){
+ if(result?.conflict){verifyHeadFork(result.conflict,{rootManifestId:application.rootManifestId,author:application.author});throw Error('HEAD_SEQUENCE_CONFLICT');}
  const head=verifyHeadChain(result?.records,{rootManifestId:application.rootManifestId,author:application.author,minimum});
  const publication=result.publication,metadata=validateManifest(publication?.manifest,head.manifestId);
  if(publication.id!==head.manifestId||publication.state!=='CONFIRMED'||publication.transactionId!==head.transactionId||publication.manifest.author_pubkey!==head.author_pubkey||metadata.merkleRoot!==head.merkleRoot)throw Error('HEAD_CONTENT_BINDING_INVALID');

@@ -173,20 +173,18 @@ production protocol validation are still missing; a selector does not enable it.
 
 ## Remaining migration work
 
-- The user completed the real KasWare direct-P2P payment/viewer, rejection and
-  page-reload recovery checks recorded in [P2P viewer](P2P_VIEWER.md). The new
-  Deploy/Library placement has isolated browser coverage; a user walkthrough of
-  the integrated screens and equivalent Kastle coverage remain to be recorded.
-- At least two independently reachable peers, distribution/quorum/repair and
-  automatic signed-state reconciliation over the new transport. This initial
-  node stores all 30 positions locally and does not claim machine redundancy.
+- Real KasWare and Kastle Deploy/UPDATE/authorship passed; Kastle also exercised
+  the paid-UPDATE reload/resume sequence. See [signed versions](P2P_SIGNED_VERSIONS.md).
+- Two local WebSocket peers now provide full replication, repair and signed-state
+  reconciliation: [configuration and real failover results](PEER_REPLICATION.md).
+  WAN, independent machines and distributed write quorum remain untested/unimplemented.
 - Website viewing is now implemented in the [isolated P2P viewer](P2P_VIEWER.md).
-  Deploy/Library integration is implemented. Signed mutable aliases/
-  UPDATE/rollback and vault migration remain. Existing versions stay accessible
+  Deploy/Library integration, signed aliases and paid UPDATE are implemented.
+  Direct-transport rollback and vault migration remain. Existing versions stay accessible
   through the lab; their rules were not replaced.
 - Reliable long-term receipt recovery beyond pruned RPC checkpoints, signed peer
   receipts, admission/replay/abuse protections for an open community, transport
-  discovery/relays (WebRTC/libp2p), authenticated state history, and verifiable
+  discovery/relays (WebRTC/libp2p), open-network consensus, and verifiable
   storage challenges plus a separately validated operator reward mechanism.
 - Large-file, low-memory, interrupted-write and WSS browser tests on independent
   systems. The 5 GiB guard is a protocol limit, not a completed 5 GiB browser trial.

@@ -1,6 +1,7 @@
 import {isDigest} from '../protocol/integrity.js';
 import {peerUrl} from '../protocol/wire.js';
 import {updateIntent} from '../lab/lib/payment-intent.mjs';
+import {replicaPeers} from '../protocol/replicas.js';
 
 const key=network=>'cellcloud-peer-receipts-v1:'+network;
 const states=new Set(['STAGED','SIGNED','SUBMITTED','CONFIRMED']);
@@ -15,6 +16,7 @@ function clean(record,network){
  if(typeof record.fileName==='string'&&record.fileName.length<=512)result.fileName=record.fileName;
  if(states.has(record.state))result.state=record.state;
  if(['app','files'].includes(record.kind))result.kind=record.kind;
+ if(record.peers)try{if(!Array.isArray(record.peers)||record.peers.length<1||record.peers[0].url!==url||record.peers[0].nodeId!==record.nodeId)return null;result.peers=[{url,nodeId:record.nodeId},...replicaPeers(record.peers.slice(1),record.nodeId)];}catch{return null;}
  if(record.application&&isDigest(record.application.rootManifestId)&&isDigest(record.application.author)&&Number.isSafeInteger(record.application.revision)&&record.application.revision>=1&&record.application.revision<=128&&isDigest(record.application.proof))result.application={rootManifestId:record.application.rootManifestId,author:record.application.author,revision:record.application.revision,proof:record.application.proof};
  if(record.update)try{result.update=updateIntent(record.update);}catch{return null;}
  return result;

@@ -8,6 +8,15 @@ const fields='protocol,version,networkId,operation,appId,name,rootManifestId,ori
 export const appIdFor=root=>'owned-'+root.slice(0,48);
 export const headMessage=body=>prefix+canonicalJson(body);
 export const proofHash=record=>hash(canonicalJson(record));
+export function headRelation(left,right){
+ const a=verifyHeadChain(left),b=verifyHeadChain(right);
+ if(a.rootManifestId!==b.rootManifestId||a.author_pubkey!==b.author_pubkey||proofHash(left[Math.min(left.length,right.length)-1])!==proofHash(right[Math.min(left.length,right.length)-1]))return 'conflict';
+ return left.length===right.length?'same':left.length>right.length?'behind':'ahead';
+}
+export function verifyHeadFork(conflict,{rootManifestId,author}={}){
+ const left=verifyHeadChain(conflict?.left,{rootManifestId,author});verifyHeadChain(conflict?.right,{rootManifestId:left.rootManifestId,author:left.author_pubkey});
+ if(headRelation(conflict.left,conflict.right)!=='conflict')throw Error('INVALID_HEAD_CONFLICT_PROOF');return true;
+}
 const check=(value,code)=>{if(!value)throw Error(code);};
 export function validateHeadBody(body){
  check(body&&Object.keys(body).length===fields.length&&fields.every(key=>Object.hasOwn(body,key)),'INVALID_HEAD_FIELDS');

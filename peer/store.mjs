@@ -11,7 +11,7 @@ import {accountScript} from '../src/wallet-verifier.js';
 import {PeerHeads} from './heads.mjs';
 import {updateIntent} from '../lab/lib/payment-intent.mjs';
 
-async function atomic(file,value){
+export async function atomic(file,value){
  const temp=file+'.'+randomUUID()+'.tmp',handle=await fs.open(temp,'wx',0o600);
  try{await handle.writeFile(value);await handle.sync();}finally{await handle.close();}
  try{await fs.rename(temp,file);}catch(error){await fs.rm(temp,{force:true});throw error;}
@@ -22,10 +22,16 @@ export class PeerStore{
  constructor({directory,network='testnet-10',quotaBytes=1024**3,rpc,now=()=>Date.now()}){
   if(!Number.isSafeInteger(quotaBytes)||quotaBytes<CELL*N)throw Error('INVALID_STORAGE_QUOTA');
   Object.assign(this,{directory:path.resolve(directory),network:networkId(network),quotaBytes,rpc,now});this.jobs=new Map();this.manifests=new Map();this.usedBytes=0;this.queue=Promise.resolve();
+  this.replicaPeers=[];this.replicaReservedBytes=0;
  }
  async init(){
   await fs.mkdir(this.directory,{recursive:true,mode:0o700});
-  for(const dir of ['cells','jobs'])await fs.mkdir(path.join(this.directory,this.network,dir),{recursive:true,mode:0o700});
+  for(const dir of ['cells','jobs','heads','head-conflicts']){
+   await fs.mkdir(this.base(dir),{recursive:true,mode:0o700});
+   // A force-killed process can leave an unacknowledged atomic-write temp.
+   // Only our exact generated basename is removed, never a committed record.
+   for(const entry of await fs.readdir(this.base(dir),{withFileTypes:true}))if(entry.isFile()&&/^[a-f0-9]{64}(?:\.json)?\.[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.tmp$/.test(entry.name))await fs.rm(this.base(dir,entry.name));
+  }
   const identityPath=path.join(this.directory,'identity.private.json');
   let identity;try{identity=JSON.parse(await fs.readFile(identityPath,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;identity={version:1,secret:randomBytes(32).toString('hex')};try{await fs.writeFile(identityPath,JSON.stringify(identity),{flag:'wx',mode:0o600});}catch(error){if(error.code!=='EEXIST')throw error;identity=JSON.parse(await fs.readFile(identityPath,'utf8'));}}
   if(identity.version!==1||!isDigest(identity.secret))throw Error('INVALID_NODE_IDENTITY');
@@ -54,7 +60,7 @@ export class PeerStore{
  auth(token){if(typeof token!=='string'||!isDigest(token)||!timingSafeEqual(Buffer.from(hash(token)),Buffer.from(this.tokenHash)))throw Error('UPLOAD_AUTHORIZATION_REQUIRED');return true;}
  hello(nonce){
   if(!isDigest(nonce))throw Error('INVALID_HELLO_NONCE');
-  const body={protocol:PROTOCOL,networkId:this.network,nodeId:this.nodeId,publicKey:this.publicKey,nonce,cellBytes:CELL,data:K,total:N,quotaBytes:this.quotaBytes,usedBytes:this.usedBytes,paymentVerification:Boolean(this.rpc),writesEnabled:this.network==='testnet-10'&&Boolean(this.rpc),timestamp:this.now()};
+  const body={protocol:PROTOCOL,networkId:this.network,nodeId:this.nodeId,publicKey:this.publicKey,nonce,cellBytes:CELL,data:K,total:N,quotaBytes:this.quotaBytes,usedBytes:this.usedBytes,paymentVerification:Boolean(this.rpc),writesEnabled:this.network==='testnet-10'&&Boolean(this.rpc),timestamp:this.now(),replicaChallenge:randomBytes(32).toString('hex'),replicas:this.replicaPeers};
   return {body,signature:bytesToHex(ed25519.sign(utf8(canonicalJson(body)),this.secret))};
  }
  validateJob(job,id){
@@ -91,7 +97,7 @@ export class PeerStore{
    // This initial private/operator node reserves enough room for all 30 positions.
    // It does not advertise unimplemented partial-distribution guarantees.
    const reserved=[...this.jobs.values()].filter(j=>j.state==='STAGED').reduce((sum,j)=>sum+(j.reservedBytes||0),0);
-   if(this.usedBytes+reserved+missing.length*CELL+Buffer.byteLength(manifestText)+512*1024>this.quotaBytes)throw Error('STORAGE_QUOTA_EXCEEDED');
+   if(this.usedBytes+reserved+this.replicaReservedBytes+missing.length*CELL+Buffer.byteLength(manifestText)+512*1024>this.quotaBytes)throw Error('STORAGE_QUOTA_EXCEEDED');
    const job={version:1,networkId:this.network,id,name,address,manifest,state:'STAGED',createdAt:this.now(),reservedBytes:missing.length*CELL,...(context?{update:context}:{})};
    await this.save(job);return this.summary(job);
   });
@@ -119,7 +125,7 @@ export class PeerStore{
  async review({id,plan,expected}){
   const job=this.job(id);if(job.state!=='STAGED')throw Error('EXISTING_PAYMENT_MUST_BE_RESUMED');
   await this.complete(job);
-  if(job.update)this.heads.updateContext(job.update,job.manifest.author_pubkey);
+  if(job.update){this.heads.updateContext(job.update,job.manifest.author_pubkey);this.checkUpdateReservation(job);}
   const independentlyExpected=this.rpc.expected({address:job.address,manifestId:id,sizeBytes:this.metadata(job).sizeBytes,update:job.update});
   if(canonicalJson(expected)!==canonicalJson(independentlyExpected))throw Error('PAYMENT_CONTEXT_CHANGED');
   await this.rpc.recheck(plan,independentlyExpected);return {reviewed:true,id};
@@ -133,6 +139,7 @@ export class PeerStore{
   const anchor=await this.rpc.checkpoint();
   return this.serialized(async()=>{
    const current=this.job(id);if(current.state!=='STAGED'){if(current.transactionId===transactionId)return this.summary(current);throw Error('EXISTING_PAYMENT_MUST_BE_RESUMED');}
+   this.checkUpdateReservation(current);
    const next={...current,state:'SIGNED',reservedBytes:0,plan,expected,signedJson,transactionId,anchor,signedAt:this.now()};await this.save(next);return this.summary(next);
   });
  }
@@ -164,6 +171,7 @@ export class PeerStore{
   return this.serialized(async()=>{const current=this.job(id);if(current.state!=='SIGNED'||current.submissionIntentAt)throw Error('SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION');await this.save({...current,submissionIntentAt:this.now()});return {granted:true,transactionId:current.transactionId};});
  }
  publication(id){const job=this.job(id);if(job.state!=='CONFIRMED')throw Error('PAYMENT_CONFIRMATION_REQUIRED');return {manifest:job.manifest,...this.summary(job)};}
+ checkUpdateReservation(job){if(job.update&&[...this.jobs.values()].some(other=>other.id!==job.id&&other.update?.rootManifestId===job.update.rootManifestId&&other.update.revision===job.update.revision&&other.state!=='STAGED'))throw Error('UPDATE_ALREADY_STAGED');}
  async get({id,file,stripe,shard}){
   const job=this.job(id);this.publication(id);const expected=this.stripe(job,file,stripe);
   if(!Number.isInteger(shard)||shard<0||shard>=N)throw Error('INVALID_CELL_POSITION');

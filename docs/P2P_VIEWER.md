@@ -8,6 +8,11 @@ use a separate `tn10-a-…` application origin, verified CREATE/UPDATE chain and
 highest-observed revision checks. Existing immutable links below keep their
 original behaviour. Stable-site navigation re-resolves the head before serving.
 
+**Peer redundancy added:** [WebSocket replication](PEER_REPLICATION.md) supplies
+multiple pinned read destinations. Viewer connections are checked concurrently;
+the highest matching signed history is selected. A real browser reconstruction
+and stable-link resolution passed with the original peer stopped.
+
 ## Complete read path
 
 1. The **Nodes** panel produces a public link with network, full manifest hash,
