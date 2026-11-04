@@ -58,6 +58,31 @@ Para guardar/abrir noutro navegador, usar **Copiar link** na app: o link complet
 no browser já inicializado depende do cache/bootstrap dessa origem. Continua a
 ser um endereço localhost, acessível apenas neste computador.
 
+### Revisão 3 real: UPDATE concluído, interrupção manual ainda não testada
+
+O utilizador confirmou que **não recarregou a dApp entre pagamento e autoria**.
+Assim, este ensaio valida outro UPDATE completo e a reutilização do seu recibo
+na ativação; não conta como teste manual de retoma de autoria após F5.
+A frase «Retoma concluída» é texto estático do ficheiro de teste, não um estado
+do protocolo nem prova de que o passo de recarregamento foi executado.
+
+- Manifesto da revisão 3:
+  `59339bbe489a9f1da34182dda03536818f01034458a44d43d60295280a166336`.
+- Merkle root:
+  `98f4e984c79979ecc0e90a2ca21abee6bb8a395922ca3c05bd3b0df897a05147`.
+- Transação: `67376a77faf40d06a04b56ce652a82bdd4b0efae9706ed99d5c8033a7e8a6b61`;
+  preço de 10 tKAS, taxa de rede de 0.021055 tKAS, divisão 0.5 / 9.5 tKAS.
+- Antes da autoria, o nó guardava um único registo para a revisão 3, pagamento
+  confirmado e versão ativa ainda na revisão 2. Depois da autoria, a cadeia
+  assinada passou à revisão 3, associada ao mesmo ID de transação.
+- A leitura real do mesmo link mostrou a versão 3 e os seus recursos. A rota
+  `/dashboard` manteve-se funcional após recarregar o visualizador. Este reload
+  do site publicado é distinto do reload da dApp durante o processo de UPDATE.
+
+O próximo ensaio sem outro pagamento é recarregar a dApp, voltar a ligar a mesma
+conta e verificar o recibo concluído em Apps. A interrupção entre pagamento e
+autoria fica pendente para um próximo UPDATE que o utilizador decida fazer.
+
 ## Preços preservados
 
 Deploy mantém os escalões existentes. UPDATE usa o tamanho do novo ficheiro:
