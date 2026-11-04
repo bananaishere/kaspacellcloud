@@ -120,6 +120,10 @@ API. A Vercel alias or public Kaspa RPC does not supply CellCloud file storage.
   features require an existing compatible endpoint or a separate migration.
 - Once cached, a site can survive peer unavailability in that browser. A fresh
   browser still needs a reachable peer; browser cache is not network replication.
+- Share the complete link produced by **Copy link**, including `/_viewer/#...`.
+  A fresh browser cannot reconstruct from a bare internal `/dashboard` URL:
+  it lacks the full manifest and pinned peer descriptors. After opening the
+  complete link, internal routes and their refreshes work in that browser.
 - No new automatic storage reward distribution, public peer discovery, UPDATE
   state protocol, private-vault viewer or Mainnet payment capability is enabled.
 
@@ -152,7 +156,85 @@ were not changed.
 An archive that cannot be safely listed/rendered can still offer its hash-verified
 original as an opaque download. It is not silently executed as a website.
 
-Still required: a **real KasWare/Kastle Testnet-10 deploy through Nodes**, followed
-by the new **Open P2P content** action. Use a small independent test publication;
-do not repay the already confirmed legacy KasRegister manifest. Read-only viewing
-never asks for a wallet signature. Mainnet payments remain blocked.
+### Real Testnet-10 publication — 2026-11-04
+
+The user completed a real signed payment and supplied the public P2P link for
+**Teste site P2P**. The agent did not sign or broadcast a transaction. The wallet
+provider was not independently identified in this verification.
+
+```text
+Manifest: 081f043b0c2e4545d765c8dc4e3c0d7be9be34e2700144937e11e4ef6575ce3d
+Merkle root: 82027d7178cd637470126c98b36802de0c7d7ac634c935074063c573eb78808f
+Transaction: 850abbc144114d04a0a3a7b30222995e02b39178aea06a80285a9d8059cc00e2
+```
+
+Read-only verification checked the persisted peer job, validated the manifest
+root and transaction signatures with the native SDK (one verified input), then
+queried Testnet-10 wRPC acceptance. The transaction was accepted with 600 blocks
+of depth at that check. The price was 50 tKAS: 2.5 tKAS treasury and 47.5 tKAS
+pool. No additional payment was requested or sent.
+
+A browser without this publication cached first rejected the bare `/dashboard`
+route with an instruction to reopen the original P2P link. Opening the complete
+link then reconstructed the 1,697-byte ZIP from the real peer, verified its
+source bytes and rendered the site. Visible checks passed for the relative ES
+module, dynamic import, root JSON resource, image and blocked local wallet API.
+Navigation to `/dashboard` and a full page refresh both passed.
+
+This establishes the real local payment-to-P2P-viewer path, separately from the
+simulated integration evidence above. The peer and viewer are still localhost
+services: this is not a public WAN/Vercel availability test. Provider-specific
+coverage for both wallets on this new path, cancellation/reload recovery and
+public reachable peers remain separate checks. Do not repay this publication or
+the confirmed legacy KasRegister manifest. Read-only viewing never asks for a
+wallet signature. Mainnet payments remain blocked.
+
+### Recovery publication — 2026-11-04
+
+The user's second real publication, **Teste recuperação P2P**, has a persisted
+`CONFIRMED` peer receipt (22 blocks at its saved check):
+
+```text
+Manifest: af9fa4f1eb7d1ba85b00b93b5acf74fbc4ce317f3f4f02f7f2dd0385cc6903ff
+Transaction: 3d74326a9911c6fdc2d5b9c90ba585d1f3203ba1b65192036c3a9a7d4a320ab3
+```
+
+The receipt records 50 tKAS, split 2.5/47.5, an existing signed transaction and
+submission intent. The complete public viewer link reconstructed and verified
+`CellCloud-P2P-Recovery-Test.txt` (304 bytes), displaying it in Drive mode.
+The user previously reported KasWare's approval error
+`rpc.connect attempt 1 exceeded its timeout`; completion does not identify the
+underlying extension RPC failure as fixed. No agent signature or submission was
+performed.
+
+Following the page-reload/reconnect/resume instructions, the user supplied the
+restored **Deploy confirmado** dialog and copied viewer link. It preserved the
+same manifest and transaction above, with a 0.004217 tKAS fee and Merkle root
+`d8ab9c806d43a4d53bd4a32a1cd6b179d9e40987503b199049fb110ba233d7a9`.
+This verifies the reported confirmed-receipt recovery after page reload without
+a new payment step. It does not establish recovery before submission, an audit
+of the account's complete transaction history, or explicit signature rejection;
+those remain distinct manual checks. Do not repay this publication.
+
+### Explicit rejection and resume before submission — 2026-11-04
+
+For the separate **Teste recusa e retoma.** publication, the user explicitly
+rejected KasWare's request and reported the app message
+`Pedido recusado. Nenhum envio foi iniciado.` The user then approved a new
+signature for this same publication:
+
+```text
+Manifest: aa4006f4ba7b079ca3280cc131eb94f397ab604adc0efac7b6e21ae2b9d2de4f
+Merkle root: e8877954600a146be564761b3278c5a7e2dc7db5bec5af0f1ba8d1579aa23a65
+Transaction: d44f4b7049e40762a2c1ce97f8ddd9b750ff623a51ba89e27c52c322a372541e
+```
+
+The agent checked the persisted peer receipt: `SIGNED`, signed bytes present,
+50 tKAS price, and no submission intent. After instructions to reload, reconnect,
+authorise the same node and resume this record, the user confirmed that the
+**Confirmar envio** screen returned without another wallet signature request.
+This establishes the manual rejection/retry and pre-submission resume checks
+for KasWare on the direct P2P path. It is not a confirmed payment for this
+publication; explicit submission was deliberately left to the user. No agent
+wallet approval, signature or broadcast was performed. Kastle coverage on this
+new path remains a separate manual check.

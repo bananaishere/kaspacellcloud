@@ -6,7 +6,7 @@ import {translate} from '../src/ui-translations.js';
 
 test('functional shell replaces demonstration controls with real operations and fails on incompatible templates',async()=>{
   const preview=await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),html=appShell(preview);
-  for(const name of ['status','deploy','wallet','apps','payments'])assert.equal(html.split(`id="operations-${name}"`).length-1,1);
+  for(const name of ['status','deploy','wallet','apps','payments','deploy-options','peer-deploy','peer-library','peer-nodes','peer-dialog'])assert.equal(html.split(`id="operations-${name}"`).length-1,1);
   assert.match(html.slice(html.indexOf('data-section="overview"'),html.indexOf('data-section="apps"')),/id="operations-wallet"/);
   assert.match(html.slice(html.indexOf('data-section="receipts"')),/id="operations-payments"/);
   assert.match(html,/CELLCLOUD_APP_MODE=true/);assert.match(html,/src="\/main.js"/);

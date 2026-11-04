@@ -2,8 +2,10 @@
 
 Status: development branch `feature/browser-peer-protocol`. The existing local
 lab, paid UPDATE bands, stable aliases and KasWare vault workflow remain in place.
-This is an additional public-file path under **Nodes / Nós**. It is not yet a
-replacement for every screen in Deploy/Library.
+Public P2P uploads are now available in **Deploy**, with pending and completed
+records in **Library / Biblioteca**. **Nodes / Nós** retains operator settings
+and read diagnostics. This does not replace the existing signed-version UPDATE
+or private-vault paths. See [P2P workspace](P2P_WORKSPACE.md).
 
 ## Implemented boundary
 
@@ -109,9 +111,9 @@ Gracefully stop with Ctrl+C. After an unclean termination, verify that the old
 process is gone before manually removing that data directory's `node.lock`.
 The node fails closed instead of guessing whether a live owner can be replaced.
 
-### Local manual wallet check still required
+### Local manual wallet check
 
-1. Open **Nodes**, connect the local peer, compare its identity with its log and
+1. Open **Deploy → Public P2P**, connect the local peer, compare its identity with its log and
    approve it. Enter the operator token. Connect KasWare/Kastle via the top button
    on **testnet-10**, using a payer distinct from treasury and pool.
 2. Select a small public file/ZIP and name it; **Prepare P2P deploy**. The worker
@@ -119,10 +121,12 @@ The node fails closed instead of guessing whether a live owner can be replaced.
    total, fee, 5/95 recipients, manifest and aggregate Merkle root.
 3. Review and sign in the extension. No send occurs from signing. Explicitly
    confirm **Submit test payment**, then **Check confirmation** until >=10 blocks.
-4. Open the named content link in a fresh tab, connect the pinned peer and download
-   from the explorer. The upload token is unnecessary for confirmed public reads.
+4. Open the named **P2P content** link in a fresh tab. The isolated viewer connects
+   the pinned peer and reconstructs the site or shows Drive mode. The upload
+   token is unnecessary for confirmed public reads. The Library keeps the name,
+   pending/completed state, copy-link action and explicit receipt verification.
 5. Decline a signature, retry, reload before sending and reload after sending.
-   Resume the saved record. The transaction hash must stay the same after a send
+   Resume the saved record from Library. The transaction hash must stay the same after a send
    intent and no second wallet/payment request should be generated.
 
 Automated tests use public unfunded fixture keys and deterministic RPC responses;
@@ -165,13 +169,15 @@ production protocol validation are still missing; a selector does not enable it.
 
 ## Remaining migration work
 
-- Real KasWare/Kastle manual TN10 cycle on this new direct path, including browser
-  reload and cancellation. Existing successful wallet tests used the lab path.
+- The user completed the real KasWare direct-P2P payment/viewer, rejection and
+  page-reload recovery checks recorded in [P2P viewer](P2P_VIEWER.md). The new
+  Deploy/Library placement has isolated browser coverage; a user walkthrough of
+  the integrated screens and equivalent Kastle coverage remain to be recorded.
 - At least two independently reachable peers, distribution/quorum/repair and
   automatic signed-state reconciliation over the new transport. This initial
   node stores all 30 positions locally and does not claim machine redundancy.
 - Website viewing is now implemented in the [isolated P2P viewer](P2P_VIEWER.md).
-  Integrating it into the main Deploy/Library flow, signed mutable aliases/
+  Deploy/Library integration is implemented. Signed mutable aliases/
   UPDATE/rollback and vault migration remain. Existing versions stay accessible
   through the lab; their rules were not replaced.
 - Reliable long-term receipt recovery beyond pruned RPC checkpoints, signed peer

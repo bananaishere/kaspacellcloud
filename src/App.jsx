@@ -1,9 +1,10 @@
 import {deploymentPrice} from './upload-policy.js';
 import {LEGACY_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
 import {StorageUsage} from './StorageUsage.jsx';
-import { useEffect, useState, useRef,useCallback } from 'react';
+import { useContext,useEffect, useState, useRef,useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { uiReact as React } from './ui-language.jsx';
+import { uiReact as React,LanguageContext } from './ui-language.jsx';
+import {PeerPanel} from './PeerPanel.jsx';
 import {CheckCircle2, RefreshCw, Upload, FileCode} from 'lucide-react';
 import { PROTOCOL_CONFIG } from './config/protocol';
 import { request, publish, inspectUpload, setAccessToken, shouldStreamFile } from './service';
@@ -24,6 +25,10 @@ import {updatePaymentAccess,originalPaymentDraft} from './update-payment-access.
 import {TIER_LIMITS, PILOT_UPLOAD_LIMIT, tierAfterUpload, uploadValidation} from './upload-policy';
 
 export default function App({page,openRequest,onService,onWallet}) {
+  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
+  const [deployEngine,setDeployEngine]=useState('peer'),[peerBusy,setPeerBusy]=useState(false);
+  const directPage=page==='nodes'||page==='deploy'&&deployEngine==='peer';
+  const directPageRef=useRef(directPage);directPageRef.current=directPage;
   const currentPage=useRef(page);currentPage.current=page;
   const activeTab=page;
   const [selectedTier, setSelectedTier] = useState('STANDARD');
@@ -58,8 +63,8 @@ export default function App({page,openRequest,onService,onWallet}) {
   const updateQuote=targetApp?updatePricePreview({app:targetApp,wallet,receipts,sizeBytes:uploadedFile?checkedSize:undefined}):null;
   useEffect(()=>{setDrafts(readDrafts(localStorage,draftScope));setActiveDraft(null);},[draftScope]);
   function go(next){window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:next}}));}
-  function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);setIsPrivate(false);go('deploy');}
-  function resumeDraft(saved,destination){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);const resumePage=destination||(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setFlowLocation(resumePage);setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(resumePage);}
+  function startPublication(app){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy||peerBusy)return;setDeployEngine(app?'lab':'peer');setFlowLocation('deploy');setPaymentRequest(null);setTestnetDeploy(!app||service?.ownership?.updatePaymentsEnabled===true);setTargetAppId(app?.id||null);setPublicationName(app?.name||'');setActiveDraft(null);setUploadedFile(null);setDeployment(null);setInspection('idle');setError('');setBindAuthor(true);setIsPrivate(false);go('deploy');}
+  function resumeDraft(saved,destination){if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy||peerBusy)return;setDeployEngine('lab');const original=saved.appId&&service?.apps.find(app=>app.id===saved.appId),intent=saved.updateIntent||(original&&service.ownership.updatePaymentsEnabled?updateIntentForApp(original):undefined);const draft=resumePublication({...saved,...(intent?{updateIntent:intent,paymentRequired:true}:{})},receipts);const resumePage=destination||(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault'?'deploy':'apps');setFlowLocation(resumePage);setIsPrivate(service?.deployments.find(item=>item.id===draft.id)?.mode==='vault');setActiveDraft(draft);setPublicationName(draft.name);setTestnetDeploy(draft.paymentRequired===true);setPaymentRequest(draft.paymentRequired?{manifestId:draft.id,name:draft.name,updateIntent:draft.updateIntent,nonce:Date.now()}:null);setTargetAppId(draft.appId);setDeployment(null);setUploadedFile(null);setError('');try{setDrafts(saveDraft(localStorage,draftScope,draft));}catch{setDraftWarning('O navegador não permitiu guardar o rascunho. Conclui a autorização antes de fechar esta página.');}go(resumePage);}
   function finishPublication(){const privateResult=service?.deployments.find(item=>item.id===activeDraft?.id)?.mode==='vault';setPaymentRequest(null);setActiveDraft(null);setDeployment(null);setUploadedFile(null);setPublicationName('');setTargetAppId(null);go(privateResult?'vaults':'apps');}
   function reviewOriginal(appId){
     if(processingRef.current||paymentBusy||ownershipBusy||vaultBusy)return;
@@ -68,16 +73,18 @@ export default function App({page,openRequest,onService,onWallet}) {
     try{resumeDraft(originalPaymentDraft(app,service,access),page);}catch(error){setError(error.message);}
   }
   function applied(){refresh();}
+  function showPeerDeploy(){setDeployEngine('peer');setFlowLocation('deploy');setTargetAppId(null);setActiveDraft(null);setPaymentRequest(null);setIsPrivate(false);go('deploy');}
+  function chooseDeploy(engine,privateMode=false){if(peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy)return;setDeployEngine(engine);setIsPrivate(privateMode);}
   useEffect(()=>{setActiveDraft(null);setPaymentRequest(null);setDeployment(null);},[wallet?.publicKey,wallet?.address,wallet?.network]);
   const pendingDrafts=service?drafts.filter(draft=>{if(wallet?.network!=='testnet-10'||!wallet?.publicKey||draft.author!==wallet.publicKey)return false;const progress=publicationProgress(draft,service,receipts);return progress.publication&&!progress.complete;}):[];
   const activeProgress=activeDraft&&service?publicationProgress(activeDraft,service,receipts):null;
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
   useEffect(()=>{if(page==='deploy'&&flowLocation==='apps'&&!paymentBusy&&!ownershipBusy)startPublication();},[page]);
   const ownershipReady=wallet?.network==='testnet-10'&&wallet?.messageSigningSupported===true;
-  async function refresh(signal,force=false){if(currentPage.current==='nodes'&&!force)return;try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
-  useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[page]);
+  async function refresh(signal,force=false){if(directPageRef.current&&!force)return;try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
+  useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[page,deployEngine]);
   useEffect(()=>{const focus=()=>refresh();window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
-  useEffect(()=>{if(!serviceError)return;const controller=new AbortController();let running=false;const timer=setInterval(async()=>{if(running)return;running=true;try{await refresh(controller.signal);}finally{running=false;}},5000);return()=>{controller.abort();clearInterval(timer);};},[Boolean(serviceError)]);
+  useEffect(()=>{if(!serviceError||directPage)return;const controller=new AbortController();let running=false;const timer=setInterval(async()=>{if(running)return;running=true;try{await refresh(controller.signal);}finally{running=false;}},5000);return()=>{controller.abort();clearInterval(timer);};},[Boolean(serviceError),directPage]);
   useEffect(()=>{const reload=()=>refresh();window.addEventListener('cellcloud:refresh',reload);return()=>window.removeEventListener('cellcloud:refresh',reload);},[]);
   const online=service?.nodes.filter(n=>n.online).length||0;
 
@@ -179,14 +186,16 @@ export default function App({page,openRequest,onService,onWallet}) {
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
-    {createPortal(<div className="operations">{page!=='nodes'&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
+    {createPortal(<div className="operations">{!['nodes','apps'].includes(page)&&!(page==='deploy'&&deployEngine==='peer')&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
       <span>{serviceError||(service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : 'A contactar armazenamento…')}</span>
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
     </div>}</div>,document.getElementById('operations-status'))}
     {createPortal(<div className="operations"><WalletPanel visible={page==='overview'} paymentVisible={page==='receipts'} deployVisible={page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onOriginalPayment={reviewOriginal} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
+    {createPortal(page==='deploy'?<section className="operations deploy-destinations" aria-label={t('Tipo de publicação','Publication type')}><div className="publication-actions"><button type="button" aria-pressed={deployEngine==='peer'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer')}>{t('Público · P2P','Public · P2P')}</button><button type="button" aria-pressed={deployEngine==='lab'&&!isPrivate} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('lab')}>{t('Endereço com versões','Versioned address')}</button><button type="button" aria-pressed={deployEngine==='lab'&&isPrivate} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('lab',true)}>{t('Privado · Cofre','Private · Vault')}</button></div><p className="muted">{deployEngine==='peer'?t('Publicação direta pelo browser, com link imutável e pagamento Testnet-10.','Direct browser publication, with an immutable link and Testnet-10 payment.'):isPrivate?t('Cofre protegido por carteira e palavra-passe, no percurso local existente.','Wallet and password protected vault, using the existing local path.'):t('Percurso local existente, com endereço estável, UPDATE e rollback.','Existing local path with a stable address, UPDATE and rollback.')}</p></section>:null,document.getElementById('operations-deploy-options'))}
+    <PeerPanel wallet={wallet} connection={walletConnection} page={page} deployVisible={page==='deploy'&&deployEngine==='peer'} onDeploy={showPeerDeploy} onLibrary={()=>go('apps')} onBusyChange={setPeerBusy}/>
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
-        {activeTab === 'deploy' && (
+        {activeTab === 'deploy' && deployEngine==='lab' && (
           <div className="max-w-3xl mx-auto space-y-8">
             {ownershipEnabled&&<><ol className="publication-steps" aria-label="Etapas da publicação"><li className={!activeDraft?'active':'done'}><b>01</b><span>Nome e ficheiro</span></li><li className={isProcessing?'active':activeDraft?'done':''}><b>02</b><span>Guardar e verificar</span></li><li className={activeProgress?.stage==='payment'||activeProgress?.stage==='tracking'?'active':activeDraft?'done':''}><b>03</b><span>Pagamento</span></li><li className={activeProgress?.stage==='ownership'?'active':activeProgress?.complete?'done':''}><b>04</b><span>Autoria e conclusão</span></li></ol>
               {draftWarning&&<p role="alert">{draftWarning}</p>}
@@ -317,7 +326,7 @@ export default function App({page,openRequest,onService,onWallet}) {
         )}
 
 </div>,document.getElementById('operations-deploy'))}
-    {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
+    {createPortal(<div className="operations">{page==='apps'&&<details className="surface legacy-library" open><summary>{t('Endereços com versões · percurso local','Versioned addresses · local path')}</summary><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/>{!service&&<p>{t('O serviço local de versões não está ligado. As publicações P2P acima são independentes deste serviço.','The local versioning service is not connected. P2P publications above are independent of this service.')}</p>}</details>}</div>,document.getElementById('operations-apps'))}
     {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} pendingDrafts={pendingDrafts.filter(d=>service?.deployments.find(p=>p.id===d.id)?.mode==='vault'&&d.author===wallet?.publicKey)} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
     {createPortal(<div className="operations"><StorageUsage service={service} wallet={wallet}/></div>,document.getElementById('operations-storage-usage'))}
     {createPortal(<div className="operations"><NodesPanel service={service} refresh={refresh} wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-nodes'))}

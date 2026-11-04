@@ -21,13 +21,15 @@ export function appShell(preview){
   html=replaceOnce(html,'<div id="app-list" class="app-list"></div>','<div id="app-list" class="app-list"></div><div id="operations-apps"></div>');
   html=replaceOnce(html,'<div id="receipt-list" class="app-list"></div>','<div id="receipt-list" class="app-list"></div><div id="operations-payments"></div>');
   html=replaceOnce(html,'<div id="operations-deploy"></div>','<div id="operations-deploy"></div><div id="operations-deploy-payment"></div><div id="operations-deploy-ownership"></div>');
+  html=replaceOnce(html,'<div id="operations-deploy"></div>','<div id="operations-deploy-options"></div><div id="operations-peer-deploy"></div><div id="operations-deploy"></div>');
+  html=replaceOnce(html,'<div id="operations-apps"></div>','<div id="operations-peer-library"></div><div id="operations-apps"></div>');
   html=replaceOnce(html,'<div id="operations-apps"></div>','<div id="operations-apps"></div><div id="operations-library-payment"></div><div id="operations-library-ownership"></div>');
   // Controls belonging exclusively to the visual proposal are retained hidden
   // for its shared script; none can invoke wallet operations in the preview.
-  html=html.replace('<script src="/runtime.js"></script>','<div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');
+  html=html.replace('<script src="/runtime.js"></script>','<div id="operations-peer-dialog"></div><div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');
   html=html.replace('<script src="/concept.js" defer></script>','<script src="/concept.js" defer></script><script type="module" src="/main.js"></script>');
   html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','deploy','apps','vaults','receipts','nodes','guide'].map(key=>map.get(key)).join('')+'</nav>';});
-  html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
+  html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
   return html;
 }
