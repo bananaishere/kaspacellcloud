@@ -32,7 +32,7 @@ await new Promise(resolve=>frontend.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+frontend.address().port,server=await startPeerServer({store,origins:[origin]});
 const url='ws://127.0.0.1:'+server.port+'/peer',records=[];
 for(const state of ['CONFIRMED','SIGNED','STAGED']){
- const file=new File(['Public UI fixture '+state],'fixture-'+state.toLowerCase()+'.txt'),p=await analyseFiles([file],{author}),name='UI fixture '+state;
+ const file=state==='CONFIRMED'?new File(['<!doctype html><h1>Public UI fixture app</h1>'],'fixture-confirmed.html'):new File(['Public UI fixture '+state],'fixture-'+state.toLowerCase()+'.txt'),p=await analyseFiles([file],{author}),name='UI fixture '+state;
  await store.open({id:p.id,manifestText:JSON.stringify(p.manifest),name,address});
  for(const cell of await encodeFileStripe(file,p.manifest.files[0],0))await store.put({id:p.id,file:0,stripe:0,shard:cell.shard,proof:cell.proof},cell.bytes);
  let transactionId;
@@ -40,9 +40,9 @@ for(const state of ['CONFIRMED','SIGNED','STAGED']){
   const review=await rpc.prepare({address,manifestId:p.id,sizeBytes:file.size});
   const signed=k.signTransaction(k.Transaction.deserializeFromSafeJSON(review.plan.unsignedJson),[key],true);
   const receipt=await store.authorize({id:p.id,...review,signedJson:signed.serializeToSafeJSON()});signed.free();transactionId=receipt.transactionId;
-  if(state==='CONFIRMED'){await store.beginSend(p.id);accepted.add(transactionId);await store.confirm(p.id);}
+  if(state==='CONFIRMED'){await store.beginSend(p.id);accepted.add(transactionId);await store.confirm(p.id);const job=store.job(p.id);await store.save({...job,plan:{...job.plan,expiresAt:1}});}
  }
- records.push({network:'testnet-10',id:p.id,nodeId:store.nodeId,url,address,author,name,state,fileName:file.name,sizeBytes:file.size,transactionId,submitted:state==='CONFIRMED',createdAt:Date.now()});
+ records.push({network:'testnet-10',id:p.id,nodeId:store.nodeId,url,address,author,name,state,kind:state==='CONFIRMED'?'app':'files',fileName:file.name,sizeBytes:file.size,transactionId,submitted:state==='CONFIRMED',createdAt:Date.now()});
 }
 bootstrap=`<div style="padding:10px;background:#ffe293;color:#111;position:relative;z-index:2000">UI FIXTURE — simulated receipts; no real wallet or payment. <button id="fixture-account">Switch fixture account</button></div><script>
 const fixtureRecords=${JSON.stringify(records)},fixtureKey='cellcloud-peer-receipts-v1:testnet-10';

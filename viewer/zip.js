@@ -43,11 +43,11 @@ export async function inspectZip(blob){
  }
  fail(at===bytes.length,'ZIP_INVALID_DIRECTORY');return {entries,totalBytes:total,web:names.has('index.html')};
 }
-export async function extractZipEntry(blob,entry){
+export async function extractZipEntry(blob,entry,{onChunk,collect=true}={}){
  fail(entry.length<=VIEW_FILE_LIMIT&&entry.compressed>=0,'VIEW_FILE_LIMIT');const parts=[];let length=0,checksum=0,ended=false;
- const accept=(bytes,final)=>{length+=bytes.length;fail(length<=entry.length,'ZIP_EXPANDED_LIMIT_EXCEEDED');checksum=crc32(bytes,checksum);parts.push(bytes);if(final)ended=true;};
+ const accept=(bytes,final)=>{length+=bytes.length;fail(length<=entry.length,'ZIP_EXPANDED_LIMIT_EXCEEDED');checksum=crc32(bytes,checksum);if(collect)parts.push(bytes);onChunk?.(bytes,final);if(final)ended=true;};
  const inflator=entry.method===8?new Inflate(accept):null;
  if(entry.compressed===0){if(inflator)inflator.push(new Uint8Array(),true);else accept(new Uint8Array(),true);}
  for(let offset=0;offset<entry.compressed;offset+=8192){const bytes=await read(blob,entry.start+offset,Math.min(8192,entry.compressed-offset)),final=offset+bytes.length===entry.compressed;if(inflator)inflator.push(bytes,final);else accept(bytes,final);}
- fail(ended&&length===entry.length&&checksum===entry.crc,'ZIP_INTEGRITY_ERROR');const output=new Uint8Array(length);let at=0;for(const bytes of parts){output.set(bytes,at);at+=bytes.length;}return output;
+ fail(ended&&length===entry.length&&checksum===entry.crc,'ZIP_INTEGRITY_ERROR');if(!collect)return;const output=new Uint8Array(length);let at=0;for(const bytes of parts){output.set(bytes,at);at+=bytes.length;}return output;
 }

@@ -13,6 +13,7 @@ function clean(record,network){
  for(const field of ['createdAt','submittedAt','sizeBytes'])if(Number.isSafeInteger(record[field])&&record[field]>=0)result[field]=record[field];
  if(typeof record.fileName==='string'&&record.fileName.length<=512)result.fileName=record.fileName;
  if(states.has(record.state))result.state=record.state;
+ if(['app','files'].includes(record.kind))result.kind=record.kind;
  return result;
 }
 export function readJournal(storage,network){
@@ -24,3 +25,4 @@ export function writeJournal(storage,network,record){
  const next=[item,...list].slice(0,128);storage.setItem(key(network),JSON.stringify(next));return next;
 }
 export function walletRecords(records,wallet){return wallet?.network&&wallet?.address?records.filter(r=>r.network===wallet.network&&r.address===wallet.address):[];}
+export function recordKind(record){return record.kind==='app'||!record.kind&&/\.html?$/i.test(record.fileName||'')?'app':'files';}

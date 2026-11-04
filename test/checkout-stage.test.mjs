@@ -10,5 +10,5 @@ test('checkout resumes from persisted payment before considering any new signatu
 test('workspace contains the requested navigation order and a dedicated node mount',async()=>{
  const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'));
  const nav=html.match(/<nav id="navigation">([\s\S]*?)<\/nav>/)[1];
- assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','deploy','apps','vaults','receipts','nodes','guide']);assert.match(html,/id="operations-nodes"/);
+ assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','deploy','applications','apps','vaults','receipts','nodes','guide']);assert.match(html,/id="operations-nodes"/);assert.match(html,/id="operations-peer-apps"/);
 });

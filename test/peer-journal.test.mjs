@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readJournal,writeJournal,walletRecords} from '../src/peer-journal.js';
+import {readJournal,writeJournal,walletRecords,recordKind} from '../src/peer-journal.js';
 const network='testnet-10',address='kaspatest:public-account-one',other='kaspatest:public-account-two';
 const record={network,address,name:'Public test',id:'ab'.repeat(32),nodeId:'cd'.repeat(32),url:'ws://127.0.0.1:6091/peer',state:'STAGED'};
 function storage(){const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};}
@@ -29,4 +29,9 @@ test('peer journal retains previously supported v1 records and more than eight p
  assert.equal(readJournal(store,network)[0].createdAt,1);
  for(let i=0;i<12;i++)writeJournal(store,network,{...record,id:i.toString(16).padStart(64,'0')});
  assert.equal(readJournal(store,network).length,13);
+});
+test('Apps classification is public metadata and never changes a manifest or signed transaction identifier',()=>{
+ const store=storage(),signed={...record,transactionId:'ef'.repeat(32),state:'SIGNED'};writeJournal(store,network,signed);
+ writeJournal(store,network,{...signed,kind:'app'});const moved=readJournal(store,network)[0];assert.equal(recordKind(moved),'app');assert.equal(moved.id,signed.id);assert.equal(moved.transactionId,signed.transactionId);
+ assert.equal(recordKind({...record,fileName:'index.html'}),'app');assert.equal(recordKind({...record,fileName:'archive.zip'}),'files');assert.equal(recordKind({...record,kind:'files',fileName:'example.html'}),'files');
 });

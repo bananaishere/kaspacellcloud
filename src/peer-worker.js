@@ -1,9 +1,11 @@
 import {analyseFiles,encodeStripeSlice,reconstructStripe} from '../protocol/manifest.js';
+import {inspectPublicPackage} from './package-inspection.js';
 self.onmessage=async({data})=>{
  const {id,operation,...args}=data;
  try{
   let result,transfer=[];
-  if(operation==='analyse')result=await analyseFiles(args.files,{author:args.author,progress:progress=>self.postMessage({id,progress})});
+  if(operation==='inspect')result=await inspectPublicPackage(args.file,{progress:progress=>self.postMessage({id,progress})});
+  else if(operation==='analyse')result=await analyseFiles(args.files,{author:args.author,progress:progress=>self.postMessage({id,progress})});
   else if(operation==='encode'){
    result=await encodeStripeSlice(args.file,args.entry,args.index);transfer=result.map(cell=>cell.bytes.buffer);
   }else if(operation==='decode'){

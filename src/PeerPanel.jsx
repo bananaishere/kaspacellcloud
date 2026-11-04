@@ -8,10 +8,13 @@ import {validateManifest} from '../protocol/manifest.js';
 import {verifyPaymentReview} from './wallet-verifier.js';
 import {isDigest} from '../protocol/integrity.js';
 import {viewerLink} from '../viewer/policy.js';
-import {readJournal,writeJournal,walletRecords} from './peer-journal.js';
+import {readJournal,writeJournal,walletRecords,recordKind} from './peer-journal.js';
 import {PeerLibrary} from './PeerLibrary.jsx';
 import {recommendedTier,deploymentPrice,TIER_LIMITS} from './upload-policy.js';
-import {NETWORKS} from '../protocol/network.js';
+import {verifyRecoveredReceipt} from './peer-recovery.js';
+import {packageCanPublish} from './package-inspection.js';
+import {PackageInspection} from './PackageInspection.jsx';
+import {usePublicPackage} from './use-public-package.js';
 
 const money=value=>{const n=BigInt(value),fraction=(n%100000000n).toString().padStart(8,'0').replace(/0+$/,'');return String(n/100000000n)+(fraction?'.'+fraction:'')+' tKAS';};
 function contentLink({id,name,url,nodeId,network}){
@@ -19,12 +22,13 @@ function contentLink({id,name,url,nodeId,network}){
 }
 const initialLink=()=>{const args=new URLSearchParams(location.search);return {url:args.get('peer')||'ws://127.0.0.1:6091/peer',pin:args.get('pin')||'',manifest:args.get('manifest')||'',network:args.get('network')==='mainnet'?'mainnet':'testnet-10'};};
 
-export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibrary,onBusyChange}){
+export function PeerPanel({wallet,connection,page,destination='files',deployVisible,onDeploy,onLibrary,onBusyChange}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [notice,setNotice]=useState('');
  const [initial]=useState(initialLink),[network,setNetwork]=useState(initial.network),[url,setUrl]=useState(initial.url),[hello,setHello]=useState(null),[trusted,setTrusted]=useState(false),[authenticated,setAuthenticated]=useState(false),[token,setToken]=useState(''),[known,setKnown]=useState(()=>savedPeers(localStorage,initial.network));
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[rpcStatus,setRpcStatus]=useState(null),[rpcUrl,setRpcUrl]=useState(''),[progress,setProgress]=useState(null),[name,setName]=useState(''),[file,setFile]=useState(null),[publication,setPublication]=useState(null),[payment,setPayment]=useState(null),[stage,setStage]=useState('idle'),[sendApproved,setSendApproved]=useState(false),[receipt,setReceipt]=useState(null),[records,setRecords]=useState(()=>readJournal(localStorage,initial.network)),[openId,setOpenId]=useState(initial.manifest),[listing,setListing]=useState(null),[link,setLink]=useState(''),[pendingResume,setPendingResume]=useState(null);
  const session=useRef(null),codec=useRef(null),kaspa=useRef(null),operation=useRef(false),signed=useRef(null),journal=useRef(null),modal=useRef(null),mounted=useRef(true);
+ const {result:inspected,error:inspectionError,accepted:inspectionAccepted,setAccepted:setInspectionAccepted}=usePublicPackage(file);
  const coder=()=>{if(!codec.current||codec.current.closed)codec.current=new WorkerClient('/peer-worker.js');return codec.current;};
  const rpc=(operation,args=[])=>{if(!kaspa.current||kaspa.current.closed)kaspa.current=new BrowserKaspaClient();return kaspa.current.call(operation,{network,url:rpcUrl,args});};
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();codec.current?.close();kaspa.current?.close();};},[]);
@@ -48,12 +52,14 @@ export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibra
  }
  async function prepare(){
   if(!file||!name.trim()||!authenticated||!session.current?.trusted)throw Error(t('Escolhe o ficheiro e liga um nó autorizado.','Choose a file and connect an authorised node.'));
+  const packageResult=inspected;
+  if(!packageCanPublish(packageResult,destination,inspectionAccepted))throw Error(t('Conclui a inspeção e revê o destino antes de publicar.','Complete inspection and review the destination before publishing.'));
   const account=await connection.current?.current();if(account?.network!=='testnet-10'||!account.publicKey)throw Error(t('Liga a carteira em Testnet-10 no botão do topo.','Connect your Testnet-10 wallet using the top button.'));
   setPayment(null);setReceipt(null);setSendApproved(false);signed.current=null;setStage('analyse');
   const result=await coder().call('analyse',{files:[file],author:account.publicKey},setProgress);setPublication(result);
-  const record={id:result.id,name:name.trim(),address:account.address,author:account.publicKey,fileName:file.name,sizeBytes:file.size,url:session.current.url,nodeId:hello.nodeId,network,state:'STAGED',submitted:false,createdAt:Date.now()};
+  const record={id:result.id,name:name.trim(),address:account.address,author:account.publicKey,fileName:file.name,sizeBytes:file.size,kind:packageResult.kind==='app'?'app':'files',url:session.current.url,nodeId:hello.nodeId,network,state:'STAGED',submitted:false,createdAt:Date.now()};
   const existing=readJournal(localStorage,network).find(item=>item.id===record.id&&item.nodeId===record.nodeId);
-  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume(existing);return;}
+  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume({...existing,kind:record.kind});return;}
   journal.current=record;remember();
   setStage('transfer');await transferFile({peer:session.current,worker:coder(),file,publication:result,name:record.name,address:account.address,progress:setProgress});
   // Prepare only after durable cell acknowledgements, so a large transfer cannot
@@ -94,10 +100,7 @@ export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibra
   if(record.address!==wallet?.address||record.network!==wallet?.network)throw Error('WALLET_CHANGED');
   if(!(authenticated||justAuthenticated)||session.current?.hello?.nodeId!==record.nodeId||session.current.network!==record.network)throw Error(t('Liga primeiro o nó deste registo e autoriza o acesso.','Connect this record’s node and authorise access first.'));
   setStage('resuming');
-  const restored=await session.current.request('resume',{manifestId:record.id}),metadata=validateManifest(restored.manifest,record.id);
-  if(restored.address!==record.address||restored.manifest.author_pubkey!==wallet?.publicKey)throw Error('WALLET_CHANGED');
-  const expected={address:record.address,manifestId:record.id,sizeBytes:metadata.sizeBytes,tier:recommendedTier(metadata.sizeBytes),treasuryAddress:NETWORKS[record.network].treasury,poolAddress:NETWORKS[record.network].pool};
-  if(restored.plan)verifyPaymentReview(restored.plan,expected);
+  const restored=await session.current.request('resume',{manifestId:record.id}),{metadata,expected}=verifyRecoveredReceipt(restored,record,wallet);
   journal.current=record;
   setName(restored.name);setPublication({id:record.id,manifest:restored.manifest,...metadata});setReceipt(restored);setPayment(restored.plan?{plan:restored.plan,expected}:null);signed.current=restored.signedJson;
   remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
@@ -107,12 +110,12 @@ export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibra
  }
  async function openRecord(record){
   if(record.address!==wallet?.address||record.network!==wallet?.network)throw Error('WALLET_CHANGED');
-  onDeploy();
+  onDeploy(recordKind(record)==='app'?'apps':'files');
   if(record.network!==network)selectNetwork(record.network);
   if(authenticated&&session.current?.trusted&&session.current.hello.nodeId===record.nodeId&&session.current.url===record.url)await resume(record);
   else{setUrl(record.url);await connect(record);setPendingResume(record);setNotice(t('Autoriza o nó abaixo para retomar este registo. O ficheiro e o pagamento existentes serão reutilizados.','Authorise the node below to resume this record. The existing file and payment will be reused.'));}
  }
- function startNew(){if(busy)return;setFile(null);setName('');setPublication(null);setPayment(null);setReceipt(null);setStage('idle');setProgress(null);setMessage('');setNotice('');setPendingResume(null);signed.current=null;journal.current=null;onDeploy();}
+ function startNew(kind='files'){if(busy)return;setFile(null);setName('');setPublication(null);setPayment(null);setReceipt(null);setStage('idle');setProgress(null);setMessage('');setNotice('');setPendingResume(null);signed.current=null;journal.current=null;onDeploy(kind);}
  async function inspect(){const result=await session.current.request('manifest',{manifestId:openId.trim()});validateManifest(result.manifest,openId.trim());setListing(result);}
  async function download(entry,index){
   let target;
@@ -153,23 +156,25 @@ export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibra
   <details><summary>{t('Iniciar um nó direto neste computador','Start a direct node on this computer')}</summary><p>{t('Na pasta do repositório, com Node.js 24 e dependências instaladas:','From the repository folder, with Node.js 24 and dependencies installed:')}</p><pre>pnpm peer-node --network testnet-10 --port 6091 --data .local/browser-peer-node --quota 1073741824</pre><p>{t('O processo mostra a identidade pública e o caminho do ficheiro privado do token. Usa esse token apenas no campo de autorização acima; não o publiques. Para um peer na Internet, configura TLS/WSS e a origem exata da tua aplicação.','The process shows its public identity and private token file path. Use that token only in the authorisation field above; do not publish it. For an Internet peer, configure TLS/WSS and your exact app origin.')}</p></details>
  </section>;
  const scopedRecords=walletRecords(wallet?.network&&wallet.network!==network?readJournal(localStorage,wallet.network):records,wallet);
- useEffect(()=>{window.dispatchEvent(new CustomEvent('cellcloud:peer-count',{detail:scopedRecords.length}));},[scopedRecords.length,wallet?.address,wallet?.network]);
+ const appRecords=scopedRecords.filter(record=>recordKind(record)==='app'),fileRecords=scopedRecords.filter(record=>recordKind(record)!=='app');
+ useEffect(()=>{window.dispatchEvent(new CustomEvent('cellcloud:peer-count',{detail:{apps:appRecords.length,files:fileRecords.length}}));},[appRecords.length,fileRecords.length,wallet?.address,wallet?.network]);
  const selectedPlan=file?recommendedTier(file.size):null;
  const feedback=<>{message&&<p role="alert" className="operation-error">{message}</p>}{notice&&<p role="status">{notice}</p>}{busy&&!progress&&<p role="status">{t('A concluir este passo…','Completing this step…')}</p>}</>;
  const deploy=<div className="peer-deploy">
   <details className="peer-connection-settings" open={!authenticated}><summary>{authenticated?t('Armazenamento P2P autorizado · gerir ligação','P2P storage authorised · manage connection'):t('Ligar armazenamento P2P','Connect P2P storage')}</summary>{nodeSettings}</details>
   <section className="surface peer-panel"><span className="status-badge">Testnet-10 · P2P</span><h2>{t('Do ficheiro ao teu link.','From your file to your link.')}</h2><p>{t('O browser prepara as células e envia-as diretamente ao nó. Revês, assinas e confirmas o pagamento aqui; depois abres o conteúdo.','Your browser prepares cells and sends them directly to the node. Review, sign and confirm payment here, then open the content.')}</p>
-  <div className="access-note"><p>{t('Público: todo o ficheiro ou ZIP pode ser descarregado. Envia apenas o frontend compilado e revisto, sem .env, chaves privadas ou credenciais. Este upload não remove segredos automaticamente.','Public: the entire file or ZIP can be downloaded. Upload only reviewed, compiled frontend assets, without .env files, private keys or credentials. This upload does not automatically remove secrets.')}</p></div>
-  <div className="peer-upload"><label>{t('Nome da publicação','Publication name')}<input value={name} maxLength={80} disabled={disabled} onChange={event=>setName(event.target.value)}/></label><label>{t('Ficheiro ou ZIP','File or ZIP')}<input type="file" disabled={disabled} onChange={event=>{setFile(event.target.files?.[0]||null);setPublication(null);setPayment(null);setReceipt(null);setStage('idle');signed.current=null;if(!name)setName(event.target.files?.[0]?.name||'');}}/></label>
+  <div className="access-note"><p>{t('Público: todo o ficheiro ou ZIP pode ser descarregado. A inspeção bloqueia padrões conhecidos, mas não garante ausência de segredos nem os remove automaticamente.','Public: the entire file or ZIP can be downloaded. Inspection blocks known patterns but does not guarantee absence of secrets or automatically remove them.')}</p></div>
+  <div className="peer-upload"><label>{t('Nome da publicação','Publication name')}<input value={name} maxLength={80} disabled={disabled} onChange={event=>setName(event.target.value)}/></label><label>{t('Ficheiro ou ZIP','File or ZIP')}<input type="file" disabled={disabled} onChange={event=>{const selected=event.target.files?.[0]||null;event.target.value='';setFile(selected);setPublication(null);setPayment(null);setReceipt(null);setStage('idle');setProgress(null);setMessage('');setNotice('');signed.current=null;if(!name)setName(selected?.name||'');}}/></label>
+  {file&&<><p>{file.name}</p><PackageInspection inspection={inspected} error={inspectionError} destination={destination} accepted={inspectionAccepted} onAccept={setInspectionAccepted} onApps={()=>onDeploy('apps')}/></>}
   <div className="peer-plan-grid">{['MICRO','STANDARD','HEAVY'].map(tier=><article key={tier} className={selectedPlan===tier?'peer-plan selected':'peer-plan'}><strong>{tier}</strong><span>≤ {TIER_LIMITS[tier]/1048576} MiB</span><b>{deploymentPrice(tier)} tKAS</b></article>)}</div>
   {file&&<p role="status">{selectedPlan?`${selectedPlan} · ${(file.size/1048576).toFixed(2)} MiB · ${deploymentPrice(selectedPlan,file.size)} tKAS`:t('O ficheiro ultrapassa o máximo de 5 GiB.','The file exceeds the 5 GiB maximum.')}</p>}
   <p className="muted">{t('O plano é automático pelo tamanho do ficheiro enviado. Acima de 500 MiB: 500 tKAS até 1 GiB; 800 até 2 GiB; +200 por GiB adicional até 5 GiB. Taxa de rede à parte. Divisão: 95% pool / 5% tesouraria.','The tier is automatic from the uploaded file size. Above 500 MiB: 500 tKAS up to 1 GiB; 800 up to 2 GiB; +200 per additional GiB up to 5 GiB. Network fee is separate. Split: 95% pool / 5% treasury.')}</p>
   {!wallet&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>{t('Ligar carteira','Connect wallet')}</button>}
-  <button type="button" disabled={disabled||!authenticated||!file||!selectedPlan||!name.trim()||wallet?.network!=='testnet-10'||!wallet?.signingSupported} onClick={()=>run(prepare)}>{t('Preparar deploy e rever pagamento','Prepare deploy and review payment')}</button>
+  <button type="button" disabled={disabled||!authenticated||!file||!selectedPlan||!name.trim()||!packageCanPublish(inspected,destination,inspectionAccepted)||wallet?.network!=='testnet-10'||!wallet?.signingSupported} onClick={()=>run(prepare)}>{destination==='apps'?t('Preparar app e rever pagamento','Prepare app and review payment'):t('Preparar deploy e rever pagamento','Prepare deploy and review payment')}</button>
   {progress&&<div role="status"><progress value={progress.done} max={Math.max(1,progress.total)}/><span>{Math.floor(100*progress.done/Math.max(1,progress.total))}% · {progress.phase}</span></div>}
   {accountMatches&&['review','signed','pending','done'].includes(stage)&&<button type="button" disabled={busy} onClick={()=>modal.current.showModal()}>{t('Continuar este deploy','Continue this deploy')}</button>}
   </div><details><summary>{t('Sites, versões e limites','Websites, versions and limits')}</summary><p>{t('ZIP com index.html na raiz abre como site; outros ficheiros abrem no explorador. Visualização: até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. O backend não é executado. Este link P2P identifica uma versão imutável. Para endereços com UPDATE/rollback e Cofres, usa as opções existentes acima.','A ZIP with a root index.html opens as a website; other files open in the explorer. Viewing: up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Backends are not executed. This P2P link identifies one immutable version. Use the existing options above for UPDATE/rollback addresses and Vaults.')}</p></details>{feedback}
-  {scopedRecords.some(r=>r.state!=='CONFIRMED')&&<button type="button" disabled={busy} onClick={onLibrary}>{t('Retomar pendentes na Biblioteca','Resume pending items in Library')}</button>}
+  {(destination==='apps'?appRecords:fileRecords).some(r=>r.state!=='CONFIRMED')&&<button type="button" disabled={busy} onClick={()=>onLibrary(destination)}>{destination==='apps'?t('Retomar pendentes em Apps','Resume pending items in Apps'):t('Retomar pendentes na Biblioteca','Resume pending items in Library')}</button>}
   </section></div>;
  const checkout=<div className="operations"><dialog ref={modal} className="peer-checkout" onCancel={event=>{if(busy)event.preventDefault();}}><button type="button" className="peer-close" disabled={busy} onClick={()=>modal.current.close()} aria-label={t('Fechar revisão','Close review')}>×</button><p className="status-badge">Testnet-10</p><h2>{stage==='done'?t('Deploy confirmado','Deploy confirmed'):stage==='pending'?t('A acompanhar o pagamento','Tracking payment'):stage==='signed'?t('Confirmar envio','Confirm submission'):t('Rever e assinar','Review and sign')}</h2><h3>{name}</h3>
    {payment&&<div><p>{payment.plan.tier} · {money(payment.plan.totalSompi)} · {t('Taxa de rede','Network fee')}: {money(payment.plan.feeSompi)}</p><p>{t('Tesouraria (5%)','Treasury (5%)')}: {money(payment.plan.treasurySompi)}</p><p>Pool (95%): {money(payment.plan.poolSompi)}</p><details><summary>{t('Destinos e dados verificáveis','Recipients and verifiable data')}</summary><p>{payment.plan.treasuryAddress}</p><p>{payment.plan.poolAddress}</p><p>Manifest: <code>{publication?.id}</code></p><p>Merkle root: <code>{summary?.merkleRoot}</code></p>{receipt?.transactionId&&<p>Transaction: <code>{receipt.transactionId}</code></p>}<button type="button" onClick={()=>run(()=>navigator.clipboard.writeText(JSON.stringify({name,manifestId:publication.id,merkleRoot:summary.merkleRoot,transactionId:receipt?.transactionId,treasury:payment.plan.treasuryAddress,pool:payment.plan.poolAddress},null,2)))}>{t('Copiar dados','Copy data')}</button></details></div>}
@@ -177,8 +182,8 @@ export function PeerPanel({wallet,connection,page,deployVisible,onDeploy,onLibra
    {stage==='signed'&&<><label className="wallet-confirm"><input type="checkbox" checked={sendApproved} disabled={busy} onChange={event=>setSendApproved(event.target.checked)}/>{t('Confirmo o envio destes tKAS na Testnet-10 para os destinos apresentados.','I confirm submitting these tKAS on Testnet-10 to the displayed recipients.')}</label><button type="button" disabled={busy||!sendApproved} onClick={()=>run(send)}>{t('Enviar pagamento de teste','Submit test payment')}</button></>}
    {stage==='pending'&&<><p>{t('Retoma apenas a confirmação desta transação. Não repitas o deploy nem o pagamento.','Resume confirmation of this transaction only. Do not repeat the deploy or payment.')}</p><p>{receipt?.confirmation?.confirmations||0} / 10 {t('blocos','blocks')}</p><button type="button" disabled={busy} onClick={()=>run(check)}>{t('Verificar confirmação','Check confirmation')}</button></>}
    {stage==='done'&&<><p>{t('Pagamento confirmado pelo nó e conteúdo disponível para reconstrução.','Payment confirmed by the node and content available for reconstruction.')}</p><a className="app-link" href={websiteLink||link} target="_blank" rel="noopener noreferrer">{t('Abrir conteúdo P2P','Open P2P content')}</a><button type="button" onClick={()=>run(()=>navigator.clipboard.writeText(websiteLink||link))}>{t('Copiar link','Copy link')}</button></>}
-   <button type="button" disabled={busy} onClick={()=>{modal.current.close();onLibrary();}}>{stage==='done'?t('Ver na Biblioteca','View in Library'):t('Guardar e continuar na Biblioteca','Save and continue in Library')}</button>
+   <button type="button" disabled={busy} onClick={()=>{modal.current.close();onLibrary(recordKind(journal.current||{})==='app'?'apps':'files');}}>{recordKind(journal.current||{})==='app'?(stage==='done'?t('Ver em Apps','View in Apps'):t('Guardar e continuar em Apps','Save and continue in Apps')):(stage==='done'?t('Ver na Biblioteca','View in Library'):t('Guardar e continuar na Biblioteca','Save and continue in Library'))}</button>
    {busy&&<p role="status">{t('A concluir este passo…','Completing this step…')}</p>}{message&&<p role="alert" className="operation-error">{message}</p>}
   </dialog></div>;
- return <>{createPortal(page==='nodes'?<div className="operations">{nodeSettings}{nodeTools}</div>:null,document.getElementById('operations-peer-nodes'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary records={scopedRecords} wallet={wallet} busy={busy} onResume={record=>run(()=>openRecord(record))} onNew={startNew}/></div>,document.getElementById('operations-peer-library'))}{createPortal(checkout,document.getElementById('operations-peer-dialog'))}</>;
+ return <>{createPortal(page==='nodes'?<div className="operations">{nodeSettings}{nodeTools}</div>:null,document.getElementById('operations-peer-nodes'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary records={fileRecords} wallet={wallet} busy={busy} onResume={record=>run(()=>openRecord(record))} onNew={()=>startNew('files')}/></div>,document.getElementById('operations-peer-library'))}{createPortal(<div className="operations"><PeerLibrary kind="app" records={appRecords} wallet={wallet} busy={busy} onResume={record=>run(()=>openRecord(record))} onNew={()=>startNew('apps')}/></div>,document.getElementById('operations-peer-apps'))}{createPortal(checkout,document.getElementById('operations-peer-dialog'))}</>;
 }

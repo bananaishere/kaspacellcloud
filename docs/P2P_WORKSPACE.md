@@ -1,5 +1,9 @@
 # Deploy and Library integration
 
+For the subsequent Apps tab and public package guard, see
+[Apps and packages](APPS_AND_PACKAGES.md). The paths and verification below
+describe the preceding workspace milestone.
+
 Implemented locally on 2026-11-04. Mainnet payments remain disabled. This UI change
 does not provision public peers, a public viewer domain or a Vercel deployment.
 

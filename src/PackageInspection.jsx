@@ -1,0 +1,30 @@
+import {useContext} from 'react';
+import {uiReact as React,LanguageContext} from './ui-language.jsx';
+const messages={
+ PRIVATE_FILE:['Ficheiro privado: remove-o do pacote público.','Private file: remove it from the public package.'],
+ DEVELOPMENT_FOLDER:['Pasta de desenvolvimento: publica o resultado do build, sem .git ou node_modules.','Development folder: publish the build output without .git or node_modules.'],
+ PRIVATE_KEY:['Chave privada reconhecida. Não publiques este ficheiro.','Recognised private key. Do not publish this file.'],
+ SECRET_TOKEN:['Token secreto reconhecido. Remove-o do build e revoga-o se já foi exposto.','Recognised secret token. Remove it from the build and revoke it if already exposed.'],
+ ADMIN_TOKEN:['Token administrativo reconhecido. Deve ficar no backend.','Recognised administrative token. Keep it in the backend.'],
+ SERVICE_ACCOUNT:['Credenciais de serviço reconhecidas. Devem ficar no backend.','Recognised service credentials. Keep them in the backend.'],
+ BUILD_REQUIRED:['Projeto por compilar. Publica o conteúdo da pasta de saída do build, com index.html na raiz.','Uncompiled project. Publish the build output directory contents, with a root index.html.'],
+ SERVER_RUNTIME:['Referência a código de servidor. O CellCloud não executa esse backend; confirma o serviço externo necessário.','Server code reference. CellCloud does not execute that backend; check the required external service.'],
+ RELATIVE_BACKEND:['Chamadas /api sem recurso estático correspondente: configura a URL HTTPS do backend externo no build. O ZIP não cria esse serviço.','Calls to /api without a matching static resource: configure the external backend HTTPS URL in the build. The ZIP does not create that service.'],
+ REMOTE_EXECUTABLE:['Código executável externo: inclui os scripts no build. O visualizador isolado não carrega scripts remotos.','External executable code: bundle the scripts. The isolated viewer does not load remote scripts.'],
+ REMOTE_STYLE:['Estilos ou fontes externas podem não carregar no visualizador isolado. Inclui-os no build para preservar o aspeto.','External styles or fonts may not load in the isolated viewer. Bundle them to preserve the appearance.'],
+ MISSING_RESOURCE:['Recurso de entrada em falta. Inclui os ficheiros do build no ZIP.','Missing entry resource. Include the build files in the ZIP.'],
+ ARCHIVE_NOT_INSPECTED:['Não foi possível inspecionar este arquivo dentro dos limites. Só pode ser guardado como ficheiro público, sem validação de app.','This archive could not be inspected within the limits. It can only be stored as a public file, without app validation.'],
+ NESTED_ARCHIVE:['Arquivo embutido não inspecionado. Revê o conteúdo antes de o tornar público.','Embedded archive not inspected. Review its contents before making it public.'],
+ SCAN_LIMIT:['A inspeção de texto excede 128 MiB. Reduz o pacote da app ou guarda-o como arquivo público após revisão própria.','Text inspection exceeds 128 MiB. Reduce the app package or store it as a public archive after your own review.']
+};
+export function PackageInspection({inspection,error,destination,accepted,onAccept,onApps}){
+ const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
+ if(error)return <p role="alert" className="operation-error">{t('Não foi possível inspecionar o ficheiro. Seleciona-o novamente.','Could not inspect this file. Select it again.')} ({error})</p>;
+ if(!inspection)return <p role="status">{t('A inspecionar o pacote neste navegador, sem upload…','Inspecting the package in this browser, without uploading…')}</p>;
+ return <section className="package-inspection" aria-label={t('Inspeção do pacote','Package inspection')}><strong>{inspection.blocked?t('Pacote bloqueado antes do upload','Package blocked before upload'):inspection.kind==='app'?t('Aplicação web detetada','Web application detected'):inspection.kind==='project'?t('Projeto de desenvolvimento detetado','Development project detected'):t('Ficheiro para a Biblioteca','File for Library')}</strong>{inspection.findings.map((finding,i)=><p key={i} className={finding.severity==='block'?'operation-error':'muted'}>{(messages[finding.code]||[t('Estrutura ou integridade inválida. Não será publicada como app.','Invalid structure or integrity. It will not be published as an app.'),t('Estrutura ou integridade inválida. Não será publicada como app.','Invalid structure or integrity. It will not be published as an app.')])[language==='en'?1:0]} <code>{finding.path}</code></p>)}
+ {inspection.kind==='app'&&!inspection.blocked&&destination!=='apps'&&<button type="button" onClick={onApps}>{t('Preparar publicação em Apps','Prepare publication in Apps')}</button>}
+ {destination==='apps'&&inspection.kind!=='app'&&<p role="note">{t('Apps exige HTML independente ou ZIP com index.html na raiz. Para guardar apenas o arquivo, escolhe Biblioteca.','Apps requires standalone HTML or a ZIP with a root index.html. Choose Library to store the archive only.')}</p>}
+ {inspection.services.length>0&&<p>{t('Referências detetadas','Detected references')}: {inspection.services.join(', ')}. {t('Estes serviços continuam externos e precisam das suas permissões e configuração.','These services remain external and need their own permissions and configuration.')}</p>}
+ {inspection.reviewRequired&&!inspection.blocked&&<label className="wallet-confirm"><input type="checkbox" checked={accepted} onChange={event=>onAccept(event.target.checked)}/>{t('Revi os avisos. Compreendo que todo o arquivo será público e que esta inspeção não garante ausência de segredos.','I reviewed the notices. I understand the whole archive will be public and this inspection does not guarantee absence of secrets.')}</label>}
+ <p className="muted">{t('Inspeção local de estrutura e padrões conhecidos. Não executa a app nem audita malware, permissões dos serviços ou toda a lógica do código.','Local inspection of structure and known patterns. It does not run the app or audit malware, service permissions or all application logic.')}</p></section>;
+}
