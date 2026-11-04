@@ -3,6 +3,7 @@ import {createReadStream} from 'node:fs';
 import {Readable} from 'node:stream';
 import {createInflateRaw,crc32} from 'node:zlib';
 import {LARGE_UPLOAD_LIMIT} from './large-policy.mjs';
+import {ZIP_ENTRY_LIMIT,ZIP_DIRECTORY_BYTES_LIMIT} from './archive-policy.mjs';
 const number=value=>{const result=Number(value);if(!Number.isSafeInteger(result)||result<0)throw Error('ZIP_UNSAFE_SIZE');return result;};
 async function read(handle,offset,length){const bytes=Buffer.alloc(length);let done=0;while(done<length){const r=await handle.read(bytes,done,length-done,offset+done);if(!r.bytesRead)throw Error('ZIP_TRUNCATED');done+=r.bytesRead;}return bytes;}
 export async function inspectFile(file,name){
@@ -20,7 +21,9 @@ export async function inspectFile(file,name){
    if(end<20||tail.readUInt32LE(end-20)!==0x07064b50||tail.readUInt32LE(end-16)!==0||tail.readUInt32LE(end-4)!==1)throw Error('ZIP64_INVALID_LOCATOR');
    const record=await read(handle,number(tail.readBigUInt64LE(end-12)),56);if(record.readUInt32LE(0)!==0x06064b50||record.readUInt32LE(16)||record.readUInt32LE(20))throw Error('ZIP64_MULTIDISK_UNSUPPORTED');count=number(record.readBigUInt64LE(32));length=number(record.readBigUInt64LE(40));offset=number(record.readBigUInt64LE(48));
   }
-  if(count>1000||length>4*1024*1024||offset+length>size-tail.length+end)throw Error('ZIP_DIRECTORY_LIMIT');
+  if(count>ZIP_ENTRY_LIMIT)throw Error('ZIP_TOO_MANY_FILES');
+  if(length>ZIP_DIRECTORY_BYTES_LIMIT)throw Error('ZIP_DIRECTORY_LIMIT');
+  if(offset+length>size-tail.length+end)throw Error('ZIP_INVALID_DIRECTORY');
   const directory=await read(handle,offset,length),sources=[],seen=new Set();let at=0,total=0;
   for(let i=0;i<count;i++){
    if(at+46>directory.length||directory.readUInt32LE(at)!==0x02014b50)throw Error('ZIP_INVALID_DIRECTORY');

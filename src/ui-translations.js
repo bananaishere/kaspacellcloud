@@ -1,7 +1,8 @@
 import {publicationEnglish} from './publication-translations.js';
 import {workflowEnglish} from './workflow-translations.js';
 import {vaultEnglish} from './vault-translations.js';
-const english={...publicationEnglish,...workflowEnglish,...vaultEnglish,
+import {uploadEnglish} from './upload-errors.js';
+const english={...publicationEnglish,...workflowEnglish,...vaultEnglish,...uploadEnglish,
   'Pedido de assinatura enviado à carteira. Se a janela ficar a carregar, a espera termina ao fim de 60 segundos. Não cliques novamente.':'Signature requested from the wallet. If its window keeps loading, the wait ends after 60 seconds. Do not click again.',
   'A carteira não respondeu em 60 segundos. Fecha a janela da extensão, recarrega esta página e volta a ligar a carteira. Prepara uma nova revisão. Nenhum envio foi iniciado por este pedido.':'The wallet did not respond within 60 seconds. Close the extension window, reload this page and reconnect your wallet. Prepare a new review. This request did not initiate a broadcast.',
   'Já existe um pedido de assinatura nesta página. Fecha o pedido na extensão e recarrega a página antes de tentar novamente.':'There is already a signature request on this page. Close it in the extension and reload this page before trying again.',

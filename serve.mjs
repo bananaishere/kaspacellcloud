@@ -8,7 +8,7 @@ import {localJsonFetch} from './lab/lib/local-json-fetch.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const port=Number(process.env.CELLCLOUD_FRONTEND_PORT||5188);
 process.on('disconnect',()=>process.exit());
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png'};
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.wasm':'application/wasm'};
 const server=http.createServer(async (req,res) => {
   const url = new URL(req.url,'http://localhost'), pathname=url.pathname;
   if(pathname.startsWith('/api/')){

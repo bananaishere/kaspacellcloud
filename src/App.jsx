@@ -12,6 +12,7 @@ import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
 import {rememberVaultName} from './vault-names.js';
 import {NodesPanel} from './NodesPanel.jsx';
+import {uploadError} from './upload-errors.js';
 import {VaultPanel} from './VaultPanel.jsx';
 import {estimateVaultSize} from './vault-crypto.js';
 import {inspectZipLocal} from './inspect-zip-local.js';
@@ -23,6 +24,7 @@ import {updatePaymentAccess,originalPaymentDraft} from './update-payment-access.
 import {TIER_LIMITS, PILOT_UPLOAD_LIMIT, tierAfterUpload, uploadValidation} from './upload-policy';
 
 export default function App({page,openRequest,onService,onWallet}) {
+  const currentPage=useRef(page);currentPage.current=page;
   const activeTab=page;
   const [selectedTier, setSelectedTier] = useState('STANDARD');
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -72,7 +74,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
   useEffect(()=>{if(page==='deploy'&&flowLocation==='apps'&&!paymentBusy&&!ownershipBusy)startPublication();},[page]);
   const ownershipReady=wallet?.network==='testnet-10'&&wallet?.messageSigningSupported===true;
-  async function refresh(signal){try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
+  async function refresh(signal,force=false){if(currentPage.current==='nodes'&&!force)return;try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
   useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[page]);
   useEffect(()=>{const focus=()=>refresh();window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
   useEffect(()=>{if(!serviceError)return;const controller=new AbortController();let running=false;const timer=setInterval(async()=>{if(running)return;running=true;try{await refresh(controller.signal);}finally{running=false;}},5000);return()=>{controller.abort();clearInterval(timer);};},[Boolean(serviceError)]);
@@ -100,20 +102,20 @@ export default function App({page,openRequest,onService,onWallet}) {
     if (file) {
       if(/\.ccvault$/i.test(file.name)){setError('Usa o ficheiro original para um novo Deploy privado.');return;}
       setUploadedFile(file);
-      setDeployment(null);setError('');
+      setDeployment(null);setError('');setUploadMode(null);setTierNotice('');setCheckedSize(file.size);setInspection('pending');
     }
   };
   useEffect(()=>{
-    if(!uploadedFile)return;let cancelled=false;setInspection('pending');setError('');
+    if(!uploadedFile)return;let cancelled=false;setInspection('pending');setError('');setUploadMode(null);setTierNotice('');
     async function preview(){
       try{
         let info;
         if(isPrivate)info={sizeBytes:estimateVaultSize(uploadedFile,publicationName),mode:'vault'};
-        else if(/\.zip$/i.test(uploadedFile.name)){try{info=await inspectZipLocal(uploadedFile);}catch{info={sizeBytes:uploadedFile.size,mode:null,pendingBackend:true};}}
+        else if(/\.zip$/i.test(uploadedFile.name)){info=await inspectZipLocal(uploadedFile);}
         else info={sizeBytes:uploadedFile.size,mode:/\.html?$/i.test(uploadedFile.name)?'web':'drive'};
         if(cancelled)return;const tier=recommendedTier(info.sizeBytes);setCheckedSize(info.sizeBytes);setUploadMode(info.mode);setSelectedTier(current=>tierAfterUpload(current,info.sizeBytes));setInspection('ready');
         setTierNotice(info.pendingBackend?'Plano provisório: este ZIP será validado ao confirmares o Deploy. Nenhum ficheiro foi enviado.':tier?`Escalão selecionado: ${tier} · ${deploymentPrice(tier,info.sizeBytes)} tKAS. Tamanho considerado: ${(info.sizeBytes/1048576).toFixed(2)} MiB.`:'O ficheiro excede 5 GiB.');
-      }catch(error){if(!cancelled){setInspection('failed');setError('Não foi possível validar o ficheiro: '+error.message);}}
+      }catch(error){if(!cancelled){setInspection('failed');setError(uploadError(error));}}
     }
     preview();return()=>{cancelled=true;};
   },[uploadedFile,isPrivate,isPrivate?publicationName:'']);
@@ -148,7 +150,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       await refresh();
       if(testnetDeploy)setPaymentRequest({manifestId:result.id,name:publicationName.trim()||uploadedFile.name,updateIntent:paymentIntent,requestSignature:true,nonce:Date.now()});
     }
-    catch(e){if(e.metadata){setCheckedSize(e.metadata.sizeBytes);setSelectedTier(e.metadata.recommendedTier);}setError(e.name==='AbortError'?'Envio ou acompanhamento pausado. Continua com o mesmo ficheiro; os blocos recebidos ficam guardados. A verificação já iniciada continua no motor.':e.message);await refresh();}
+    catch(e){if(e.metadata){setCheckedSize(e.metadata.sizeBytes);setSelectedTier(e.metadata.recommendedTier);}setError(e.name==='AbortError'?'Envio ou acompanhamento pausado. Continua com o mesmo ficheiro; os blocos recebidos ficam guardados. A verificação já iniciada continua no motor.':uploadError(e));await refresh();}
     finally{setIsProcessing(false);processingRef.current=false;}
   };
 
@@ -177,7 +179,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
-    {createPortal(<div className="operations">{(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
+    {createPortal(<div className="operations">{page!=='nodes'&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
       <span>{serviceError||(service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : 'A contactar armazenamento…')}</span>
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
@@ -226,6 +228,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               <div className="border-2 border-dashed border-slate-800 hover:border-cyan-500/50 rounded-2xl p-8 text-center space-y-3 bg-slate-950/50 transition">
                 <FileCode className="w-10 h-10 text-slate-500 mx-auto" />
                 <div className="text-sm text-slate-300">Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.</div>
+                {!isPrivate&&<p className="text-xs text-slate-400">ZIP para abrir no gateway: até 1.000 entradas e índice interno até 4 MiB. Para sites, carrega a versão compilada sem node_modules nem .git.</p>}
                 <input type="file" onChange={handleFileUpload} disabled={isProcessing||inspecting||vaultBusy} id="file-input" className="file-picker" aria-label="Selecionar ficheiro ou ZIP" />
                 <label htmlFor="file-input" className="inline-block px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs cursor-pointer transition">
                   Selecionar Ficheiro
@@ -317,7 +320,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     {createPortal(<div className="operations"><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/></div>,document.getElementById('operations-apps'))}
     {createPortal(<div className="operations"><VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} pendingDrafts={pendingDrafts.filter(d=>service?.deployments.find(p=>p.id===d.id)?.mode==='vault'&&d.author===wallet?.publicKey)} onResume={resumeDraft}/></div>,document.getElementById('operations-vaults'))}
     {createPortal(<div className="operations"><StorageUsage service={service} wallet={wallet}/></div>,document.getElementById('operations-storage-usage'))}
-    {createPortal(<div className="operations"><NodesPanel service={service} refresh={refresh}/></div>,document.getElementById('operations-nodes'))}
+    {createPortal(<div className="operations"><NodesPanel service={service} refresh={refresh} wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-nodes'))}
     {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
 }

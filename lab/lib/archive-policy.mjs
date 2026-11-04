@@ -1,0 +1,2 @@
+export const ZIP_ENTRY_LIMIT=1000;
+export const ZIP_DIRECTORY_BYTES_LIMIT=4*1024*1024;

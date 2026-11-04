@@ -16,11 +16,13 @@ for(const file of files){
   if(/\b(?:github_pat_[A-Za-z0-9_]{30,}|gh[pousr]_[A-Za-z0-9]{30,})\b/.test(text))problems.push(file+' (GitHub credential)');
 }
 for(const required of ['.gitignore','.env.example','package.json','pnpm-lock.yaml','.github/workflows/check.yml','vendor/kaspa/LICENSE'])if(!files.includes(required))problems.push(required+' (missing)');
-const {stdout:manifest}=await exec('git',['show',':vendor/kaspa/SHA256SUMS.json'],{cwd:root});
+for(const directory of ['vendor/kaspa','vendor/kaspa-web']){
+const {stdout:manifest}=await exec('git',['show',':'+directory+'/SHA256SUMS.json'],{cwd:root});
 for(const [name,expected] of Object.entries(JSON.parse(manifest))){
   if(!/^[\w.-]+$/.test(name))throw Error('INVALID_VENDOR_CHECKSUM_PATH');
-  const {stdout:bytes}=await exec('git',['show',':vendor/kaspa/'+name],{cwd:root,encoding:'buffer',maxBuffer:16*1024*1024});
-  if(createHash('sha256').update(bytes).digest('hex')!==expected)problems.push('vendor/kaspa/'+name+' (checksum mismatch)');
+  const {stdout:bytes}=await exec('git',['show',':'+directory+'/'+name],{cwd:root,encoding:'buffer',maxBuffer:16*1024*1024});
+  if(createHash('sha256').update(bytes).digest('hex')!==expected)problems.push(directory+'/'+name+' (checksum mismatch)');
+}
 }
 const {stdout:fixture}=await exec('git',['show',':lab/fixtures/banana_arcade_pwa.html'],{cwd:root,encoding:'buffer',maxBuffer:1024*1024});
 if(createHash('sha256').update(fixture).digest('hex')!=='7285b0dceafd56cbe78c40b6865694a243af586749940d5dfb0105378f2e69cc')problems.push('lab/fixtures/banana_arcade_pwa.html (original bytes changed)');

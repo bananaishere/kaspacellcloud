@@ -2,6 +2,7 @@ import AdmZip from 'adm-zip';
 import { inflateRawSync,crc32 } from 'node:zlib';
 import {recommendedTier} from './upload-policy.mjs';
 import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from './large-policy.mjs';
+import {ZIP_ENTRY_LIMIT} from './archive-policy.mjs';
 import {readVaultHeader,VAULT_FILE} from './vault-format.mjs';
 export function inspectUpload(bytes,name){
   if(typeof name!=='string'||!name||name.length>240||/[\\/:\u0000-\u001f\u007f]/.test(name)||name==='.'||name==='..')throw Error('INVALID_UPLOAD_NAME');
@@ -16,7 +17,7 @@ export function inspectUpload(bytes,name){
 }
 export function unpackZip(bytes,limit=PILOT_UPLOAD_LIMIT){
   const files=Object.create(null),entries=new AdmZip(bytes).getEntries();let total=0;
-  if(entries.length>1000)throw Error('ZIP_TOO_MANY_FILES');
+  if(entries.length>ZIP_ENTRY_LIMIT)throw Error('ZIP_TOO_MANY_FILES');
   for(const entry of entries){
     if(entry.isDirectory)continue;
     const name=entry.entryName;

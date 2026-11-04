@@ -1,5 +1,12 @@
 # Kaspa CellCloud
 
+**Migração browser/P2P — 4 novembro 2026:** primeiro percurso público direto em
+**Nós**, com worker de células/RS, SDK Kaspa no browser e daemon WebSocket próprio.
+O laboratório atual e as regras de UPDATE foram preservados. Este percurso novo
+ainda requer o ensaio manual com carteira e um peer WSS acessível para a Vercel;
+não constitui uma rede pública pronta nem ativa Mainnet.
+Ver [como executar, testar e o que falta](docs/BROWSER_P2P.md).
+
 **Cofres experimental (testnet-10):** cifragem no browser com carteira e
 palavra-passe, sem nomes em claro no armazenamento. Usar apenas ficheiros de teste
 e conservar ambos os fatores. KasWare foi validada manualmente; Kastle ainda não é compatível com Cofres, com aviso antes de pedir password/assinaturas. Deploy público e UPDATE Kastle funcionam. Ver [como testar e limites](docs/PRIVATE_VAULTS.md).
