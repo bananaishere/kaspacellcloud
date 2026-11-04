@@ -1,5 +1,6 @@
 import {isDigest} from '../protocol/integrity.js';
 import {peerUrl} from '../protocol/wire.js';
+import {updateIntent} from '../lab/lib/payment-intent.mjs';
 
 const key=network=>'cellcloud-peer-receipts-v1:'+network;
 const states=new Set(['STAGED','SIGNED','SUBMITTED','CONFIRMED']);
@@ -14,6 +15,8 @@ function clean(record,network){
  if(typeof record.fileName==='string'&&record.fileName.length<=512)result.fileName=record.fileName;
  if(states.has(record.state))result.state=record.state;
  if(['app','files'].includes(record.kind))result.kind=record.kind;
+ if(record.application&&isDigest(record.application.rootManifestId)&&isDigest(record.application.author)&&Number.isSafeInteger(record.application.revision)&&record.application.revision>=1&&record.application.revision<=128&&isDigest(record.application.proof))result.application={rootManifestId:record.application.rootManifestId,author:record.application.author,revision:record.application.revision,proof:record.application.proof};
+ if(record.update)try{result.update=updateIntent(record.update);}catch{return null;}
  return result;
 }
 export function readJournal(storage,network){
@@ -26,3 +29,7 @@ export function writeJournal(storage,network,record){
 }
 export function walletRecords(records,wallet){return wallet?.network&&wallet?.address?records.filter(r=>r.network===wallet.network&&r.address===wallet.address):[];}
 export function recordKind(record){return record.kind==='app'||!record.kind&&/\.html?$/i.test(record.fileName||'')?'app':'files';}
+export function latestRecords(records){
+ const heads=new Map();for(const r of records)if(r.application){const root=r.application.rootManifestId,prior=heads.get(root);if(!prior||r.application.revision>prior.application.revision)heads.set(root,r);}
+ return records.filter(r=>!r.application||heads.get(r.application.rootManifestId)===r);
+}

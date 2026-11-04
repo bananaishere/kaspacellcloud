@@ -1,0 +1,57 @@
+import fs from 'node:fs/promises';
+import {randomBytes} from 'node:crypto';
+import {appIdFor,headMessage,proofHash,verifyHeadChain} from '../protocol/heads.js';
+import {canonicalJson,isDigest} from '../protocol/integrity.js';
+import {updateIntent} from '../lab/lib/payment-intent.mjs';
+
+export class PeerHeads{
+ constructor(store,atomic){this.store=store;this.atomic=atomic;this.chains=new Map();}
+ async init(){
+  await fs.mkdir(this.store.base('heads'),{recursive:true,mode:0o700});
+  for(const name of await fs.readdir(this.store.base('heads'))){
+   if(!/^[a-f0-9]{64}\.json$/.test(name))throw Error('INVALID_HEAD_STORAGE');
+   const file=this.store.base('heads',name),stat=await fs.stat(file);if(stat.size>512*1024)throw Error('HEAD_HISTORY_LIMIT');
+   const records=JSON.parse(await fs.readFile(file,'utf8')),root=name.slice(0,-5);verifyHeadChain(records,{rootManifestId:root});
+   for(const record of records)this.bind(record.body,{historical:true});
+   this.chains.set(root,records);this.store.usedBytes+=stat.size;
+  }
+ }
+ chain(root){if(!isDigest(root)||!this.chains.has(root))throw Error('HEAD_NOT_FOUND');return this.chains.get(root);}
+ current(root){return verifyHeadChain(this.chain(root),{rootManifestId:root});}
+ bind(body,{historical=false}={}){
+  const job=this.store.job(body.manifestId),meta=this.store.metadata(job);
+  if((historical?!job.lastConfirmedAt:job.state!=='CONFIRMED')||job.manifest.author_pubkey!==body.author_pubkey||meta.merkleRoot!==body.merkleRoot||job.transactionId!==body.transactionId||job.name!==body.name)throw Error('HEAD_CONFIRMED_PAYMENT_REQUIRED');
+  if(body.operation==='UPDATE'){
+   const expected=updateIntent(body),actual=job.update;
+   if(!actual||canonicalJson(expected)!==canonicalJson(actual)||job.plan.billing.operation!=='UPDATE')throw Error('UPDATE_PAYMENT_REQUIRED');
+  }else if(job.update||job.plan.billing.operation!=='PUBLISH')throw Error('ORIGINAL_PAYMENT_REQUIRED');
+  return job;
+ }
+ updateContext(value,author){
+  const intent=updateIntent(value),head=this.current(intent.rootManifestId);
+  if(head.author_pubkey!==author||intent.author_pubkey!==author)throw Error('ORIGINAL_AUTHOR_REQUIRED');
+  if(head.revision>=128)throw Error('HEAD_HISTORY_LIMIT');
+  if(intent.previousManifestId!==head.manifestId||intent.revision!==head.revision+1)throw Error('VERSION_CONSISTENCY_ERROR');
+  this.store.publication(intent.rootManifestId);return intent;
+ }
+ challenge({manifestId,rootManifestId}){
+  const job=this.store.job(manifestId),prior=rootManifestId?this.current(rootManifestId):null;
+  if(prior&&(!job.update||job.update.rootManifestId!==rootManifestId))throw Error('UPDATE_PAYMENT_REQUIRED');
+  if(!prior&&(job.update||this.chains.has(manifestId)))throw Error('HEAD_ALREADY_EXISTS');
+  const now=this.store.now(),body={protocol:'cellcloud-peer-head',version:1,networkId:this.store.network,operation:prior?'UPDATE':'CREATE',appId:prior?.appId||appIdFor(manifestId),name:prior?.name||job.name,rootManifestId:prior?.rootManifestId||manifestId,originalMerkleRoot:prior?.originalMerkleRoot||this.store.metadata(job).merkleRoot,previousManifestId:prior?.manifestId||null,previousProof:prior?.proof||null,manifestId,merkleRoot:this.store.metadata(job).merkleRoot,author_pubkey:job.manifest.author_pubkey,revision:prior?prior.revision+1:1,transactionId:job.transactionId,issuedAt:now,expiresAt:now+120000,nonce:randomBytes(32).toString('hex')};
+  this.bind(body);if(prior)this.updateContext(job.update,body.author_pubkey);return {body,message:headMessage(body)};
+ }
+ authorize(record){return this.store.serialized(async()=>{
+  const b=record?.body;if(!b||!isDigest(b.rootManifestId))throw Error('INVALID_HEAD_RECORD');
+  const existing=this.chains.get(b.rootManifestId)||[];
+  if(existing.some(item=>proofHash(item)===proofHash(record)))return this.resolve(b.rootManifestId);
+  if(existing.length===0&&this.chains.size>=128)throw Error('HEAD_HISTORY_LIMIT');
+  const next=[...existing,record],head=verifyHeadChain(next,{rootManifestId:b.rootManifestId});
+  if(b.issuedAt>this.store.now()+1000||b.expiresAt<=this.store.now())throw Error('HEAD_REVIEW_EXPIRED');
+  this.bind(b);if(b.operation==='UPDATE')this.updateContext(this.store.job(b.manifestId).update,b.author_pubkey);
+  const file=this.store.base('heads',b.rootManifestId+'.json'),serialized=JSON.stringify(next),priorBytes=existing.length?Buffer.byteLength(JSON.stringify(existing)):0;
+  if(this.store.usedBytes+Buffer.byteLength(serialized)-priorBytes>this.store.quotaBytes)throw Error('STORAGE_QUOTA_EXCEEDED');
+  await this.atomic(file,serialized);this.store.usedBytes+=Buffer.byteLength(serialized)-priorBytes;this.chains.set(head.rootManifestId,next);return this.resolve(head.rootManifestId);
+ });}
+ resolve(root){const records=this.chain(root),head=this.current(root);this.bind(head);return {records,publication:this.store.publication(head.manifestId)};}
+}

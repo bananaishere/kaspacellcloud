@@ -3,6 +3,11 @@
 Implemented locally on 2026-11-04 on `feature/browser-peer-protocol`. No new real
 wallet signature or payment was performed by the agent for this milestone.
 
+**Next local milestone implemented:** [author-signed stable P2P links](P2P_SIGNED_VERSIONS.md)
+use a separate `tn10-a-…` application origin, verified CREATE/UPDATE chain and
+highest-observed revision checks. Existing immutable links below keep their
+original behaviour. Stable-site navigation re-resolves the head before serving.
+
 ## Complete read path
 
 1. The **Nodes** panel produces a public link with network, full manifest hash,

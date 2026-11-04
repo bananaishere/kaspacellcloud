@@ -8,7 +8,7 @@ export async function startViewerServer({root,port=5192,host='127.0.0.1',domain=
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',bootstrapCsp);res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   try{
    const url=new URL(req.url,'http://'+req.headers.host),suffix='.'+domain;
-   if(!url.hostname.endsWith(suffix)||!/^(tn10|main)-[a-f0-9]{32}$/.test(url.hostname.slice(0,-suffix.length))){res.writeHead(403).end('Publication-specific viewer hostname required');return;}
+   if(!url.hostname.endsWith(suffix)||!/^(tn10|main)-(?:a-)?[a-f0-9]{32}$/.test(url.hostname.slice(0,-suffix.length))){res.writeHead(403).end('Publication-specific viewer hostname required');return;}
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
    const relative=allowed.get(url.pathname);if(!relative){res.writeHead(404).end('Reopen the original P2P viewer link to reconstruct this site.');return;}
    const bytes=await fs.readFile(path.join(root,relative)),ext=path.extname(relative);res.setHeader('Content-Type',ext==='.js'?'text/javascript; charset=utf-8':ext==='.css'?'text/css; charset=utf-8':'text/html; charset=utf-8');

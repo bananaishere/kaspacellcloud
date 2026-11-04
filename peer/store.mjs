@@ -8,6 +8,8 @@ import {validateManifest} from '../protocol/manifest.js';
 import {CELL,N,K} from '../protocol/codec.js';
 import {PROTOCOL,networkId,requirePaymentNetwork} from '../protocol/network.js';
 import {accountScript} from '../src/wallet-verifier.js';
+import {PeerHeads} from './heads.mjs';
+import {updateIntent} from '../lab/lib/payment-intent.mjs';
 
 async function atomic(file,value){
  const temp=file+'.'+randomUUID()+'.tmp',handle=await fs.open(temp,'wx',0o600);
@@ -44,6 +46,7 @@ export class PeerStore{
   // disk before in-memory progress was updated. No manifest is rewritten per cell.
   const present=new Set((await fs.readdir(this.base('cells'))).filter(isDigest));
   for(const job of this.jobs.values())if(job.state==='STAGED'){const {entries}=this.metadata(job),missing=new Set(entries.flatMap(f=>f.stripes.flatMap(s=>s.digests)).filter(d=>!present.has(d)));job.reservedBytes=missing.size*CELL;}
+  this.heads=new PeerHeads(this,atomic);await this.heads.init();
   if(this.usedBytes>this.quotaBytes)throw Error('STORAGE_QUOTA_EXCEEDED');return this;
  }
  base(...parts){return path.join(this.directory,this.network,...parts);}
@@ -57,6 +60,7 @@ export class PeerStore{
  validateJob(job,id){
   if(job?.version!==1||job.networkId!==this.network||job.id!==id||!['STAGED','SIGNED','CONFIRMED'].includes(job.state)||typeof job.name!=='string'||job.name.length>80)throw Error('INVALID_STORED_JOB');
   this.metadata(job);if(accountScript(job.address)!=='000020'+job.manifest.author_pubkey+'ac')throw Error('AUTHOR_WALLET_MISMATCH');
+  if(job.update)updateIntent(job.update);
   if(job.state!=='STAGED'&&(!job.plan||!isDigest(job.transactionId)||!isDigest(job.anchor)||typeof job.signedJson!=='string'||!job.expected))throw Error('INVALID_STORED_RECEIPT');
  }
  metadata(job){let cached=this.manifests.get(job.id);if(cached?.manifest!==job.manifest){cached={manifest:job.manifest,...validateManifest(job.manifest,job.id)};this.manifests.set(job.id,cached);}return cached;}
@@ -67,7 +71,7 @@ export class PeerStore{
   await atomic(file,serialized);this.usedBytes+=size-prior;this.jobs.set(job.id,job);return job;
  }
  job(id){if(!isDigest(id)||!this.jobs.has(id))throw Error('PUBLICATION_NOT_FOUND');return this.jobs.get(id);}
- async open({manifestText,id,address,name}){
+ async open({manifestText,id,address,name,update}){
   requirePaymentNetwork(this.network);if(!this.rpc)throw Error('PEER_PAYMENT_RPC_REQUIRED');
   if(typeof manifestText!=='string'||Buffer.byteLength(manifestText)>16*1024**2||hash(manifestText)!==id)throw Error('MANIFEST_HASH_MISMATCH');
   const manifest=JSON.parse(manifestText),summary=validateManifest(manifest,id);
@@ -75,7 +79,12 @@ export class PeerStore{
   if(accountScript(address)!=='000020'+manifest.author_pubkey+'ac')throw Error('AUTHOR_WALLET_MISMATCH');
   if(!address.startsWith('kaspatest:')||typeof name!=='string'||!name.trim()||name!==name.trim()||name.length>80)throw Error('INVALID_PUBLICATION_REQUEST');
   return this.serialized(async()=>{
-   const existing=this.jobs.get(id);if(existing){if(existing.address!==address||existing.name!==name)throw Error('PUBLICATION_METADATA_CHANGED');return this.summary(existing);}
+   const existing=this.jobs.get(id);if(existing){if(existing.address!==address||existing.name!==name||canonicalJson(existing.update||null)!==canonicalJson(update?updateIntent(update):null))throw Error('PUBLICATION_METADATA_CHANGED');return this.summary(existing);}
+   const context=update?this.heads.updateContext(update,manifest.author_pubkey):null;
+   if(context){
+    if(name!==this.heads.current(context.rootManifestId).name)throw Error('INVALID_HEAD_NAME');
+    if([...this.jobs.values()].some(j=>j.update?.rootManifestId===context.rootManifestId&&j.update.revision===context.revision))throw Error('UPDATE_ALREADY_STAGED');
+   }
    if(this.jobs.size>=128)throw Error('STAGED_PUBLICATION_LIMIT');
    const digests=new Set(summary.entries.flatMap(f=>f.stripes.flatMap(s=>s.digests))),missing=[];
    for(const digest of digests){try{await fs.access(this.base('cells',digest));}catch{missing.push(digest);}}
@@ -83,7 +92,7 @@ export class PeerStore{
    // It does not advertise unimplemented partial-distribution guarantees.
    const reserved=[...this.jobs.values()].filter(j=>j.state==='STAGED').reduce((sum,j)=>sum+(j.reservedBytes||0),0);
    if(this.usedBytes+reserved+missing.length*CELL+Buffer.byteLength(manifestText)+512*1024>this.quotaBytes)throw Error('STORAGE_QUOTA_EXCEEDED');
-   const job={version:1,networkId:this.network,id,name,address,manifest,state:'STAGED',createdAt:this.now(),reservedBytes:missing.length*CELL};
+   const job={version:1,networkId:this.network,id,name,address,manifest,state:'STAGED',createdAt:this.now(),reservedBytes:missing.length*CELL,...(context?{update:context}:{})};
    await this.save(job);return this.summary(job);
   });
  }
@@ -110,7 +119,8 @@ export class PeerStore{
  async review({id,plan,expected}){
   const job=this.job(id);if(job.state!=='STAGED')throw Error('EXISTING_PAYMENT_MUST_BE_RESUMED');
   await this.complete(job);
-  const independentlyExpected=this.rpc.expected({address:job.address,manifestId:id,sizeBytes:this.metadata(job).sizeBytes});
+  if(job.update)this.heads.updateContext(job.update,job.manifest.author_pubkey);
+  const independentlyExpected=this.rpc.expected({address:job.address,manifestId:id,sizeBytes:this.metadata(job).sizeBytes,update:job.update});
   if(canonicalJson(expected)!==canonicalJson(independentlyExpected))throw Error('PAYMENT_CONTEXT_CHANGED');
   await this.rpc.recheck(plan,independentlyExpected);return {reviewed:true,id};
  }
@@ -145,7 +155,8 @@ export class PeerStore{
    const plan={...job.plan,expiresAt:this.now()+120000};await this.rpc.validate(plan,job.expected,job.signedJson);
    await this.serialized(async()=>{const current=this.job(id);if(current.state==='SIGNED'&&!current.submissionIntentAt)await this.save({...current,plan});});
   }
-  const current=this.job(id);return {...this.summary(current),manifest:current.manifest,address:current.address,plan:current.plan||null,expected:current.expected||null,signedJson:current.signedJson||null,anchor:current.anchor||null,submissionIntentAt:current.submissionIntentAt||null};
+  const current=this.job(id),chain=this.heads.chains.get(current.update?.rootManifestId||id);
+  return {...this.summary(current),manifest:current.manifest,address:current.address,plan:current.plan||null,expected:current.expected||null,signedJson:current.signedJson||null,anchor:current.anchor||null,submissionIntentAt:current.submissionIntentAt||null,...(current.update?{update:current.update,updateChain:this.heads.chain(current.update.rootManifestId).slice(0,current.update.revision-1)}:{}),...(chain?.some(r=>r.body.manifestId===id)?{headChain:chain}:{})};
  }
  async beginSend(id){
   const job=this.job(id);if(job.state!=='SIGNED'||job.submissionIntentAt)throw Error('SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION');

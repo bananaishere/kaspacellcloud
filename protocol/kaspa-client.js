@@ -3,6 +3,7 @@ import {NETWORKS,networkId,requirePaymentNetwork} from './network.js';
 import {hash,isDigest} from './integrity.js';
 import {recommendedTier} from '../lab/lib/upload-policy.mjs';
 import {verifyPaymentReview} from '../src/wallet-verifier.js';
+import {updateIntent} from '../lab/lib/payment-intent.mjs';
 
 export async function deadline(promise,ms=12000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('KASPA_RPC_TIMEOUT')),ms);})]);}finally{clearTimeout(timer);}}
 export class DirectKaspaClient{
@@ -54,11 +55,11 @@ export class DirectKaspaClient{
    return {networkId:this.network,address,virtualDaaScore:String(daa),utxos,feeRate,balanceSompi:String(utxos.reduce((sum,u)=>sum+BigInt(u.amount),0n)),checkedAt:Date.now()};
   }catch(error){await this.close();throw error;}
  }
- expected({address,manifestId,sizeBytes}){const config=requirePaymentNetwork(this.network);return {address,manifestId,sizeBytes,tier:recommendedTier(sizeBytes),treasuryAddress:config.treasury,poolAddress:config.pool};}
+ expected({address,manifestId,sizeBytes,update}){const config=requirePaymentNetwork(this.network);return {address,manifestId,sizeBytes,tier:update?'UPDATE':recommendedTier(sizeBytes),treasuryAddress:config.treasury,poolAddress:config.pool,...(update?{updateIntent:updateIntent(update)}:{})};}
  async prepare(args){
   const expected=this.expected(args),snapshot=await this.snapshot(args.address);
-  const plan=this.engine.prepareTestnetPayment({...expected,...snapshot,networkId:this.network});
-  Object.assign(plan,{mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:'PUBLISH',manifestId:expected.manifestId,tier:expected.tier,sizeBytes:expected.sizeBytes}});
+  const plan=this.engine.prepareTestnetPayment({...expected,...snapshot,networkId:this.network,...(expected.updateIntent?{update:{...expected.updateIntent,sizeBytes:expected.sizeBytes}}:{})});
+  Object.assign(plan,{mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:expected.updateIntent?'UPDATE':'PUBLISH',...expected.updateIntent,manifestId:expected.manifestId,tier:expected.tier,sizeBytes:expected.sizeBytes}});
   verifyPaymentReview(plan,expected);return {plan,expected};
  }
  async recheck(plan,expected){

@@ -2,6 +2,7 @@ import {accountScript,verifyPaymentReview,verifySignedReview} from './wallet-ver
 import {ownershipPublicKey,verifyOwnershipChallenge,ownershipSignature,walletOperationInProgress} from './ownership-client.js';
 import {vaultKeyMessage,verifyVaultSignature} from './vault-crypto.js';
 import {vaultWalletIssue} from './vault-compatibility.js';
+import {verifyHeadChallenge} from '../protocol/heads.js';
 export function normalizeNetwork(network){const value=typeof network==='string'?network:'';return ['testnet-10','kaspa_testnet_10','kaspa_testnet10'].includes(value)?'testnet-10':['mainnet','kaspa_mainnet'].includes(value)?'mainnet':value||'unknown';}
 export function detectWallets(host=window){
   const result=[];
@@ -82,6 +83,14 @@ export class WalletConnection {
     if(epoch!==this.epoch||this.session!==session)throw Error('VAULT_WALLET_CHANGED');
     await this.current();verifyVaultSignature(current.publicKey,signature).fill(0);
     return {owner:current.publicKey,signature};
+  }
+  async signPeerHead(challenge,expected,{approved=false}={}){
+    if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');
+    const current=await this.current();if(current.network!=='testnet-10'||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
+    verifyHeadChallenge(challenge,expected);
+    const session=this.session,epoch=this.epoch,signature=ownershipSignature(await this.requestSignature(()=>session.wallet.provider.signMessage(challenge.message)));
+    if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');await this.current();verifyHeadChallenge(challenge,expected);
+    return {body:expected,signature};
   }
   async signOwnership(challenge,expected,{approved=false}={}){
     if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');

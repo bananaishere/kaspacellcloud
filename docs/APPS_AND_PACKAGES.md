@@ -74,20 +74,15 @@ An unsubmitted signed draft still needs the peer's fresh UTXO checks and renewed
 review; a historical submitted receipt only resumes its existing transaction.
 RPC pruning/availability limitations are unchanged.
 
-## Signed mutable addresses: next protocol milestone
+## Signed mutable addresses: subsequent milestone implemented
 
-New P2P app links are still **immutable**. The old local signed-address UPDATE
-and rollback paths and their size-based prices remain intact. The direct peer
-currently exposes immutable manifests/cells/receipts, not an author-signed head
-index. Adding an Apps tab does not create such an index.
-
-The migration must carry author-signed CREATE/UPDATE histories, parent/revision
-and fork/replay checks, matching confirmed UPDATE-payment reservations and state
-replication/reconciliation to direct peers. The viewer must independently verify
-the active signed head before selecting the new immutable manifest and serving
-it on an isolated stable application origin. Avoid replacing this with a mutable
-browser bookmark or an unsigned peer pointer. Public HTTPS/WSS deployment and
-independent peer availability remain separate infrastructure tests.
+The Apps/package milestone retained immutable P2P links. The subsequent local
+change adds author-signed CREATE/UPDATE histories, parent/revision and fork/replay
+checks, matching confirmed UPDATE-payment reservations and a stable isolated
+viewer origin. Original immutable links and legacy signed aliases still work.
+See [signed versions, manual wallet test and remaining limits](P2P_SIGNED_VERSIONS.md).
+Direct-peer gossip/reconciliation and public HTTPS/WSS deployment remain pending;
+they are not implied by having an Apps tab or a local signed index.
 
 ## Verification
 

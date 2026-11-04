@@ -1,11 +1,16 @@
 # Kaspa CellCloud
 
-**Migração browser/P2P — 4 novembro 2026:** primeiro percurso público direto em
-**Nós**, com worker de células/RS, SDK Kaspa no browser e daemon WebSocket próprio.
-O laboratório atual e as regras de UPDATE foram preservados. Este percurso novo
-ainda requer o ensaio manual com carteira e um peer WSS acessível para a Vercel;
-não constitui uma rede pública pronta nem ativa Mainnet.
+**Migração browser/P2P — 4 novembro 2026:** percurso público direto em **Deploy**,
+com Apps/Biblioteca, worker de células/RS, SDK Kaspa no browser e daemon WebSocket.
+Inclui agora link estável assinado e UPDATE pago neste transporte, preservando
+os preços por tamanho e a divisão 95/5. O laboratório anterior foi mantido.
+Falta o novo ensaio manual de CREATE/UPDATE com extensão real e um peer WSS
+acessível para a Vercel; não constitui uma rede pública pronta nem ativa Mainnet.
 Ver [como executar, testar e o que falta](docs/BROWSER_P2P.md).
+
+**Próximo teste local:** reutilizar um deploy P2P já pago, assinar o link estável
+sem novo pagamento e fazer um UPDATE mantendo esse link. Ver o
+[guião e limites dos endereços P2P assinados](docs/P2P_SIGNED_VERSIONS.md).
 
 **Visualizador P2P:** sites ZIP/HTML já podem abrir numa origem própria por
 publicação, com assets verificados, navegação SPA e modo Drive. A interface
@@ -43,7 +48,11 @@ recibos por nome. UPDATE/rollback custa 10 tKAS até 100 MiB ou 50 acima de 100 
 500 MiB; os novos tamanhos usam 100 até 1 GiB, 150 até 2 GiB e +50 por GiB adicional, mais taxa de rede, mantendo o endereço. O transporte público local aceita até 5 GiB por blocos; Cofres mantém 500 MiB. Ver [uploads grandes](docs/LARGE_UPLOADS.md). Links assinados incluem nome
 normalizado e identificador da raiz; links antigos continuam aceites.
 
-O frontend pode ser publicado na Vercel para revisão visual. Uploads, gateway, revisões e pagamentos testnet exigem um backend persistente HTTPS acessível na Internet. Não configurar o localhost deste computador como backend público. Sem esse backend, o frontend mostra a indisponibilidade; não simula publicações ou confirmações.
+O frontend pode ser publicado na Vercel para revisão visual. O percurso antigo
+exige a sua API/gateway HTTPS persistentes; o novo percurso direto exige peer
+WSS e visualizador HTTPS isolado acessíveis. Não configurar localhost como um
+serviço público. A interface não simula publicações nem confirmações na ausência
+destes serviços.
 
 Para testar pela Vercel mantendo o motor neste computador, seguir os comandos de
 [túnel HTTPS local](docs/VERCEL_LOCAL_TUNNEL.md). A API exige código temporário;

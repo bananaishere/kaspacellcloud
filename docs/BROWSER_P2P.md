@@ -4,8 +4,10 @@ Status: development branch `feature/browser-peer-protocol`. The existing local
 lab, paid UPDATE bands, stable aliases and KasWare vault workflow remain in place.
 Public P2P uploads are now available in **Deploy**, with pending and completed
 records in **Library / Biblioteca**. **Nodes / Nós** retains operator settings
-and read diagnostics. This does not replace the existing signed-version UPDATE
-or private-vault paths. See [P2P workspace](P2P_WORKSPACE.md).
+and read diagnostics. Author-signed stable links and paid UPDATE now also work
+on this transport; legacy signed-version and vault paths remain available.
+See [signed P2P versions and manual test](P2P_SIGNED_VERSIONS.md) and
+[P2P workspace](P2P_WORKSPACE.md).
 
 ## Implemented boundary
 
@@ -49,7 +51,9 @@ Ed25519 identity, not a key that controls wallet funds.
 - Public content links contain a cosmetic name, immutable manifest ID, network,
   peer URL and node identity pin. Open the link, connect the pinned peer, and use
   the explorer to reconstruct/download. Arbitrary HTML is never executed in the
-  wallet app's origin. These are immutable links, not the existing signed aliases.
+  wallet app's origin. Immutable links remain valid. An optional author-signed
+  stable link selects a version only after verifying its signed ancestry and
+  matching confirmed payment; see the signed-version guide above.
 - Retrieval verifies each cell, decodes with any ten valid positions, and checks
   the final file SHA-256 before committing the download. Downloads >64 MiB use
   a native direct-to-disk save picker (currently Chrome/Edge). Smaller downloads

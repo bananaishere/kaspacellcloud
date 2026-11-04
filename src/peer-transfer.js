@@ -12,9 +12,9 @@ export async function checkBrowserCodec(worker){
  return {bytes:source.length,parityRecovery:true};
 }
 
-export async function transferFile({peer,worker,file,publication,name,address,progress=()=>{}}){
+export async function transferFile({peer,worker,file,publication,name,address,update,progress=()=>{}}){
  validateManifest(publication.manifest,publication.id);
- const opened=await peer.request('open',{id:publication.id,manifestText:JSON.stringify(publication.manifest),address,name});
+ const opened=await peer.request('open',{id:publication.id,manifestText:JSON.stringify(publication.manifest),address,name,...(update?{update}:{})});
  if(opened.state!=='STAGED')return opened;
  if(publication.manifest.files.length!==1||file.name!==publication.manifest.files[0].name)throw Error('FILE_SELECTION_CHANGED');
  const entry=publication.manifest.files[0];let done=0,total=entry.stripes.length*N;
