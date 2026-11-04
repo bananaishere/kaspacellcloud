@@ -30,8 +30,9 @@ anterior continuam disponíveis com os respetivos dados e regras.
 
 O utilizador concluiu esta sequência no novo percurso para **Teste site P2P**
 e confirmou usar **KasWare** neste ciclo de UPDATE e reabertura do recibo.
-A cobertura manual da **Kastle neste transporte direto** e a interrupção de um
-UPDATE entre pagamento e autoria continuam pendentes. Os testes Kastle do
+O deploy público e CREATE da **Kastle neste transporte direto** também passaram,
+conforme o registo abaixo. UPDATE/retoma Kastle e a interrupção de um UPDATE
+entre pagamento e autoria continuam pendentes. Os testes Kastle do
 laboratório anterior não são contabilizados como cobertura deste transporte.
 O agente não assinou nem enviou tKAS.
 
@@ -88,9 +89,29 @@ sem relato de novo pedido de pagamento ou autoria. O agente não observou o F5
 no navegador do utilizador; a validação manual inclui este relato e os IDs
 persistidos, já verificados independentemente.
 
-A interrupção entre pagamento e autoria continua pendente. A próxima cobertura
-de extensão é o percurso público direto com Kastle em testnet-10; Cofres Kastle
+A interrupção entre pagamento e autoria continua pendente. Cofres Kastle
 permanecem indisponíveis pelas razões já documentadas.
+
+### Kastle: deploy público e CREATE assinados confirmados
+
+No ciclo orientado com **Kastle em testnet-10**, o utilizador publicou «Teste
+Kastle P2P» e enviou o endereço estável. O registo do nó foi verificado:
+
+- Raiz original e manifesto da revisão 1:
+  `86ba2ff97cc1c6facf2a6bf5a0d133c659d887077d9e938b95c80ab600ef2610`.
+- Merkle root:
+  `84255897f37a105fba7e3eb1a87e37b96ae1a04f4ac526c3c07cb89271e99c01`.
+- Autor: `c2721fc960c783ab6c5e083eaa6bd5698713cfc9bb8a477908fd96ac8ee3869f`.
+- Transação: `04b5512ae019d7ac774eae58f797c463a79732898fd403dc33f67a7524608c78`.
+- Preço MICRO de 50 tKAS, taxa 0.004231 tKAS, com 2.5 para a tesouraria e 47.5
+  para a pool. Recibo CONFIRMED com 14 blocos na consulta inicial.
+- Verificação independente da assinatura da transação e da cadeia de autoria
+  CREATE. O visualizador reconstruiu o ZIP e mostrou «Teste Kastle P2P · Versão 1»,
+  com CSS, imagem, módulos relativos, import dinâmico e JSON.
+
+O próximo ensaio Kastle é um UPDATE de 10 tKAS com interrupção após pagamento e
+antes de assinar a autoria. O ZIP separado foi preparado e inspecionado apenas
+localmente; nenhum pagamento ou pedido à carteira foi iniciado pelo agente.
 
 ## Preços preservados
 
