@@ -30,9 +30,11 @@ anterior continuam disponíveis com os respetivos dados e regras.
 
 O utilizador concluiu esta sequência no novo percurso para **Teste site P2P**
 e confirmou usar **KasWare** neste ciclo de UPDATE e reabertura do recibo.
-O deploy público e CREATE da **Kastle neste transporte direto** também passaram,
-conforme o registo abaixo. UPDATE/retoma Kastle e a interrupção de um UPDATE
-entre pagamento e autoria continuam pendentes. Os testes Kastle do
+O deploy público, CREATE, UPDATE e retoma antes da autoria com **Kastle neste
+transporte direto** também passaram, conforme o registo abaixo. A execução do
+F5 no navegador com a extensão é evidência manual do utilizador; o agente
+verificou os recibos/provas persistidos e a leitura no seu navegador.
+Os testes Kastle do
 laboratório anterior não são contabilizados como cobertura deste transporte.
 O agente não assinou nem enviou tKAS.
 
@@ -89,8 +91,9 @@ sem relato de novo pedido de pagamento ou autoria. O agente não observou o F5
 no navegador do utilizador; a validação manual inclui este relato e os IDs
 persistidos, já verificados independentemente.
 
-A interrupção entre pagamento e autoria continua pendente. Cofres Kastle
-permanecem indisponíveis pelas razões já documentadas.
+A interrupção KasWare entre pagamento e autoria continua pendente. O mesmo
+cenário foi depois exercitado com Kastle, conforme a secção seguinte. Cofres
+Kastle permanecem indisponíveis pelas razões já documentadas.
 
 ### Kastle: deploy público e CREATE assinados confirmados
 
@@ -109,9 +112,43 @@ Kastle P2P» e enviou o endereço estável. O registo do nó foi verificado:
   CREATE. O visualizador reconstruiu o ZIP e mostrou «Teste Kastle P2P · Versão 1»,
   com CSS, imagem, módulos relativos, import dinâmico e JSON.
 
-O próximo ensaio Kastle é um UPDATE de 10 tKAS com interrupção após pagamento e
-antes de assinar a autoria. O ZIP separado foi preparado e inspecionado apenas
-localmente; nenhum pagamento ou pedido à carteira foi iniciado pelo agente.
+### Kastle: UPDATE pago, retoma após F5 e ativação no mesmo link
+
+O utilizador concluiu o pagamento da revisão 2 e recebeu instrução para parar
+antes da autoria, fazer F5 na dApp, voltar a ligar a mesma conta Kastle e abrir
+o pendente. Apresentou novamente o mesmo recibo confirmado e, depois, concluiu
+a autoria e enviou o link estável. O F5 na extensão não foi observado diretamente
+pelo agente; a sequência manual e os seguintes registos são a evidência do ensaio:
+
+- Manifesto: `d2c84445a77afd64444028d105253383357f4d4f52c8f9690a3a793f0867196c`.
+- Merkle root: `3e41a860475f9b1371c4a1be4749309e62189a481c2a4033c36e10af04baf547`.
+- Transação: `91d6dcb24cb5311d180390291ee654b3153d5a077f15a1c69d1a9abf3d0088ab`.
+- Preço de 10 tKAS, taxa 0.021059 tKAS, com 0.5 para a tesouraria e 9.5 para a pool.
+- Antes da interrupção: recibo CONFIRMED com 13 blocos; um único registo para a
+  revisão 2; índice ativo ainda na revisão 1.
+- Depois da retoma: mesmo manifesto e transação, um único registo, confirmação
+  atualizada para 531 blocos; índice ainda na revisão 1. O recibo foi reutilizado.
+- Depois da autoria: cadeia CREATE → UPDATE válida, revisão 2 e transação
+  idêntica às duas observações anteriores. A assinatura da transação foi
+  verificada independentemente com o SDK. Não se observou outro pagamento
+  registado no nó para esta revisão.
+- O mesmo link estável abriu «Teste Kastle P2P · Versão 2» no visualizador,
+  com CSS, imagem, módulos relativos, import dinâmico e JSON verificados.
+
+O agente preparou apenas os ficheiros de teste e efetuou verificações de
+leitura. As assinaturas e o envio testnet foram feitos pelo utilizador.
+
+### Cobertura manual deste transporte
+
+| Cenário | KasWare | Kastle |
+| --- | --- | --- |
+| Deploy público pago e CREATE de link estável | Passou | Passou |
+| UPDATE pago e ativação mantendo o link | Passou | Passou |
+| Reabrir recibo já concluído após F5 | Passou | Ainda não registado separadamente |
+| Interromper após pagamento, fazer F5 e retomar antes da autoria | Ainda não executado | Passou conforme sequência manual relatada |
+
+Esta cobertura não valida distribuição entre novos peers, WAN, admissão pública,
+rollback no transporte direto ou Mainnet. As limitações dessas etapas permanecem.
 
 ## Preços preservados
 
