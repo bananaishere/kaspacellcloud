@@ -1,0 +1,70 @@
+# Cópias verificadas e restauro P2P
+
+Etapa local de 5 novembro 2026. Não altera preços, outputs 95/5, Cofres nem as
+travas de Mainnet. O laboratório continua em 5191, viewer em 5192 e peers 6091/6092.
+
+## Verificar a cópia de uma publicação
+
+Depois de confirmar o pagamento, Deploy consulta o estado das cópias sem outro
+pagamento. Apps e Biblioteca têm **Verificar cópias** em cada cartão confirmado.
+Em Nós, é possível abrir um manifesto público no explorador e verificar a cópia
+sem ligar carteira nem autorizar uploads.
+
+O peer vizinho lê integralmente todas as células do manifesto, valida tamanho e
+SHA-256 e assina rede, identidade, manifesto, Merkle root, transação, nonce,
+instante da leitura e instante da assinatura. Só publicações com um recibo já
+confirmado localmente podem obter essa confirmação. O canal entre nós exige a
+autenticação mútua anterior; o browser verifica a assinatura Ed25519 e a identidade
+fixada, além de comparar manifesto, transação e Merkle root.
+
+A leitura integral pode ser reutilizada durante 30 segundos para evitar leituras
+contínuas de ficheiros grandes. A data original permanece assinada. O browser
+deixa de contar confirmações com mais de dois minutos ou peers assinalados como
+desligados. Depois de F5 é necessário consultar de novo: não se guarda um selo
+permanente de disponibilidade no localStorage. Um índice alinhado não basta.
+
+Esta confirmação é uma declaração assinada do operador sobre uma leitura; não
+é uma prova criptográfica de armazenamento permanente nem PoR remunerável. Dois
+processos locais continuam a partilhar o risco de perda física do computador.
+Também não transforma o pagamento num quórum de escrita distribuído.
+
+## Restauro sem repetir o pagamento
+
+1. Liga a carteira original em Testnet-10 e autoriza o nó da publicação em Nós.
+2. Em Apps ou Biblioteca, abre **Versões e restauro**.
+3. Escolhe uma versão anterior e usa **Rever restauro desta versão**.
+4. Confere os dados e usa **Assinar e restaurar versão**. A extensão pede apenas
+   uma assinatura de mensagem de autoria; não uma transação ou novo pagamento.
+5. Abre o mesmo link estável e verifica o conteúdo restaurado. Usa
+   **Verificar cópias** para observar a confirmação da cópia do manifesto.
+
+O histórico nunca é truncado. Exemplo: CREATE revisão 1, UPDATE revisão 2,
+ROLLBACK revisão 3 que aponta para o manifesto e recibo da revisão 1. A sequência
+continua crescente. O próximo UPDATE é a revisão 4, com a tabela de preços
+existente. O link e a origem isolada mantêm a raiz original.
+
+O browser revê a cadeia e o destino antes de pedir a assinatura. O peer rejeita
+um destino fora do histórico assinado, outro autor, prova anterior alterada,
+revisão expirada, versão já ativa ou células ausentes/corrompidas. Um UPDATE
+reservado para a revisão seguinte bloqueia o restauro: conclui primeiro o
+pendente, para não invalidar um pagamento em curso. A mesma prova aceite é
+idempotente. Se houver falha de resposta/F5, reabre o histórico para recuperar
+a revisão persistida; não repitas upload nem pagamento.
+
+Peers antigos que não reconheçam ROLLBACK rejeitam essa cadeia. Atualizar o nó,
+frontend e viewer em conjunto antes de testar; não há fallback silencioso para
+versões antigas. Uma assinatura ROLLBACK válida é a diferença entre um restauro
+intencional para bytes antigos e uma resposta desatualizada de um peer.
+
+## Validação desta etapa
+
+Regressão completa: **182 testes aprovados**. Inclui recusa/retoma de mensagem
+KasWare/Kastle simuladas, destinos indevidos, corrupção, nonce/rede/assinatura
+alterados, expiração das confirmações, UPDATE pago após ROLLBACK e dois processos
+OS com reinício e reconciliação da revisão restaurada. As fixtures usam chaves
+sem fundos e RPC simulado: não substituem a extensão real.
+
+A confirmação da cópia da publicação real «Teste Kastle P2P» foi verificada no
+browser a partir do peer A, com assinatura de B, sem novo pagamento. Os ficheiros,
+recibos e índices reais não foram alterados pelo ensaio. A aprovação manual de
+ROLLBACK na extensão real continua pendente. Mainnet permanece desativada.

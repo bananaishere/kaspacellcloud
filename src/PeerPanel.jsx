@@ -15,10 +15,13 @@ import {verifyRecoveredReceipt} from './peer-recovery.js';
 import {packageCanPublish} from './package-inspection.js';
 import {PackageInspection} from './PackageInspection.jsx';
 import {usePublicPackage} from './use-public-package.js';
-import {expectedHead,verifyHeadChain} from '../protocol/heads.js';
+import {expectedHead,verifyHeadChain,proofHash} from '../protocol/heads.js';
 import {verifyResolvedHead} from '../viewer/heads.js';
 import {updateIntent,updatePrice} from '../lab/lib/payment-intent.mjs';
 import {publicationPeers} from '../protocol/replicas.js';
+import {publicationCopies} from './peer-replica-status.js';
+import {PeerCopyStatus} from './PeerCopyStatus.jsx';
+import {PeerVersions} from './PeerVersions.jsx';
 
 const peerError=(code,t)=>({UPDATE_ALREADY_STAGED:t('Já existe um UPDATE reservado para esta revisão. Retoma o registo pendente; não repitas o pagamento.','An UPDATE is already reserved for this revision. Resume the pending record; do not repeat payment.'),VERSION_CONSISTENCY_ERROR:t('A versão assinada mudou ou o nó devolveu uma versão antiga. Atualiza o cartão e revê novamente.','The signed version changed or the node returned an older version. Refresh the record and review again.'),HEAD_REVIEW_EXPIRED:t('A revisão de autoria expirou. Volta ao recibo e prepara outra autorização, sem repetir o pagamento.','The authorship review expired. Return to the receipt and prepare another authorization without repeating payment.'),HEAD_ALREADY_EXISTS:t('O link estável já foi criado. Volta à lista e verifica o recibo para recuperar a prova.','The stable link already exists. Return to the list and verify the receipt to recover its proof.'),HEAD_NOT_FOUND:t('Este nó ainda não tem o índice assinado desta publicação.','This node does not have this publication’s signed index yet.'),HEAD_CONFIRMED_PAYMENT_REQUIRED:t('Confirma o recibo existente antes de autorizar a versão.','Confirm the existing receipt before authorizing the version.')})[code]||code;
 const money=value=>{const n=BigInt(value),fraction=(n%100000000n).toString().padStart(8,'0').replace(/0+$/,'');return String(n/100000000n)+(fraction?'.'+fraction:'')+' tKAS';};
@@ -31,6 +34,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [notice,setNotice]=useState('');
  const [replication,setReplication]=useState(null);
+ const [copyReports,setCopyReports]=useState({}),[copyClock,setCopyClock]=useState(Date.now()),[versions,setVersions]=useState(null);
  const [updateTarget,setUpdateTarget]=useState(null),[headReview,setHeadReview]=useState(null);
  const [initial]=useState(initialLink),[network,setNetwork]=useState(initial.network),[url,setUrl]=useState(initial.url),[hello,setHello]=useState(null),[trusted,setTrusted]=useState(false),[authenticated,setAuthenticated]=useState(false),[token,setToken]=useState(''),[known,setKnown]=useState(()=>savedPeers(localStorage,initial.network));
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[rpcStatus,setRpcStatus]=useState(null),[rpcUrl,setRpcUrl]=useState(''),[progress,setProgress]=useState(null),[name,setName]=useState(''),[file,setFile]=useState(null),[publication,setPublication]=useState(null),[payment,setPayment]=useState(null),[stage,setStage]=useState('idle'),[sendApproved,setSendApproved]=useState(false),[receipt,setReceipt]=useState(null),[records,setRecords]=useState(()=>readJournal(localStorage,initial.network)),[openId,setOpenId]=useState(initial.manifest),[listing,setListing]=useState(null),[link,setLink]=useState(''),[pendingResume,setPendingResume]=useState(null);
@@ -42,6 +46,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&['review','signed','pending','done','ownership'].includes(stage)){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
  useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
+ useEffect(()=>{const timer=setInterval(()=>setCopyClock(Date.now()),10000);return()=>clearInterval(timer);},[]);
+ useEffect(()=>{setVersions(null);setCopyReports({});},[wallet?.address,wallet?.network]);
  useEffect(()=>{const reload=()=>setRecords(readJournal(localStorage,network));window.addEventListener('storage',reload);return()=>window.removeEventListener('storage',reload);},[network]);
  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');setNotice('');try{await action();}catch(error){if(mounted.current){if(session.current&&!session.current.socket){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}setMessage(error.code===4001?t('Pedido recusado. Nenhum envio foi iniciado.','Request declined. Nothing was submitted.'):peerError(error.message||String(error),t));}}finally{operation.current=false;if(mounted.current)setBusy(false);}}
  function resetConnection(){session.current?.close();session.current=null;setHello(null);setTrusted(false);setAuthenticated(false);setToken('');setReplication(null);setPublication(null);setPayment(null);setReceipt(null);setListing(null);setLink('');setStage('idle');setPendingResume(null);setUpdateTarget(null);setHeadReview(null);signed.current=null;journal.current=null;}
@@ -56,6 +62,44 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function authenticate(){await session.current.request('auth',{token});setToken('');setAuthenticated(true);if(pendingResume){if(pendingResume.action==='UPDATE')await startUpdate(pendingResume,true);else await resume(pendingResume,true);setPendingResume(null);}}
  function remember(update={}){
   const item={...journal.current,...update};journal.current=item;setRecords(writeJournal(localStorage,item.network,item));return item;
+ }
+ async function readPeerRecord(record,action){
+  const client=new PeerClient({url:record.url,network:record.network,pin:record.nodeId,secureContext:location.protocol==='https:',timeoutMs:30000});
+  try{const info=await client.connect();return await action(client,info);}finally{client.close();}
+ }
+ async function checkCopies(record){
+  const report=await readPeerRecord(record,async(client,info)=>{
+   const publication=await client.request('manifest',{manifestId:record.id}),metadata=validateManifest(publication.manifest,record.id);
+   if(publication.transactionId!==record.transactionId||publication.state!=='CONFIRMED')throw Error('TRANSACTION_ID_CHANGED');
+   return publicationCopies(await client.request('publicationStatus',{manifestId:record.id}),record,metadata,publicationPeers({url:record.url,nodeId:record.nodeId},info));
+  });
+  setCopyClock(Date.now());setCopyReports(prior=>({...prior,[record.nodeId+record.id]:report}));return report;
+ }
+ async function openVersions(record){
+  if(record.address!==wallet?.address||record.network!==wallet?.network)throw Error('WALLET_CHANGED');
+  const resolved=await readPeerRecord(record,client=>client.request('resolve',{rootManifestId:record.application.rootManifestId})),head=verifyResolvedHead(resolved,record.application,{minimum:record.application});
+  if(head.author_pubkey!==wallet.publicKey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
+  modal.current?.close();setVersions({record,resolved,head});
+ }
+ async function prepareRollback(target){
+  const value=versions,account=await connection.current.current();
+  if(account.address!==value.record.address||account.network!==value.record.network||account.publicKey!==value.head.author_pubkey)throw Error('WALLET_CHANGED');
+  if(!authenticated||session.current?.hello?.nodeId!==value.record.nodeId||session.current.url!==value.record.url)throw Error(t('Liga e autoriza o nó em Nós antes de restaurar. Depois volta a abrir este histórico.','Connect and authorise the node in Nodes before restoring. Then reopen this history.'));
+  const resolved=await session.current.request('resolve',{rootManifestId:value.head.rootManifestId}),head=verifyResolvedHead(resolved,value.record.application,{minimum:value.record.application});
+  if(head.proof!==value.head.proof)throw Error('VERSION_CONSISTENCY_ERROR');
+  if(!resolved.records.some(r=>r.body.manifestId===target.manifestId&&r.body.transactionId===target.transactionId&&r.body.merkleRoot===target.merkleRoot))throw Error('ROLLBACK_TARGET_NOT_IN_HISTORY');
+  const challenge=await session.current.request('headChallenge',{manifestId:target.manifestId,rootManifestId:head.rootManifestId,operation:'ROLLBACK'});
+  const expected=expectedHead(challenge,{id:target.manifestId,merkleRoot:target.merkleRoot,author:account.publicKey,name:head.name,transactionId:target.transactionId,prior:head,operation:'ROLLBACK'});
+  setVersions({...value,review:{challenge,expected,targetRevision:target.revision},done:false});
+ }
+ async function signRollback(){
+  const value=versions,review=value.review;
+  const record=await connection.current.signPeerHead(review.challenge,review.expected,{approved:true}),resolved=await session.current.request('headAuthorize',{record}),head=verifyResolvedHead(resolved,value.record.application,{minimum:{rootManifestId:value.head.rootManifestId,author:value.head.author_pubkey,revision:value.head.revision,proof:value.head.proof}});
+  if(head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
+  const restored=await session.current.request('resume',{manifestId:head.manifestId}),metadata=validateManifest(restored.manifest,head.manifestId);
+  const item={...value.record,id:head.manifestId,transactionId:head.transactionId,state:restored.state,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,update:restored.update||undefined,peers:publicationPeers({url:session.current.url,nodeId:value.record.nodeId},session.current.hello),application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}};
+  verifyRecoveredReceipt(restored,item,wallet);setRecords(writeJournal(localStorage,item.network,item));
+  setVersions({...value,record:item,resolved,head,review:null,done:true});
  }
  async function prepare(){
   if(!file||!name.trim()||!authenticated||!session.current?.trusted)throw Error(t('Escolhe o ficheiro e liga um nó autorizado.','Choose a file and connect an authorised node.'));
@@ -104,6 +148,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const result=await session.current.request('confirm',{manifestId:id});if(result.id!==id||result.transactionId!==plan?.transactionId)throw Error('TRANSACTION_ID_CHANGED');setReceipt(result);remember({state:result.state,transactionId:result.transactionId});
   if(result.state==='CONFIRMED'){
    const opened=contentLink(journal.current);setLink(opened);setOpenId(id);setStage('done');
+   // Copy status is read-only and must never downgrade an accepted payment.
+   try{await checkCopies(journal.current);}catch{setCopyReports(prior=>{const next={...prior};delete next[journal.current.nodeId+id];return next;});}
   }else setStage('pending');
  }
  async function resume(record,justAuthenticated=false){
@@ -136,7 +182,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function authorizeHead(){
   const record=await connection.current.signPeerHead(headReview.challenge,headReview.expected,{approved:true}),result=await session.current.request('headAuthorize',{record});
   const head=verifyResolvedHead(result,{rootManifestId:record.body.rootManifestId,author:wallet.publicKey});
-  if(head.manifestId!==publication.id)throw Error('VERSION_CONSISTENCY_ERROR');
+  if(head.manifestId!==publication.id||head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
   remember({application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}});setStage('done');setHeadReview(null);
  }
  async function startUpdate(record,justAuthenticated=false){
@@ -181,6 +227,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const nodeTools=<section className="surface peer-panel">
   <div className="peer-actions"><button type="button" disabled={busy} onClick={onDeploy}>{t('Ir para Deploy','Go to Deploy')}</button><button type="button" disabled={busy} onClick={onLibrary}>{t('Ver Biblioteca','View Library')}</button></div>
   {trusted&&<div className="peer-retrieve"><h3>{t('Reconstruir do nó','Reconstruct from node')}</h3><label>Manifest hash<input value={openId} disabled={busy} onChange={event=>setOpenId(event.target.value)}/></label><button type="button" disabled={busy||!isDigest(openId.trim())} onClick={()=>run(inspect)}>{t('Abrir explorador','Open explorer')}</button>{listing&&<div><h4>{listing.name}</h4>{listingLink&&<p><a className="app-link" href={listingLink} target="_blank" rel="noopener noreferrer">{t('Abrir conteúdo no visualizador P2P →','Open content in P2P viewer →')}</a></p>}{viewerError&&<p role="note">{t('Para abrir sites, configura a origem separada do visualizador. O download continua disponível.','Configure the separate viewer origin to open websites. Downloads remain available.')} ({viewerError})</p>}{listing.manifest.files.map((entry,index)=><div className="peer-file" key={entry.name}><span>{entry.name} · {entry.length.toLocaleString(language)} bytes</span><button type="button" disabled={busy} onClick={()=>run(()=>download(entry,index))}>{t('Descarregar','Download')}</button></div>)}</div>}</div>}
+  {listing&&hello&&<PeerCopyStatus report={copyReports[hello.nodeId+listing.id]} now={copyClock} busy={busy} onCheck={()=>run(()=>checkCopies({id:listing.id,nodeId:hello.nodeId,url:session.current.url,network,transactionId:listing.transactionId}))}/>}
   {message&&<p role="alert" className="operation-error">{message}</p>}
   {notice&&<p role="status">✓ {notice}</p>}
   {busy&&!progress&&<p role="status">{t('A concluir este passo…','Completing this step…')}</p>}
@@ -215,9 +262,11 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    {stage==='signed'&&<><label className="wallet-confirm"><input type="checkbox" checked={sendApproved} disabled={busy} onChange={event=>setSendApproved(event.target.checked)}/>{t('Confirmo o envio destes tKAS na Testnet-10 para os destinos apresentados.','I confirm submitting these tKAS on Testnet-10 to the displayed recipients.')}</label><button type="button" disabled={busy||!sendApproved} onClick={()=>run(send)}>{t('Enviar pagamento de teste','Submit test payment')}</button></>}
    {stage==='pending'&&<><p>{t('Retoma apenas a confirmação desta transação. Não repitas o deploy nem o pagamento.','Resume confirmation of this transaction only. Do not repeat the deploy or payment.')}</p><p>{receipt?.confirmation?.confirmations||0} / 10 {t('blocos','blocks')}</p><button type="button" disabled={busy} onClick={()=>run(check)}>{t('Verificar confirmação','Check confirmation')}</button></>}
    {stage==='done'&&<><p>{journal.current?.update&&!journal.current.application?t('Pagamento confirmado. Falta autorizar a mudança de versão; o link estável continua na versão anterior.','Payment confirmed. Authorize the version change next; the stable link still serves the previous version.'):t('Pagamento confirmado pelo nó e conteúdo disponível para reconstrução.','Payment confirmed by the node and content available for reconstruction.')}</p><a className="app-link" href={websiteLink||link} target="_blank" rel="noopener noreferrer">{journal.current?.application?t('Abrir link estável','Open stable link'):t('Abrir esta versão P2P','Open this P2P version')}</a><button type="button" onClick={()=>run(()=>navigator.clipboard.writeText(websiteLink||link))}>{t('Copiar link','Copy link')}</button>{!journal.current?.application&&<button type="button" disabled={busy||!wallet?.messageSigningSupported} onClick={()=>run(prepareOwnership)}>{journal.current?.update?t('Rever autorização do UPDATE','Review UPDATE authorization'):t('Criar link estável com autoria','Create author-signed stable link')}</button>}</>}
+   {stage==='done'&&journal.current&&<PeerCopyStatus report={copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} busy={busy} onCheck={()=>run(()=>checkCopies(journal.current))}/>}
    {stage==='ownership'&&headReview&&<><h3>{t('Autorizar versão · sem novo pagamento','Authorize version · no new payment')}</h3><p>{headReview.expected.operation} · {t('Revisão','Revision')} {headReview.expected.revision}</p><p>{t('Esta assinatura liga a versão e o recibo ao teu endereço estável.','This signature binds the version and receipt to your stable address.')}</p><details><summary>{t('Dados da autorização','Authorization data')}</summary><pre>{JSON.stringify(headReview.expected,null,2)}</pre></details><button type="button" disabled={busy} onClick={()=>run(authorizeHead)}>{t('Assinar autoria e ativar versão','Sign authorship and activate version')}</button><button type="button" disabled={busy} onClick={()=>setStage('done')}>{t('Voltar ao recibo','Back to receipt')}</button></>}
    <button type="button" disabled={busy} onClick={()=>{modal.current.close();onLibrary(recordKind(journal.current||{})==='app'?'apps':'files');}}>{recordKind(journal.current||{})==='app'?(stage==='done'?t('Ver em Apps','View in Apps'):t('Guardar e continuar em Apps','Save and continue in Apps')):(stage==='done'?t('Ver na Biblioteca','View in Library'):t('Guardar e continuar na Biblioteca','Save and continue in Library'))}</button>
    {busy&&<p role="status">{t('A concluir este passo…','Completing this step…')}</p>}{message&&<p role="alert" className="operation-error">{message}</p>}
   </dialog></div>;
- return <>{createPortal(page==='nodes'?<div className="operations">{nodeSettings}{nodeTools}</div>:null,document.getElementById('operations-peer-nodes'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary records={fileRecords} wallet={wallet} busy={busy} onResume={record=>run(()=>openRecord(record))} onUpdate={record=>run(()=>startUpdate(record))} onNew={()=>startNew('files')}/></div>,document.getElementById('operations-peer-library'))}{createPortal(<div className="operations"><PeerLibrary kind="app" records={appRecords} wallet={wallet} busy={busy} onResume={record=>run(()=>openRecord(record))} onUpdate={record=>run(()=>startUpdate(record))} onNew={()=>startNew('apps')}/></div>,document.getElementById('operations-peer-apps'))}{createPortal(checkout,document.getElementById('operations-peer-dialog'))}</>;
+ const libraryProps={wallet,busy,copyReports,now:copyClock,onResume:record=>run(()=>openRecord(record)),onUpdate:record=>run(()=>startUpdate(record)),onVersions:record=>run(()=>openVersions(record)),onCopies:record=>run(()=>checkCopies(record))};
+ return <>{createPortal(page==='nodes'?<div className="operations">{nodeSettings}{nodeTools}</div>:null,document.getElementById('operations-peer-nodes'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} records={fileRecords} onNew={()=>startNew('files')}/></div>,document.getElementById('operations-peer-library'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} kind="app" records={appRecords} onNew={()=>startNew('apps')}/></div>,document.getElementById('operations-peer-apps'))}{createPortal(<>{checkout}<PeerVersions value={versions} busy={busy} message={message} onClose={()=>setVersions(null)} onBack={()=>setVersions({...versions,review:null})} onPrepare={target=>run(()=>prepareRollback(target))} onSign={()=>run(signRollback)}/></>,document.getElementById('operations-peer-dialog'))}</>;
 }

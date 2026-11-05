@@ -11,6 +11,8 @@ import {ReplicaData} from './replica-data.mjs';
 const publicErrors=new Set(['UPLOAD_AUTHORIZATION_REQUIRED','PEER_NETWORK_MISMATCH','INVALID_HELLO_NONCE','INVALID_PUBLICATION_REQUEST','AUTHOR_WALLET_MISMATCH','MANIFEST_HASH_MISMATCH','INVALID_MANIFEST','MANIFEST_LIMIT','INVALID_CELL_PROOF','STORAGE_QUOTA_EXCEEDED','STAGED_PUBLICATION_LIMIT','PUBLICATION_METADATA_CHANGED','PUBLICATION_NOT_FOUND','PUBLICATION_NOT_STAGED','INVALID_CELL_POSITION','UPLOAD_INCOMPLETE','STORED_CELL_CORRUPTED','PAYMENT_CONTEXT_CHANGED','PAYMENT_INPUT_SPENT_OR_CHANGED','PAYMENT_FEE_CHANGED','EXISTING_PAYMENT_MUST_BE_RESUMED','SIGNED_PAYMENT_REQUIRED','PAYMENT_CONFIRMATION_REQUIRED','TRANSACTION_ID_CHANGED','PLAN_CHANGED','CRYPTOGRAPHIC_SIGNATURE_INVALID','PEER_PAYMENT_RPC_REQUIRED','MAINNET_PAYMENTS_NOT_ENABLED','KASPA_RPC_TIMEOUT','KASPA_RPC_WRONG_NETWORK','KASPA_RPC_NOT_READY','PEER_VAULT_NOT_SUPPORTED','SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION']);
 for(const code of ['INVALID_HEAD_FIELDS','INVALID_HEAD_PROTOCOL','INVALID_HEAD_DIGEST','INVALID_HEAD_NAME','INVALID_HEAD_TIME','HEAD_HISTORY_LIMIT','INVALID_HEAD_SEQUENCE','INVALID_HEAD_RECORD','HEAD_SIGNATURE_INVALID','HEAD_GENESIS_REQUIRED','HEAD_SEQUENCE_CONFLICT','HEAD_ROOT_MISMATCH','ORIGINAL_AUTHOR_REQUIRED','VERSION_CONSISTENCY_ERROR','HEAD_NOT_FOUND','HEAD_CONFIRMED_PAYMENT_REQUIRED','UPDATE_PAYMENT_REQUIRED','ORIGINAL_PAYMENT_REQUIRED','HEAD_ALREADY_EXISTS','HEAD_REVIEW_EXPIRED','UPDATE_ALREADY_STAGED'])publicErrors.add(code);
 for(const code of ['REPLICA_AUTH_REQUIRED','REPLICA_READ_ONLY','INVALID_REPLICA_RECORD','REPLICA_PAYMENT_UNCONFIRMED','REPLICA_RECEIPT_CONFLICT','INVALID_HEAD_CONFLICT_PROOF'])publicErrors.add(code);
+publicErrors.add('INVALID_STORAGE_RECEIPT');
+publicErrors.add('ROLLBACK_TARGET_NOT_IN_HISTORY');
 export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],viewerOrigins=[],tls,log=()=>{}}){
  const replicas=new ReplicaData(store);
  const allowed=new Set(origins.map(origin=>{const parsed=new URL(origin);if(parsed.origin!==origin||parsed.username||parsed.password||!['https:','http:'].includes(parsed.protocol)||parsed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw Error('INVALID_ALLOWED_ORIGIN');return origin;}));
@@ -54,12 +56,14 @@ export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],
         if(request.operation==='replicaInventory')result=replicas.inventory();
         else if(request.operation==='replicaRecord')result=replicas.record(args.manifestId);
         else if(request.operation==='replicaHead')result=store.heads.replicationState(args.rootManifestId);
+        else if(request.operation==='replicaReceipt')result=await replicas.receipt(args);
         else if(request.operation==='get'){const data=await store.get(args);ws.send(pack({id,ok:true},data),{binary:true});return;}
         else throw Error('REPLICA_READ_ONLY');
        }
       }
       else if(request.operation==='auth'){if(readOnly)throw Error('UPLOAD_AUTHORIZATION_REQUIRED');store.auth(args.token);authenticated=true;result={authenticated:true};}
       else if(request.operation==='replicaStatus'){result=store.replicationStatus?.()||{enabled:false,networkId:store.network,peers:[],conflicts:[]};}
+      else if(request.operation==='publicationStatus'){store.publication(args.manifestId);result=store.publicationReplication?.(args.manifestId)||{manifestId:args.manifestId,networkId:store.network,peers:[]};}
       else if(request.operation==='manifest'){result=store.publication(args.manifestId);}
       else if(request.operation==='resolve'){result=store.heads.resolve(args.rootManifestId);}
       else if(request.operation==='get'){

@@ -44,5 +44,8 @@ test('two isolated OS processes synchronize automatically, survive either proces
  await waitFor(async()=>{const state=await b.call('state');return state.heads.find(h=>h.root===v1.id&&h.manifestId===v3.id);});await assert.rejects(()=>fs.access(orphan));
  const stateA=await a.call('state'),stateB=await b.call('state');assert.equal(stateA.submissions+stateB.submissions,0);assert.equal(stateB.jobs,3);
  await a.stop();const recovered=await readSite(b,v1.id);assert.equal(recovered.head.revision,3);assert.match(recovered.text,/while B is stopped/);
+ const rollback=await b.call('rollback',{rootManifestId:v1.id,manifestId:v1.id});assert.equal(rollback.records.length,4);assert.match((await readSite(b,v1.id)).text,/Process version one/);
+ a=await launch(path.join(root,'a'),ledger,aPort,[descriptorB]);await waitFor(async()=>{const state=await a.call('state');return state.heads.find(h=>h.root===v1.id&&h.revision===4&&h.manifestId===v1.id);});assert.equal(a.nodeId,descriptorA.nodeId);assert.match((await readSite(a,v1.id)).text,/Process version one/);
+ assert.equal((await a.call('state')).submissions+(await b.call('state')).submissions,0);
  const logs=await fs.readFile(path.join(root,'b','process.log'),'utf8');assert.match(logs,/replica-head-applied/);assert.match(logs,/replication-complete/);assert.doesNotMatch(logs,/signedJson|upload-token|secret/);
 });

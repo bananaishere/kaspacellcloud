@@ -1,5 +1,9 @@
 # Kaspa CellCloud
 
+**Gestão P2P — 5 novembro 2026:** cópias por publicação com confirmação assinada
+do peer e histórico com ROLLBACK autorizado pelo autor, sem repetir pagamento.
+**182 testes aprovados**. [Guião e limites](docs/P2P_RESTORE.md).
+
 **Migração browser/P2P — 4 novembro 2026:** percurso público direto em **Deploy**,
 com Apps/Biblioteca, worker de células/RS, SDK Kaspa no browser e daemon WebSocket.
 Inclui agora link estável assinado e UPDATE pago neste transporte, preservando

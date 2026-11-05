@@ -106,3 +106,16 @@ test('read-only viewer origins can resolve author chains but cannot authorize he
  assert.equal(verifyResolvedHead(await peer.request('resolve',{rootManifestId:v1.id}),{rootManifestId:v1.id,author}).revision,1);
  const token=JSON.parse(await fs.readFile(f.store.grantPath,'utf8')).token;await assert.rejects(()=>peer.request('auth',{token}),/AUTHORIZATION/);await assert.rejects(()=>peer.request('headChallenge',{manifestId:v1.id}),/AUTHORIZATION/);
 });
+
+test('both wallets can decline and retry a reviewed rollback using only message signing, without another payment',async t=>{
+ const f=await fixture(t),v1=await upload(f.store,'<h1>Restore original</h1>');await pay(f,v1);await f.store.heads.authorize(signedHead(f.store.heads.challenge({manifestId:v1.id})));
+ const update=context(f.store.heads.current(v1.id)),v2=await upload(f.store,'<h1>Restore newer</h1>',update);await pay(f,v2,update);await f.store.heads.authorize(signedHead(f.store.heads.challenge({manifestId:v2.id,rootManifestId:v1.id})));
+ for(const kind of ['kasware','kastle']){
+  let calls=0,decline=true;const challenge=f.store.heads.challenge({manifestId:v1.id,rootManifestId:v1.id,operation:'ROLLBACK'});
+  const provider={requestAccounts:async()=>[address],getAccounts:async()=>[address],connect:async()=>true,getAccount:async()=>({address,publicKey:author}),getPublicKey:async()=>author,getNetwork:async()=>'testnet-10',signMessage:async message=>{calls++;if(decline)throw Object.assign(Error('Declined'),{code:4001});return k.signMessage({message,privateKey:key});}};
+  for(const method of ['signTx','signPskt','sendKaspa'])provider[method]=()=>{throw Error('ROLLBACK_MUST_NOT_PAY');};
+  const connection=new WalletConnection({[kind]:provider});await connection.connect(kind);await assert.rejects(()=>connection.signPeerHead(challenge,challenge.body,{approved:true}),{code:4001});assert.equal(f.store.heads.current(v1.id).revision,2);
+  decline=false;const signed=await connection.signPeerHead(challenge,challenge.body,{approved:true});assert.equal(k.verifyMessage({message:headMessage(signed.body),signature:signed.signature,publicKey:author}),true);assert.equal(calls,2);connection.dispose();
+ }
+ assert.equal(f.state.submissions,0);assert.equal(f.store.heads.current(v1.id).revision,2,'wallet approval alone must not submit the authorization');
+});

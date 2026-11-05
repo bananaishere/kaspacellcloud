@@ -10,10 +10,14 @@ import {PeerReplicator} from '../peer/replication.mjs';
 import {ReplicaData} from '../peer/replica-data.mjs';
 import {PeerClient} from '../src/peer-client.js';
 import {replicaPeers,signReplicaAuth,verifyReplicaAuth,REPLICA_ORIGIN,publicationPeers} from '../protocol/replicas.js';
-import {verifyHeadFork} from '../protocol/heads.js';
+import {verifyHeadFork,verifyHeadChain,headMessage,proofHash,expectedHead} from '../protocol/heads.js';
 import {verifyResolvedHead} from '../viewer/heads.js';
 import {hash} from '../protocol/integrity.js';
-import {fixtureRpc,publishFixture,author} from './helpers/replica-fixtures.mjs';
+import {fixtureRpc,publishFixture,author,key,address} from './helpers/replica-fixtures.mjs';
+import {sdk as k} from '../lab/kaspa/payment.mjs';
+import {verifyStorageReceipt} from '../protocol/storage-receipt.js';
+import {publicationCopies} from '../src/peer-replica-status.js';
+import {verifyRecoveredReceipt} from '../src/peer-recovery.js';
 
 async function pair(t,{shared=true,quota=64*1024**2}={}){
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'cellcloud-replicas-')),acceptedA=new Set(),acceptedB=shared?acceptedA:new Set(),nodes=[];
@@ -79,4 +83,52 @@ test('replica descriptors preserve pinned failover links while rejecting duplica
  assert.deepEqual(publicationPeers(primary,{replicas:[other]}),[primary,other]);
  assert.throws(()=>replicaPeers([other,other],primary.nodeId));assert.throws(()=>replicaPeers([primary],primary.nodeId));assert.throws(()=>replicaPeers([{...other,url:'wss://user:secret@peer.example/peer'}],primary.nodeId));assert.throws(()=>replicaPeers([{...other,token:'secret'}],primary.nodeId));
  const secure={url:'wss://peer.example/peer',nodeId:primary.nodeId};assert.deepEqual(publicationPeers(secure,{replicas:[other]},{secureContext:true}),[secure]);
+});
+
+test('publication copy status requires a recent signed full-cell check by the pinned online neighbour; an index entry alone never counts',async t=>{
+ const {a,b}=await pair(t),v1=await publishFixture(a.store,a.ledger),meta=a.store.metadata(a.store.job(v1.id));
+ const descriptor={url:b.url,nodeId:b.store.nodeId},record={id:v1.id,nodeId:a.store.nodeId,network:'testnet-10',transactionId:v1.transactionId};
+ await a.sync.synchronize({force:true});assert.equal(publicationCopies(a.sync.publication(v1.id),record,meta,[descriptor]).verified,0);
+ await b.sync.synchronize({force:true});await a.sync.synchronize({force:true});
+ const report=a.sync.publication(v1.id),receipt=report.peers[0].receipt;
+ assert.equal(publicationCopies(report,record,meta,[descriptor]).verified,1);
+ assert.equal(publicationCopies(report,record,meta,[descriptor],{now:Date.now()+121000}).verified,0);
+ const offline=structuredClone(report);offline.peers[0].online=false;assert.equal(publicationCopies(offline,record,meta,[descriptor]).verified,0);
+ const altered=structuredClone(report);altered.peers[0].receipt.body.transactionId='ee'.repeat(32);assert.equal(publicationCopies(altered,record,meta,[descriptor]).verified,0);
+ const expected={networkId:'testnet-10',nodeId:b.store.nodeId,manifestId:v1.id,transactionId:v1.transactionId,merkleRoot:meta.merkleRoot};
+ assert.throws(()=>verifyStorageReceipt(receipt,expected,{nonce:'ee'.repeat(32)}),/INVALID_STORAGE/);
+ assert.throws(()=>verifyStorageReceipt(receipt,{...expected,networkId:'mainnet'}),/INVALID_STORAGE/);
+ const forged=structuredClone(report);forged.peers[0].url='ws://127.0.0.1:1/peer';assert.throws(()=>publicationCopies(forged,record,meta,[descriptor]),/INVALID_PUBLICATION/);
+ const disk=new ReplicaData(b.store),digest=v1.manifest.files[0].stripes[0].digests[0];await fs.writeFile(b.store.base('cells',digest),new Uint8Array(128*1024));
+ await assert.rejects(()=>disk.receipt({manifestId:v1.id,nonce:'ef'.repeat(32)}),/INCOMPLETE|CORRUPTED/);
+ assert.equal(a.ledger.state.submissions+b.ledger.state.submissions,0);
+});
+
+test('signed rollback reuses only paid historical bytes, appends a monotonic revision, survives restart and replicates before another paid update',async t=>{
+ const {a,b,directory}=await pair(t),v1=await publishFixture(a.store,a.ledger,{text:'Original'}),v2=await publishFixture(a.store,a.ledger,{root:v1.id,text:'Update'});
+ await b.sync.synchronize({force:true});const h2=a.store.heads.current(v1.id),beforeReads=a.ledger.state.reads;
+ const challenge=a.store.heads.challenge({manifestId:v1.id,rootManifestId:v1.id,operation:'ROLLBACK'});
+ const expected=expectedHead(challenge,{id:v1.id,merkleRoot:a.store.metadata(a.store.job(v1.id)).merkleRoot,author,name:h2.name,transactionId:v1.transactionId,prior:h2,operation:'ROLLBACK'});
+ const signed={body:expected,signature:k.signMessage({message:headMessage(expected),privateKey:key})};
+ const wrong={...signed,signature:'00'.repeat(64)};await assert.rejects(()=>a.store.heads.authorize(wrong),/SIGNATURE/);
+ const result=await a.store.heads.authorize(signed),head=verifyHeadChain(result.records);assert.equal(head.revision,3);assert.equal(head.manifestId,v1.id);assert.equal(head.transactionId,v1.transactionId);assert.equal(head.previousProof,h2.proof);
+ assert.equal((await a.store.heads.authorize(signed)).records.length,3);assert.equal(a.ledger.state.reads,beforeReads,'rollback never requests funding UTXOs');
+ assert.throws(()=>a.store.heads.challenge({manifestId:v1.id,rootManifestId:v1.id,operation:'ROLLBACK'}),/TARGET/);
+ const restored=await a.store.resume(v1.id),recovered=verifyRecoveredReceipt(restored,{id:v1.id,address,network:'testnet-10'},{address,publicKey:author,network:'testnet-10'});assert.equal(recovered.application.revision,3);assert.equal(recovered.application.proof,proofHash(signed));
+ await b.sync.synchronize({force:true});assert.equal(b.store.heads.current(v1.id).revision,3);assert.equal(b.store.heads.current(v1.id).manifestId,v1.id);
+ const stale=b.store.heads.resolve(v1.id);assert.equal(verifyResolvedHead(stale,{rootManifestId:v1.id,author},{minimum:{rootManifestId:v1.id,author,revision:2,proof:h2.proof}}).manifestId,v1.id);
+ const restarted=await new PeerStore({directory:path.join(directory,'1'),rpc:b.ledger.rpc,quotaBytes:64*1024**2}).init();t.after(()=>restarted.close());assert.equal(restarted.heads.current(v1.id).revision,3);
+ const v4=await publishFixture(a.store,a.ledger,{root:v1.id,text:'Update after rollback'});assert.equal(a.store.job(v4.id).plan.totalSompi,'1000000000');await b.sync.synchronize({force:true});assert.equal(b.store.heads.current(v1.id).revision,4);assert.equal(b.store.heads.current(v1.id).manifestId,v4.id);
+ assert.equal(a.ledger.state.submissions+b.ledger.state.submissions,0);
+});
+
+test('rollback rejects unrelated paid files, forged historical references, stale ancestry and pending paid updates',async t=>{
+ const {a}=await pair(t),v1=await publishFixture(a.store,a.ledger),v2=await publishFixture(a.store,a.ledger,{root:v1.id,text:'Second'}),unrelated=await publishFixture(a.store,a.ledger,{text:'Unrelated'});
+ assert.throws(()=>a.store.heads.challenge({manifestId:unrelated.id,rootManifestId:v1.id,operation:'ROLLBACK'}),/TARGET/);
+ const signed=c=>({body:c.body,signature:k.signMessage({message:c.message,privateKey:key})});
+ const challenge=a.store.heads.challenge({manifestId:v1.id,rootManifestId:v1.id,operation:'ROLLBACK'}),forged=structuredClone(challenge);forged.body.manifestId=unrelated.id;forged.body.merkleRoot=a.store.metadata(a.store.job(unrelated.id)).merkleRoot;forged.body.transactionId=unrelated.transactionId;forged.message=headMessage(forged.body);
+ await assert.rejects(()=>a.store.heads.authorize(signed(forged)),/TARGET/);
+ const pending=await publishFixture(a.store,a.ledger,{root:v1.id,text:'Paid but not active',activate:false});assert.throws(()=>a.store.heads.challenge({manifestId:v1.id,rootManifestId:v1.id,operation:'ROLLBACK'}),/ALREADY_STAGED/);await assert.rejects(()=>a.store.heads.authorize(signed(challenge)),/ALREADY_STAGED/);
+ await a.store.heads.authorize(signed(a.store.heads.challenge({manifestId:pending.id,rootManifestId:v1.id})));await assert.rejects(()=>a.store.heads.authorize(signed(challenge)),/SEQUENCE/);
+ assert.equal(a.store.heads.current(v1.id).revision,3);assert.equal(a.ledger.state.submissions,0);
 });

@@ -27,7 +27,7 @@ export function verifyRecoveredReceipt(restored,record,wallet){
  }else if(restored.state!=='STAGED')throw Error('SIGNED_PAYMENT_REQUIRED');
  let application;
  if(restored.headChain){
-  const head=verifyHeadChain(restored.headChain,{author:wallet.publicKey}),entry=restored.headChain.find(r=>r.body.manifestId===record.id);
+  const head=verifyHeadChain(restored.headChain,{author:wallet.publicKey}),entry=restored.headChain.findLast(r=>r.body.manifestId===record.id);
   if(!entry||entry.body.transactionId!==restored.transactionId||entry.body.merkleRoot!==metadata.merkleRoot)throw Error('HEAD_CONTENT_BINDING_INVALID');
   application={rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:entry.body.revision,proof:proofHash(entry)};
  }else if(record.application)throw Error('HEAD_PROOF_REQUIRED');

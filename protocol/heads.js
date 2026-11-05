@@ -25,7 +25,7 @@ export function validateHeadBody(body){
  check(body.appId===appIdFor(body.rootManifestId)&&typeof body.name==='string'&&body.name.trim()===body.name&&body.name.length>0&&body.name.length<=80,'INVALID_HEAD_NAME');
  check(Number.isSafeInteger(body.issuedAt)&&body.issuedAt>0&&Number.isSafeInteger(body.expiresAt)&&body.expiresAt>body.issuedAt&&body.expiresAt-body.issuedAt<=120000,'INVALID_HEAD_TIME');
  check(Number.isSafeInteger(body.revision)&&body.revision>=1&&body.revision<=128,'HEAD_HISTORY_LIMIT');
- check(body.operation==='CREATE'?body.revision===1&&body.rootManifestId===body.manifestId&&body.originalMerkleRoot===body.merkleRoot&&body.previousManifestId===null&&body.previousProof===null:body.operation==='UPDATE'&&body.revision>=2&&isDigest(body.previousManifestId)&&body.previousManifestId!==body.manifestId&&isDigest(body.previousProof),'INVALID_HEAD_SEQUENCE');
+ check(body.operation==='CREATE'?body.revision===1&&body.rootManifestId===body.manifestId&&body.originalMerkleRoot===body.merkleRoot&&body.previousManifestId===null&&body.previousProof===null:['UPDATE','ROLLBACK'].includes(body.operation)&&body.revision>=2&&isDigest(body.previousManifestId)&&body.previousManifestId!==body.manifestId&&isDigest(body.previousProof),'INVALID_HEAD_SEQUENCE');
  return body;
 }
 export function verifyHeadChain(records,{rootManifestId,author,minimum}={}){
@@ -38,7 +38,9 @@ export function verifyHeadChain(records,{rootManifestId,author,minimum}={}){
   let valid=false;try{valid=schnorr.verify(hexToBytes(record.signature),blake2b(utf8(headMessage(b)),{dkLen:32,key:utf8('PersonalMessageSigningHash')}),hexToBytes(b.author_pubkey));}catch{}
   check(valid,'HEAD_SIGNATURE_INVALID');
   if(!previous)check(b.operation==='CREATE','HEAD_GENESIS_REQUIRED');
-  else {const p=previous.body;check(b.operation==='UPDATE'&&b.rootManifestId===p.rootManifestId&&b.author_pubkey===p.author_pubkey&&b.appId===p.appId&&b.name===p.name&&b.originalMerkleRoot===p.originalMerkleRoot&&b.previousManifestId===p.manifestId&&b.previousProof===proofHash(previous)&&b.revision===p.revision+1&&b.issuedAt>=p.issuedAt,'HEAD_SEQUENCE_CONFLICT');}
+  else {const p=previous.body;check(['UPDATE','ROLLBACK'].includes(b.operation)&&b.rootManifestId===p.rootManifestId&&b.author_pubkey===p.author_pubkey&&b.appId===p.appId&&b.name===p.name&&b.originalMerkleRoot===p.originalMerkleRoot&&b.previousManifestId===p.manifestId&&b.previousProof===proofHash(previous)&&b.revision===p.revision+1&&b.issuedAt>=p.issuedAt,'HEAD_SEQUENCE_CONFLICT');
+   if(b.operation==='ROLLBACK')check(records.slice(0,b.revision-1).some(r=>r.body.manifestId===b.manifestId&&r.body.merkleRoot===b.merkleRoot&&r.body.transactionId===b.transactionId),'ROLLBACK_TARGET_NOT_IN_HISTORY');
+  }
   previous=record;
  }
  const first=records[0].body,head=previous.body;
@@ -52,7 +54,7 @@ export function verifyHeadChallenge(challenge,expected,{now=Date.now()}={}){
  check(challenge.message===headMessage(b)&&canonicalJson(b)===canonicalJson(expected),'HEAD_REVIEW_CHANGED');
  check(b.issuedAt<=now+1000&&b.expiresAt>now,'HEAD_REVIEW_EXPIRED');return b;
 }
-export function expectedHead(challenge,{id,merkleRoot,author,name,transactionId,prior,network='testnet-10'}){
- const b={protocol:'cellcloud-peer-head',version:1,networkId:network,operation:prior?'UPDATE':'CREATE',appId:prior?.appId||appIdFor(id),name:prior?.name||name,rootManifestId:prior?.rootManifestId||id,originalMerkleRoot:prior?.originalMerkleRoot||merkleRoot,previousManifestId:prior?.manifestId||null,previousProof:prior?.proof||null,manifestId:id,merkleRoot,author_pubkey:author,revision:prior?prior.revision+1:1,transactionId,issuedAt:challenge?.body?.issuedAt,expiresAt:challenge?.body?.expiresAt,nonce:challenge?.body?.nonce};
+export function expectedHead(challenge,{id,merkleRoot,author,name,transactionId,prior,network='testnet-10',operation=prior?'UPDATE':'CREATE'}){
+ const b={protocol:'cellcloud-peer-head',version:1,networkId:network,operation,appId:prior?.appId||appIdFor(id),name:prior?.name||name,rootManifestId:prior?.rootManifestId||id,originalMerkleRoot:prior?.originalMerkleRoot||merkleRoot,previousManifestId:prior?.manifestId||null,previousProof:prior?.proof||null,manifestId:id,merkleRoot,author_pubkey:author,revision:prior?prior.revision+1:1,transactionId,issuedAt:challenge?.body?.issuedAt,expiresAt:challenge?.body?.expiresAt,nonce:challenge?.body?.nonce};
  verifyHeadChallenge(challenge,b);return b;
 }

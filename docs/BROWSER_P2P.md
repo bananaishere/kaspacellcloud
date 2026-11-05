@@ -180,7 +180,8 @@ production protocol validation are still missing; a selector does not enable it.
   WAN, independent machines and distributed write quorum remain untested/unimplemented.
 - Website viewing is now implemented in the [isolated P2P viewer](P2P_VIEWER.md).
   Deploy/Library integration, signed aliases and paid UPDATE are implemented.
-  Direct-transport rollback and vault migration remain. Existing versions stay accessible
+  Author-signed rollback now appends a new revision without another payment:
+  [restore and signed storage acknowledgements](P2P_RESTORE.md). Vault migration remains. Existing versions stay accessible
   through the lab; their rules were not replaced.
 - Reliable long-term receipt recovery beyond pruned RPC checkpoints, signed peer
   receipts, admission/replay/abuse protections for an open community, transport

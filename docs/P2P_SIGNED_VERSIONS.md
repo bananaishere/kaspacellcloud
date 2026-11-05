@@ -1,5 +1,9 @@
 # Endereços estáveis e UPDATE pago no percurso P2P
 
+Atualização de 5 novembro 2026: a cadeia também aceita ROLLBACK para um manifesto
+já pago e presente no próprio histórico, acrescentando uma revisão sem novo
+pagamento. Ver [cópias e restauro](P2P_RESTORE.md) para o guião e limites atuais.
+
 Implementado localmente em 4 novembro 2026. Esta etapa acrescenta um índice de
 versões assinado ao percurso browser → WebSocket → peer, sem usar a API REST do
 laboratório. Mainnet continua desativada. Os UPDATEs, rollback e Cofres do percurso

@@ -4,6 +4,7 @@ import {replicaPeers,signReplicaAuth,REPLICA_ORIGIN} from '../protocol/replicas.
 import {isDigest} from '../protocol/integrity.js';
 import {verifyHeadChain,proofHash,verifyHeadFork} from '../protocol/heads.js';
 import {ReplicaData} from './replica-data.mjs';
+import {verifyStorageReceipt} from '../protocol/storage-receipt.js';
 
 function inventory(value,network){
  if(value?.version!==1||value.networkId!==network||!Array.isArray(value.publications)||value.publications.length>128||!Array.isArray(value.heads)||value.heads.length>128)throw Error('INVALID_REPLICA_INVENTORY');
@@ -15,11 +16,12 @@ function inventory(value,network){
 export class PeerReplicator{
  constructor({store,peers=[],intervalMs=5000,repairIntervalMs=60000,timeoutMs=12000,log=()=>{}}){
   if(!Number.isSafeInteger(intervalMs)||intervalMs<250||intervalMs>3600000||!Number.isSafeInteger(repairIntervalMs)||repairIntervalMs<250||repairIntervalMs>3600000)throw Error('INVALID_REPLICA_INTERVAL');
-  Object.assign(this,{store,intervalMs,repairIntervalMs,timeoutMs,log});this.peers=replicaPeers(peers,store.nodeId);store.replicaPeers=this.peers;this.data=new ReplicaData(store);this.states=new Map();this.checked=new Map();this.stopping=false;this.inFlight=null;this.active=null;store.replicationWake=()=>this.wake();store.replicationStatus=()=>this.status();
+  Object.assign(this,{store,intervalMs,repairIntervalMs,timeoutMs,log});this.peers=replicaPeers(peers,store.nodeId);store.replicaPeers=this.peers;this.data=new ReplicaData(store);this.states=new Map();this.checked=new Map();this.receipts=new Map();this.stopping=false;this.inFlight=null;this.active=null;store.replicationWake=()=>this.wake();store.replicationStatus=()=>this.status();store.publicationReplication=id=>this.publication(id);
  }
  start(){if(this.timer)return;this.timer=setInterval(()=>this.wake(),this.intervalMs);this.timer.unref();this.wake();}
  wake(){if(this.stopping)return;this.synchronize().catch(error=>this.log({event:'replication-error',code:error.message}));}
  status(){return {enabled:this.peers.length>0,networkId:this.store.network,peers:this.peers.map(peer=>({...peer,...this.states.get(peer.nodeId)})),conflicts:[...this.store.heads.conflicts.keys()]};}
+ publication(id){this.store.publication(id);return {manifestId:id,networkId:this.store.network,peers:this.peers.map(peer=>({...peer,online:this.states.get(peer.nodeId)?.online===true,...(this.receipts.get(peer.nodeId+id)||{})}))};}
  synchronize({force=false}={}){
   if(this.stopping)return Promise.resolve();if(this.inFlight)return this.inFlight;
   this.inFlight=(async()=>{for(const peer of this.peers){if(this.stopping)break;await this.syncPeer(peer,force);}})().finally(()=>this.inFlight=null);return this.inFlight;
@@ -51,6 +53,15 @@ export class PeerReplicator{
     }catch(error){errors.push({root:row.root,code:error.message});this.log({event:'replica-head-pending',source:descriptor.nodeId,root:row.root,code:error.message});}
    }
    for(const row of index.publications)try{await fetch(row.id,row.transactionId);}catch(error){errors.push({manifest:row.id,code:error.message});}
+   for(const job of this.store.jobs.values())if(job.state==='CONFIRMED'){
+    const key=descriptor.nodeId+job.id;
+    if(!remoteIds.has(job.id)){this.receipts.delete(key);continue;}
+    try{
+     const receipt=await peer.request('replicaReceipt',{manifestId:job.id,nonce:hello.replicaChallenge});
+     verifyStorageReceipt(receipt,{networkId:this.store.network,nodeId:descriptor.nodeId,manifestId:job.id,transactionId:job.transactionId,merkleRoot:this.store.metadata(job).merkleRoot},{now:this.store.now(),nonce:hello.replicaChallenge});
+     this.receipts.set(key,{receipt});
+    }catch(error){this.receipts.set(key,{error:error.message});errors.push({manifest:job.id,code:error.message});}
+   }
    const outgoingMissing=[...this.store.jobs.values()].filter(job=>job.state==='CONFIRMED'&&!remoteIds.has(job.id)).length,pending=errors.length>0||remoteBehind>0||outgoingMissing>0;
    this.states.set(descriptor.nodeId,{online:true,pending,checkedAt:this.store.now(),...totals,remoteBehind,outgoingMissing,errors});
    if(totals.cells||totals.heads||totals.publications)this.log({event:'replication-complete',source:descriptor.nodeId,...totals,pending});

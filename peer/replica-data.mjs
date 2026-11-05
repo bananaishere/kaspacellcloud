@@ -7,9 +7,17 @@ import {requirePaymentNetwork} from '../protocol/network.js';
 import {CELL} from '../protocol/codec.js';
 import {updateIntent} from '../lab/lib/payment-intent.mjs';
 import {accountScript,verifyPaymentReview} from '../src/wallet-verifier.js';
+import {signStorageReceipt} from '../protocol/storage-receipt.js';
 
 export class ReplicaData{
- constructor(store){this.store=store;}
+ constructor(store){this.store=store;this.diskChecks=new Map();}
+ async receipt({manifestId,nonce}){
+  if(!isDigest(nonce))throw Error('INVALID_STORAGE_RECEIPT');
+  const s=this.store,job=s.job(manifestId);s.publication(manifestId);
+  let checkedAt=this.diskChecks.get(manifestId)||0;
+  if(s.now()-checkedAt>=30000){await s.complete(job);checkedAt=s.now();this.diskChecks.set(manifestId,checkedAt);}
+  return signStorageReceipt(s,{manifestId,transactionId:job.transactionId,merkleRoot:s.metadata(job).merkleRoot,checkedAt,nonce});
+ }
  inventory(){const roots=new Set([...this.store.heads.chains.keys(),...this.store.heads.conflicts.keys()]);return {version:1,networkId:this.store.network,publications:[...this.store.jobs.values()].filter(j=>j.state==='CONFIRMED').map(j=>({id:j.id,transactionId:j.transactionId})),heads:[...roots].map(root=>{const records=this.store.heads.chains.get(root)||this.store.heads.conflicts.get(root).left;return {root,revision:records.length,proof:verifyHeadChain(records).proof,conflict:this.store.heads.conflicts.has(root)};})};}
  record(id){
   const s=this.store,j=s.job(id);s.publication(id);

@@ -182,7 +182,8 @@ As provas, URLs, snapshots e logs reais permanecem apenas em `.local/`.
 - Continuam os limites de 128 publicações por nó e 128 revisões por aplicação.
   A longo prazo faltam retenção/GC e cancelamento seguro de reservas STAGED.
 - Uploads STAGED, assinaturas por enviar, Cofres e dados do laboratório REST
-  anterior não são migrados por este mecanismo. Rollback P2P continua pendente.
+  anterior não são migrados por este mecanismo. O ROLLBACK P2P e confirmações
+  assinadas de cópia foram acrescentados na [etapa seguinte](P2P_RESTORE.md).
 - Para a Vercel, os peers precisam de WSS e o viewer de HTTPS isolado acessíveis.
   Este par localhost não é público. Admissão pública, descoberta comunitária,
   remuneração verificável e Mainnet continuam por validar; Mainnet está desativada.
