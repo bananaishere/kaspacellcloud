@@ -58,13 +58,30 @@ intencional para bytes antigos e uma resposta desatualizada de um peer.
 
 ## Validação desta etapa
 
-Regressão completa: **182 testes aprovados**. Inclui recusa/retoma de mensagem
+Regressão completa: **185 testes aprovados**. Inclui recusa/retoma de mensagem
 KasWare/Kastle simuladas, destinos indevidos, corrupção, nonce/rede/assinatura
 alterados, expiração das confirmações, UPDATE pago após ROLLBACK e dois processos
 OS com reinício e reconciliação da revisão restaurada. As fixtures usam chaves
 sem fundos e RPC simulado: não substituem a extensão real.
 
 A confirmação da cópia da publicação real «Teste Kastle P2P» foi verificada no
-browser a partir do peer A, com assinatura de B, sem novo pagamento. Os ficheiros,
-recibos e índices reais não foram alterados pelo ensaio. A aprovação manual de
-ROLLBACK na extensão real continua pendente. Mainnet permanece desativada.
+browser a partir do peer A, com assinatura de B, sem novo pagamento.
+
+No ensaio manual seguinte, «Teste site P2P» foi restaurado para o conteúdo da
+versão 2. Ambos os peers verificaram a revisão 4 ROLLBACK, com manifesto
+`f52ff454…`, prova `e323d3bb…` e o recibo original `85d9fbc5…`. A reconstrução a
+partir das posições de paridade devolveu os mesmos 1.784 bytes e SHA-256 em ambos.
+Foi reutilizado o recibo existente: não se criou outro pagamento nesta validação.
+As provas completas e screenshot permanecem apenas em `.local/review/`.
+
+A primeira abertura revelou `VIEWER_NAVIGATION_REJECTED`: o bootstrap podia
+usar o Service Worker anterior enquanto o novo instalava, porque `ready` pode
+resolver para o worker já ativo. O visualizador passou a aguardar a atualização,
+ativação e controlo pelo worker atual antes de autorizar a navegação. Falhas de
+integridade continuam bloqueadas. Os testes reproduzem um controlador antigo,
+instalação inicial, substituição sem controlo, atualização redundante e timeout.
+O mesmo link estável abriu depois «UPDATE P2P · Versão 2», CSS, módulos, imagem e
+JSON no navegador. O cache e a cadeia de autoria foram preservados.
+
+O ensaio manual de restauro com a conta Kastle continua pendente. Mainnet
+permanece desativada.

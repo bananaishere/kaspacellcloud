@@ -5,6 +5,7 @@ import {parseViewerLink,verifyViewerOrigin} from './policy.js';
 import {saveBundle,bundleKey,readBundle,activeBundle} from './cache.js';
 import {prepareBundle} from './resources.js';
 import {chooseResolvedHead} from './heads.js';
+import {currentViewerController} from './worker-controller.js';
 
 const $=id=>document.getElementById(id),clients=[];let worker,busy=false,config,prepared;
 const text=(pt,en)=>config?.language==='pt'?pt:en;
@@ -18,10 +19,7 @@ async function storageTarget(length){
 }
 async function serviceWorkerReady(){
  if(!('serviceWorker' in navigator)||!isSecureContext)throw Error('VIEWER_REQUIRES_SECURE_CONTEXT');
- const registration=await navigator.serviceWorker.register('/viewer-sw.js',{scope:'/',type:'module',updateViaCache:'none'});
- await navigator.serviceWorker.ready;
- if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('VIEWER_SERVICE_WORKER_TIMEOUT')),10000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}});
- return registration;
+ return currentViewerController(navigator.serviceWorker);
 }
 function download(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),link=document.createElement('a');link.href=url;link.download=name.split('/').at(-1);link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function showDrive(){
@@ -56,8 +54,8 @@ async function open(){
   }finally{for(const target of targets)await target.dispose();}}
   if(headResult&&cached){record={...record,application:{records:headResult.records},bootstrap:location.href};await saveBundle(record);}
   status('A validar os recursos do site…','Validating website resources…');prepared=await prepareBundle(record,config.network,config.id);
-  if(prepared.web){await serviceWorkerReady();
-   if(headResult)await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('VIEWER_NAVIGATION_TIMEOUT')),10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error('VIEWER_NAVIGATION_REJECTED'));};navigator.serviceWorker.controller.postMessage({operation:'openVerifiedHead',id:config.id,path:config.path},[channel.port2]);});
+  if(prepared.web){const controller=await serviceWorkerReady();
+   if(headResult)await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('VIEWER_NAVIGATION_TIMEOUT'));},10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error(event.data?.error||'VIEWER_NAVIGATION_REJECTED'));};controller.postMessage({operation:'openVerifiedHead',id:config.id,path:config.path},[channel.port2]);});
    status('Site verificado. A abrir…','Website verified. Opening…');location.replace(headResult?config.path:'/');}
   else await showDrive();
  }catch(error){$('error').hidden=false;$('error').textContent=text('Não foi possível abrir o conteúdo: ','Unable to open content: ')+(error.message||String(error));$('retry').hidden=false;$('retry').textContent=text('Repetir leitura existente','Retry existing retrieval');$('progress').hidden=true;status('Nenhum pagamento ou pedido à carteira é feito pelo visualizador.','The viewer does not make payments or wallet requests.');}

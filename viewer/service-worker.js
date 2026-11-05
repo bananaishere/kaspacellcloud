@@ -16,7 +16,7 @@ self.addEventListener('message',event=>{
   const active=await activeBundle();if(!active?.application||active.id!==event.data.id)throw Error('HEAD_CHANGED');await publication();
   const path=navigationPath(event.data.path);
   navigation={path,expiresAt:Date.now()+10000};event.ports[0]?.postMessage({ok:true});
- }catch{event.ports[0]?.postMessage({ok:false});}})());
+ }catch(error){const allowed=new Set(['INVALID_SOURCE','HEAD_CHANGED','INVALID_HEAD_SEQUENCE','HEAD_SIGNATURE_INVALID','HEAD_SEQUENCE_CONFLICT','VIEWER_CACHE_EMPTY','VIEWER_FILE_HASH_MISMATCH','HEAD_CONTENT_BINDING_INVALID','INVALID_NAVIGATION_PATH']);event.ports[0]?.postMessage({ok:false,error:allowed.has(error.message)?error.message:'VIEWER_NAVIGATION_REJECTED'});}})());
 });
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
