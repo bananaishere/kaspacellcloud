@@ -173,6 +173,9 @@ production protocol validation are still missing; a selector does not enable it.
 
 ## Remaining migration work
 
+Operator configuration, read-only diagnosis and local standby preparation now
+have a [dedicated guide](OPERATOR_NODE.md). The current lab remains unchanged.
+
 - Real KasWare and Kastle Deploy/UPDATE/authorship passed; Kastle also exercised
   the paid-UPDATE reload/resume sequence. See [signed versions](P2P_SIGNED_VERSIONS.md).
 - Two local WebSocket peers now provide full replication, repair and signed-state

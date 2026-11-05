@@ -1,5 +1,10 @@
 # Kaspa CellCloud
 
+**Operadores — 5 novembro 2026:** configuração JSON validada, diagnóstico sem
+pagamentos e instruções na página Nós. O laboratório mantém as identidades e
+dados atuais. **190 testes aprovados**.
+[Arranque e preparação externa em espera](docs/OPERATOR_NODE.md).
+
 **Gestão P2P — 5 novembro 2026:** cópias por publicação com confirmação assinada
 do peer e histórico com ROLLBACK autorizado pelo autor, sem repetir pagamento.
 **185 testes aprovados**. Restauro real verificado nos dois peers e abertura
