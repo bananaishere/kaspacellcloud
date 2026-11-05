@@ -83,5 +83,16 @@ instalação inicial, substituição sem controlo, atualização redundante e ti
 O mesmo link estável abriu depois «UPDATE P2P · Versão 2», CSS, módulos, imagem e
 JSON no navegador. O cache e a cadeia de autoria foram preservados.
 
-O ensaio manual de restauro com a conta Kastle continua pendente. Mainnet
-permanece desativada.
+O ensaio manual seguinte validou também a conta Kastle: «Teste Kastle P2P» ficou
+na revisão 3 ROLLBACK, com o conteúdo original da versão 1, manifesto `86ba2ff9…`,
+prova `8cf7b5be…` e recibo original `04b5512a…`. Ambos os peers verificaram a
+mesma cadeia e reconstruíram os mesmos 1.782 bytes, SHA-256 `52417ecd…`, usando
+apenas as posições de paridade. Não houve outro pagamento para o restauro.
+O endereço estável original abriu «Teste Kastle P2P · Versão 1» no navegador,
+com módulos relativos/dinâmicos, CSS, imagem e JSON. O cache anterior da versão 2
+foi substituído pela revisão 3 assinada, preservando o link. As provas completas
+e screenshot permanecem apenas em `.local/review/real-kastle-rollback*`.
+
+Restauro manual validado com os autores KasWare e Kastle. Mainnet permanece
+desativada; WAN/máquinas independentes e os restantes limites não são resolvidos
+por estes ensaios.
