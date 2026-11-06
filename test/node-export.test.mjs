@@ -13,6 +13,7 @@ test('standalone node export contains the daemon closure and reviewed SDK withou
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'cellcloud-node-export-'));t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
  const target=path.join(temporary,'repository'),result=await exportNode(target),manifest=JSON.parse(await fs.readFile(path.join(target,'SOURCE_MANIFEST.json'),'utf8')),pkg=JSON.parse(await fs.readFile(path.join(target,'package.json'),'utf8'));
  assert.equal(result.published,false);assert.equal(result.mainnetPayments,false);assert.match(result.sourceCommit,/^[a-f0-9]{40}$/);assert.equal(pkg.name,'kaspa-cellcloud-node');assert.equal(pkg.private,true);
+ assert.equal(pkg.version,'0.2.0-testnet.1');assert.equal(pkg.license,'MIT');assert.match(await fs.readFile(path.join(target,'LICENSE'),'utf8'),/MIT License/);assert.match(await fs.readFile(path.join(target,'README.md'),'utf8'),/TESTNET-10 ONLY/);
  assert.deepEqual(Object.keys(pkg.dependencies),['@noble/curves','@noble/hashes','ws']);assert.equal(pkg.devDependencies,undefined);
  for(const file of manifest.files){assert.equal(createHash('sha256').update(await fs.readFile(path.join(target,file.path))).digest('hex'),file.sha256);assert.ok(!file.path.match(/(?:^|\/)(?:\.local|\.env|node_modules|dist|\.git)(?:\/|$)|\.private\.json$|\.jsx$/));}
  for(const name of ['peer/cli.mjs','peer/store.mjs','peer/backup.mjs','bin/cellcloud-node.mjs','vendor/kaspa/kaspa_bg.wasm','vendor/kaspa/LICENSE','pnpm-lock.yaml'])assert.ok(manifest.files.some(file=>file.path===name));

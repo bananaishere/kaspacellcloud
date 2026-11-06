@@ -9,6 +9,7 @@ const exec=promisify(execFile),root=path.resolve(import.meta.dirname,'..');
 const tests=['test/peer-codec.test.mjs','test/peer-node.test.mjs','test/operator-node.test.mjs','test/peer-backup.test.mjs','test/peer-replication.test.mjs'];
 const entries=['peer/cli.mjs','scripts/prepare-peer-config.mjs','scripts/peer-backup.mjs',...tests];
 const dependencies=['@noble/curves','@noble/hashes','ws'];
+const releaseVersion='0.2.0-testnet.1';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const safe=file=>typeof file==='string'&&!path.isAbsolute(file)&&!file.includes('\\')&&file.split('/').every(p=>p&&p!=='.'&&p!=='..'&&!p.startsWith('.'));
 async function bytes(file){const absolute=path.join(root,file),stat=await fs.lstat(absolute);if(!stat.isFile()||stat.isSymbolicLink())throw Error('UNSAFE_NODE_EXPORT_SOURCE');return fs.readFile(absolute);}
@@ -37,8 +38,8 @@ export async function exportNode(destination){
   if(!safe(file)||file.includes('/'))throw Error('UNSAFE_VENDOR_MANIFEST');
   const content=await bytes('vendor/kaspa/'+file);if(sums[file]&&sha(content)!==sums[file])throw Error('NODE_SDK_CHECKSUM_MISMATCH');files.set('vendor/kaspa/'+file,content);
  }
- for(const[from,to]of [['node-package/README.md','README.md'],['node-package/SECURITY.md','SECURITY.md'],['node-package/bin/cellcloud-node.mjs','bin/cellcloud-node.mjs'],['node-package/verify-release.mjs','scripts/verify-release.mjs'],['node-package/ci.yml','.github/workflows/check.yml'],['docs/OPERATOR_NODE.md','docs/OPERATOR_NODE.md'],['docs/NODE_REPOSITORY.md','docs/NODE_REPOSITORY.md']])files.set(to,await bytes(from));
- const pkg={name:'kaspa-cellcloud-node',version:parent.version,private:true,type:'module',license:'UNLICENSED',bin:{'cellcloud-node':'bin/cellcloud-node.mjs'},engines:parent.engines,packageManager:parent.packageManager,scripts:{start:'node bin/cellcloud-node.mjs start',init:'node bin/cellcloud-node.mjs init',check:'node bin/cellcloud-node.mjs check',doctor:'node bin/cellcloud-node.mjs doctor','peer-node':'node peer/cli.mjs',verify:'node scripts/verify-release.mjs',test:'node --test test/*.test.mjs'},dependencies:Object.fromEntries(dependencies.map(name=>[name,parent.dependencies[name]]))};
+ for(const[from,to]of [['node-package/README.md','README.md'],['node-package/LICENSE','LICENSE'],['node-package/SECURITY.md','SECURITY.md'],['node-package/bin/cellcloud-node.mjs','bin/cellcloud-node.mjs'],['node-package/verify-release.mjs','scripts/verify-release.mjs'],['node-package/ci.yml','.github/workflows/check.yml'],['docs/OPERATOR_NODE.md','docs/OPERATOR_NODE.md'],['docs/NODE_REPOSITORY.md','docs/NODE_REPOSITORY.md']])files.set(to,await bytes(from));
+ const pkg={name:'kaspa-cellcloud-node',version:releaseVersion,private:true,type:'module',license:'MIT',bin:{'cellcloud-node':'bin/cellcloud-node.mjs'},engines:parent.engines,packageManager:parent.packageManager,scripts:{start:'node bin/cellcloud-node.mjs start',init:'node bin/cellcloud-node.mjs init',check:'node bin/cellcloud-node.mjs check',doctor:'node bin/cellcloud-node.mjs doctor','peer-node':'node peer/cli.mjs',verify:'node scripts/verify-release.mjs',test:'node --test test/*.test.mjs'},dependencies:Object.fromEntries(dependencies.map(name=>[name,parent.dependencies[name]]))};
  files.set('package.json',Buffer.from(JSON.stringify(pkg,null,2)+'\n'));
  files.set('.gitignore',Buffer.from('node_modules/\n.local/\n.env*\n*.private.json\n*.log\ncellcloud-node*.json\n*.pem\n*.key\n'));
  files.set('.gitattributes',Buffer.from('* -text\n'));
@@ -47,7 +48,7 @@ export async function exportNode(destination){
  const lock=await fs.readFile(path.join(root,'pnpm-lock.yaml'),'utf8'),packagesAt=lock.indexOf('\npackages:');if(packagesAt<0)throw Error('UNSUPPORTED_NODE_LOCKFILE');
  const importer='importers:\n\n  .:\n    dependencies:\n'+dependencies.map(name=>`      '${name}':\n        specifier: ${parent.dependencies[name]}\n        version: ${parent.dependencies[name]}\n`).join('');
  files.set('pnpm-lock.yaml',Buffer.from(lock.slice(0,lock.indexOf('importers:'))+importer+lock.slice(packagesAt)));
- const manifest={version:1,sourceCommit:commit.trim(),network:'testnet-10',mainnetPayments:false,files:[...files].map(([file,content])=>({path:file,bytes:content.length,sha256:sha(content)})).sort((a,b)=>a.path.localeCompare(b.path))};
+ const manifest={version:1,sourceCommit:commit.trim(),releaseVersion,license:'MIT',network:'testnet-10',mainnetPayments:false,files:[...files].map(([file,content])=>({path:file,bytes:content.length,sha256:sha(content)})).sort((a,b)=>a.path.localeCompare(b.path))};
  await fs.mkdir(path.dirname(target),{recursive:true});await fs.mkdir(target,{recursive:false,mode:0o700});
  for(const[file,content]of files){const output=path.join(target,file);await fs.mkdir(path.dirname(output),{recursive:true});await fs.writeFile(output,content,{flag:'wx',mode:file.startsWith('bin/')?0o755:0o644});}
  await fs.writeFile(path.join(target,'SOURCE_MANIFEST.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
