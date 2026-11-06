@@ -23,6 +23,7 @@ test('every visible page has a distinct help mount at its bottom and complete PT
  assert.equal((html.match(/id="page-help-deploy"/g)||[]).length,1);
 });
 test('each checkout screen has one job, exact totals and accessible bilingual page help',async()=>{
+ await fs.mkdir(path.resolve('.local'),{recursive:true});
  const directory=await fs.mkdtemp(path.resolve('.local/checkout-render-')),file=path.join(directory,'view.mjs');
  await build({stdin:{contents:"export {PeerCheckout,testMoney} from './src/PeerCheckout.jsx';export {PeerHistory} from './src/PeerHistory.jsx';export {PageHelpContent} from './src/PageHelp.jsx';export {LanguageContext} from './src/ui-language.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:file});
  const {PeerCheckout,PeerHistory,PageHelpContent,LanguageContext,testMoney}=await import(pathToFileURL(file).href);
