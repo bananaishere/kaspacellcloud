@@ -14,6 +14,7 @@ const runtimeConfig=frontendConfig();
 await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:'dist/vault.js',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
 await build({absWorkingDir:root,entryPoints:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:'dist',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
 await build({absWorkingDir:root,entryPoints:['src/peer-worker.js'],bundle:true,outdir:'dist',format:'esm',minify:true});
+await build({absWorkingDir:root,entryPoints:['src/local-peer-probe-page.js'],bundle:true,outfile:'dist/peer-check.js',format:'esm',minify:true});
 await fs.mkdir(path.join(root,'dist/viewer/_viewer'),{recursive:true});
 await build({absWorkingDir:root,entryPoints:['viewer/main.js'],bundle:true,outfile:'dist/viewer/_viewer/viewer.js',format:'esm',minify:true});
 await build({absWorkingDir:root,entryPoints:['viewer/service-worker.js'],bundle:true,outfile:'dist/viewer/viewer-sw.js',format:'esm',minify:true});

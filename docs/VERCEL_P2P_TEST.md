@@ -1,5 +1,25 @@
 # Próximo ensaio: frontend Vercel e peers Testnet-10
 
+## Ensaio de leitura preparado: `/peer-check.html`
+
+O preview inclui uma página de diagnóstico separada. Só inicia uma ligação por
+clique explícito, aceita apenas WS loopback com porta e identidade fixada, exige
+Testnet-10 e usa apenas hello/resolve/manifest/get. Verifica assinatura do nó,
+autoria/versão, células e SHA-256 final, usando o worker do browser. Não pede token,
+carteira, UTXOs, upload, assinatura ou envio. O limite de 32 MiB desta página é
+apenas para o ficheiro do ensaio de leitura; não altera os planos da aplicação.
+
+O nó deve autorizar a origem HTTPS exata do preview. O browser poderá pedir
+permissão de acesso loopback após o clique; essa decisão pertence ao utilizador.
+Uma recusa ou browser incompatível termina o teste sem pagamento. Não contornar
+políticas do browser ou expor o serviço com wildcard. A configuração normal da
+dApp continua a exigir WSS em HTTPS; esta página não ativa deploys ou cofres.
+
+O primeiro alvo é o peer B restaurado na porta 6192, com o marcador de recuperação
+intacto, e o ficheiro público Kastle já validado. A prova usa confirmação guardada,
+não uma nova consulta L1. Depois de validar a ligação no browser, definir o
+percurso final do visualizador e retomar os peers originais antes dos pagamentos.
+
 ## Estado verificado em 6 novembro 2026
 
 - Ensaio local de backup/restauro concluído. O utilizador confirmou o site
