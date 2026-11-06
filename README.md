@@ -1,8 +1,10 @@
 # Kaspa CellCloud
 
 **Visualizador — 6 novembro 2026:** recuperação automática no recarregamento
-forçado (Ctrl+F5), preservando origem, rota, autor e peers guardados, com nova
-verificação do estado assinado. **195 testes aprovados**, build concluída.
+forçado (Ctrl+F5), incluindo worker já ativo sem controlador e uma navegação
+normal limitada se necessário. Preserva origem, rota, autor e peers guardados,
+com nova verificação do estado assinado. O utilizador confirmou Ctrl+F5.
+**199 testes aprovados**, build concluída.
 [Comportamento e limites](docs/P2P_VIEWER.md).
 
 **Recuperação P2P — 6 novembro 2026:** backup/restauro isolado dos dois peers,

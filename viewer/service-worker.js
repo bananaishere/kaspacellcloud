@@ -9,10 +9,11 @@ async function publication(){
  if(!prepared||preparedId!==active.id){preparedId=active.id;prepared=readBundle(active.network,active.id).then(record=>prepareBundle(record,active.network,active.id)).catch(error=>{prepared=null;throw error;});}return prepared;
 }
 self.addEventListener('message',event=>{
- if(event.data?.operation!=='openVerifiedHead')return;
+ if(!['openVerifiedHead','claimViewerClient'].includes(event.data?.operation))return;
  event.waitUntil((async()=>{try{
   const source=await self.clients.get(event.source?.id),url=new URL(source?.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith('/_viewer/'))throw Error('INVALID_SOURCE');
+  if(event.data.operation==='claimViewerClient'){await self.clients.claim();event.ports[0]?.postMessage({ok:true});return;}
   const active=await activeBundle();if(!active?.application||active.id!==event.data.id)throw Error('HEAD_CHANGED');await publication();
   const path=navigationPath(event.data.path);
   navigation={path,expiresAt:Date.now()+10000};event.ports[0]?.postMessage({ok:true});

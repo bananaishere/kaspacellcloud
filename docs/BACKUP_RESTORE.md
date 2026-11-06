@@ -43,6 +43,15 @@ Não houve assinatura, envio ou consulta à blockchain. Os resultados privados
 ficam em `.local/review/peer-backup-restore-result.json`; os dados originais
 permaneceram intactos. Isto não substitui testes em outra máquina/rede.
 
+Ensaio seguinte: a cópia restaurada A foi parada, mantendo B na porta 6192 e o
+visualizador na 5193. A leitura direta de B validou a cadeia Kastle na revisão
+3 ROLLBACK e reconstruiu o ZIP original de 1.782 bytes a partir de dez posições
+de paridade, com o SHA-256 esperado. O ensaio no navegador usa a origem desta
+aplicação na porta do restauro, separada da aplicação KasWare anteriormente
+aberta; a confirmação manual de abertura/F5 fica pendente do utilizador.
+Nenhum pedido à carteira ou novo pagamento foi feito. Prova privada:
+`.local/review/restored-b-single-peer.json`.
+
 ## Laboratório REST anterior
 
 Executar na raiz do projeto:

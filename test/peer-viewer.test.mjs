@@ -4,7 +4,7 @@ import AdmZip from 'adm-zip';
 import {analyseFiles} from '../protocol/manifest.js';
 import {inspectZip,extractZipEntry,crc32,VIEW_EXPANDED_LIMIT,VIEW_FILE_LIMIT} from '../viewer/zip.js';
 import {prepareBundle,serveResource} from '../viewer/resources.js';
-import {viewerLink,parseViewerLink,verifyViewerOrigin,readOnlyViewerOrigin,resourceName,recoverViewerBootstrap} from '../viewer/policy.js';
+import {viewerLink,parseViewerLink,verifyViewerOrigin,readOnlyViewerOrigin,resourceName,recoverViewerBootstrap,viewerControlRetry} from '../viewer/policy.js';
 import {bundleKey} from '../viewer/cache.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -90,4 +90,12 @@ test('immutable content hard reload retains manifest binding and rejects a guess
  assert.equal(parseViewerLink(new URL(recoverViewerBootstrap(location,active))).path,'/settings?lang=pt');
  assert.throws(()=>recoverViewerBootstrap(location,{...active,id:pin}),/INVALID_BOOTSTRAP/);
  assert.throws(()=>recoverViewerBootstrap(location,{...active,application:{rootManifestId:id,author:pin}}),/INVALID_BOOTSTRAP/);
+});
+
+test('unclaimed force reload permits one ordinary bootstrap navigation, keeps the signed identity/path and prevents redirect loops',()=>{
+ const bootstrap=viewerLink({appOrigin:'http://127.0.0.1:5191',network:'testnet-10',application:{rootManifestId:id,author:pin},peers:[{url:'ws://127.0.0.1:6191/peer',nodeId:pin}]}),original=new URL(bootstrap);original.hash+='&path=%2Fdashboard';
+ const retry=new URL(viewerControlRetry(original,false));assert.equal(retry.origin,original.origin);assert.equal(retry.pathname,'/_viewer/');assert.equal(retry.searchParams.get('__cellcloud_sw_retry'),'1');assert.deepEqual(parseViewerLink(retry),parseViewerLink(original));
+ assert.throws(()=>viewerControlRetry(retry,true),/CONTROL_TIMEOUT/);
+ assert.throws(()=>viewerControlRetry(new URL('/dashboard',original),false));
+ const wrong=new URL(original);wrong.hostname='tn10-'+pin.slice(0,32)+'.viewer.localhost';assert.throws(()=>viewerControlRetry(wrong,false),/ORIGIN_MISMATCH/);
 });

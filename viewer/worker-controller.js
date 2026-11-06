@@ -1,8 +1,8 @@
-function waitFor(target,event,check,timeoutMs){
+function waitFor(target,event,check,timeoutMs,timeoutCode='VIEWER_SERVICE_WORKER_TIMEOUT'){
  return new Promise((resolve,reject)=>{
   const clean=()=>{clearTimeout(timer);target.removeEventListener(event,changed);};
   const changed=()=>{try{const result=check();if(result){clean();resolve(result);}}catch(error){clean();reject(error);}};
-  const timer=setTimeout(()=>{clean();reject(Error('VIEWER_SERVICE_WORKER_TIMEOUT'));},timeoutMs);
+  const timer=setTimeout(()=>{clean();reject(Error(timeoutCode));},timeoutMs);
   target.addEventListener(event,changed);changed();
  });
 }
@@ -21,5 +21,9 @@ export async function currentViewerController(serviceWorker,{timeoutMs=10000}={}
   if(worker.state==='redundant')throw Error('VIEWER_SERVICE_WORKER_UPDATE_FAILED');
   return worker.state==='activated';
  },timeoutMs);
- return waitFor(serviceWorker,'controllerchange',()=>serviceWorker.controller===worker&&registration.active===worker?worker:null,timeoutMs);
+ // A force reload can leave an already-activated worker with no controller
+ // for this document. Activation will not run again, so explicitly ask the
+ // current worker to claim this bootstrap, then still verify exact identity.
+ if(serviceWorker.controller!==worker)worker.postMessage({operation:'claimViewerClient'});
+ return waitFor(serviceWorker,'controllerchange',()=>serviceWorker.controller===worker&&registration.active===worker?worker:null,Math.min(timeoutMs,2000),'VIEWER_SERVICE_WORKER_CONTROL_TIMEOUT');
 }

@@ -266,3 +266,17 @@ do prefixo curto do hostname. É mostrada uma instrução para reabrir esse link
 Correção de 6 novembro 2026: 195 testes aprovados e build concluída. O ensaio
 HTTP cobre navegação direta sem Service Worker; a recuperação do link guardado
 foi confirmada no navegador com o site restaurado da versão 2.
+
+O ensaio manual revelou depois `VIEWER_SERVICE_WORKER_TIMEOUT` apenas com
+Ctrl+F5: um worker já ativado não voltava a reclamar o documento sem controlador.
+O bootstrap passou a pedir `claimViewerClient` ao worker atual; esse pedido só
+é aceite de um cliente do bootstrap na mesma origem. Continua a exigir que o
+controlador e o worker ativo sejam exatamente os esperados. Se o browser mantiver
+o documento fora do controlo, faz uma única navegação normal de recuperação,
+preservando o link completo e a rota; não desregista workers nem apaga caches.
+Uma segunda falha é apresentada, sem ciclo de redirecionamentos. O utilizador
+confirmou que Ctrl+F5 voltou a funcionar após esta correção.
+
+Regressão: 199 testes aprovados e build concluída. Novos testes cobrem o worker
+ativado sem controlador, repetição do recarregamento, controlador diferente,
+atualização redundante, origem não autorizada e limite de uma recuperação.

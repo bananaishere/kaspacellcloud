@@ -1,7 +1,7 @@
 import {PeerClient,WorkerClient} from '../src/peer-client.js';
 import {retrieveFile} from '../src/peer-transfer.js';
 import {validateManifest} from '../protocol/manifest.js';
-import {parseViewerLink,verifyViewerOrigin,recoverViewerBootstrap} from './policy.js';
+import {parseViewerLink,verifyViewerOrigin,recoverViewerBootstrap,viewerControlRetry} from './policy.js';
 import {saveBundle,bundleKey,readBundle,activeBundle} from './cache.js';
 import {prepareBundle} from './resources.js';
 import {chooseResolvedHead} from './heads.js';
@@ -30,8 +30,10 @@ async function showDrive(){
 }
 async function open(){
  if(busy)return;busy=true;$('retry').hidden=true;$('error').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
+ const entryUrl=new URL(location.href),controlRetried=entryUrl.pathname==='/_viewer/'&&entryUrl.searchParams.get('__cellcloud_sw_retry')==='1';
  for(const client of clients)client.close();clients.length=0;
  try{
+  if(controlRetried){entryUrl.searchParams.delete('__cellcloud_sw_retry');history.replaceState(null,'',entryUrl.href);}
   if(location.pathname!=='/_viewer/'||!location.hash)history.replaceState(null,'',recoverViewerBootstrap(location,await activeBundle()));
   config=parseViewerLink(location);verifyViewerOrigin(location.hostname,config.network,config.application?.rootManifestId||config.id,Boolean(config.application));document.documentElement.lang=config.language;document.title=config.name+' · CellCloud';$('name').textContent=config.name;$('technical-label').textContent=text('Dados de verificação','Verification details');
   status('A verificar identidade e manifesto nos peers…','Checking peer identity and manifest…');let publication,lastError,headResult;
@@ -59,7 +61,12 @@ async function open(){
    if(headResult)await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('VIEWER_NAVIGATION_TIMEOUT'));},10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error(event.data?.error||'VIEWER_NAVIGATION_REJECTED'));};controller.postMessage({operation:'openVerifiedHead',id:config.id,path:config.path},[channel.port2]);});
    status('Site verificado. A abrir…','Website verified. Opening…');location.replace(config.path);}
   else await showDrive();
- }catch(error){$('error').hidden=false;$('error').textContent=error.message==='VIEWER_ORIGINAL_LINK_REQUIRED'?text('Abre primeiro o link P2P completo, copiado da app, neste navegador. Não é necessário repetir upload ou pagamento.','First open the full P2P link copied from the app in this browser. No new upload or payment is needed.'):text('Não foi possível abrir o conteúdo: ','Unable to open content: ')+(error.message||String(error));$('retry').hidden=false;$('retry').textContent=text('Repetir leitura existente','Retry existing retrieval');$('progress').hidden=true;status('Nenhum pagamento ou pedido à carteira é feito pelo visualizador.','The viewer does not make payments or wallet requests.');}
+ }catch(error){
+  // Some browsers keep a force-reloaded document outside SW control even
+  // after claim(). A single ordinary navigation clears that bypass mode.
+  // Never loop, unregister the worker, clear caches or weaken verification.
+  if(error.message==='VIEWER_SERVICE_WORKER_CONTROL_TIMEOUT'&&!controlRetried){status('A recuperar o controlo do visualizador…','Recovering viewer control…');location.replace(viewerControlRetry(location,false));return;}
+  $('error').hidden=false;$('error').textContent=error.message==='VIEWER_ORIGINAL_LINK_REQUIRED'?text('Abre primeiro o link P2P completo, copiado da app, neste navegador. Não é necessário repetir upload ou pagamento.','First open the full P2P link copied from the app in this browser. No new upload or payment is needed.'):text('Não foi possível abrir o conteúdo: ','Unable to open content: ')+(error.message||String(error));$('retry').hidden=false;$('retry').textContent=text('Repetir leitura existente','Retry existing retrieval');$('progress').hidden=true;status('Nenhum pagamento ou pedido à carteira é feito pelo visualizador.','The viewer does not make payments or wallet requests.');}
  finally{busy=false;worker?.close();worker=null;for(const client of clients)client.close();clients.length=0;}
 }
 $('retry').onclick=open;

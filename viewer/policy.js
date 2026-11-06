@@ -37,6 +37,13 @@ export function recoverViewerBootstrap(location,active){
  else if(config.application||config.id!==active.id)throw Error('INVALID_BOOTSTRAP');
  const args=new URLSearchParams(bootstrap.hash.slice(1));args.set('path',navigationPath(current.pathname.startsWith('/_viewer/')?'/':current.pathname+current.search));bootstrap.hash=args.toString();return bootstrap.href;
 }
+export function viewerControlRetry(location,alreadyRetried){
+ if(alreadyRetried)throw Error('VIEWER_SERVICE_WORKER_CONTROL_TIMEOUT');
+ const url=new URL(location.href),config=parseViewerLink(url);
+ if(url.pathname!=='/_viewer/')throw Error('INVALID_BOOTSTRAP');
+ verifyViewerOrigin(url.hostname,config.network,config.application?.rootManifestId||config.id,Boolean(config.application));
+ url.searchParams.set('__cellcloud_sw_retry','1');return url.href;
+}
 export function readOnlyViewerOrigin(origin,templates=[]){
  try{const url=new URL(origin);if(url.origin!==origin)return false;const site=url.hostname.split('.')[0];if(!/^(tn10|main)-(?:a-)?[a-f0-9]{32}$/.test(site))return false;return templates.some(template=>viewerBase(template,'http://127.0.0.1:5191').replace('{site}',site)===origin);}catch{return false;}
 }
