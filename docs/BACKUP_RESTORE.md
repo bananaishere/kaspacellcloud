@@ -48,9 +48,15 @@ visualizador na 5193. A leitura direta de B validou a cadeia Kastle na revisão
 3 ROLLBACK e reconstruiu o ZIP original de 1.782 bytes a partir de dez posições
 de paridade, com o SHA-256 esperado. O ensaio no navegador usa a origem desta
 aplicação na porta do restauro, separada da aplicação KasWare anteriormente
-aberta; a confirmação manual de abertura/F5 fica pendente do utilizador.
+aberta. O utilizador confirmou a abertura da versão 1, navegação interna, F5 e
+Ctrl+F5 com A parado. O ensaio local de leitura após restauro ficou concluído.
 Nenhum pedido à carteira ou novo pagamento foi feito. Prova privada:
 `.local/review/restored-b-single-peer.json`.
+
+Antes de voltar a ensaios de pagamentos, parar as cópias restauradas e retomar
+os peers originais. As cópias 6191/6192 conservam identidades dos originais e o
+marcador de recuperação; não são nós novos nem destinos para cobrar pagamentos.
+Não executar origem e cópia em simultâneo como identidades independentes.
 
 ## Laboratório REST anterior
 
