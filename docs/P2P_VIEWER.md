@@ -280,3 +280,23 @@ confirmou que Ctrl+F5 voltou a funcionar após esta correção.
 Regressão: 199 testes aprovados e build concluída. Novos testes cobrem o worker
 ativado sem controlador, repetição do recarregamento, controlador diferente,
 atualização redundante, origem não autorizada e limite de uma recuperação.
+
+## File explorer previews (local revision, 6 November 2026)
+
+Generic publications (including ZIPs without a root index.html) have a searchable
+file list, original download and passive previews for common images, video, audio
+and UTF-8 notes. Single compatible files open their preview immediately. ZIPs
+with a root index.html retain website mode. Public website mode has no ZIP download
+button; this is presentation, not confidentiality or prevention of copying.
+
+Media previews use manifest-verified Blob sources and the browser player. Video
+codec support still depends on the browser. Text (TXT, Markdown, JSON, CSV, logs
+and YAML) is rendered as textContent, never HTML, with a 256 KiB display limit;
+the complete original remains downloadable. Raw media ranges use Blob slicing
+without allocating the entire source in an ArrayBuffer. ZIP extraction retains
+the CRC/size bounds and raw source SHA-256 validation.
+
+Bootstrap CSP permits local blob images/media only; executable blob scripts and
+embedded frames remain blocked. Local browser checks covered image decoding,
+MP4 playback, archive previews, search, text display and original ZIP download
+with exact manifest-bound SHA-256. No real wallet request or payment was made.

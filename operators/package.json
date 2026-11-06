@@ -1,0 +1,9 @@
+{
+  "name": "cellcloud-testnet-operators",
+  "version": "0.1.0-testnet",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node build.mjs"},
+  "engines": {"node": "24.x"},
+  "packageManager": "pnpm@11.25.0"
+}

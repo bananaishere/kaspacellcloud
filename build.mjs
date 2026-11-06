@@ -9,24 +9,33 @@ import {frontendConfig} from './scripts/frontend-config.mjs';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const teal = {50:'#effaf8',100:'#d9f2ed',200:'#b3e4db',300:'#8bd5c9',400:'#6fc7ba',500:'#6fc7ba',600:'#4aa99b',700:'#347f74',800:'#245f57',900:'#17423c',950:'#0d2c28'};
 const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map(shade => [shade, 'rgb(var(--slate-' + shade + ') / <alpha-value>)']));
-await fs.mkdir(path.join(root,'dist'),{recursive:true});
 const runtimeConfig=frontendConfig();
-await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:'dist/vault.js',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
-await build({absWorkingDir:root,entryPoints:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:'dist',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
-await build({absWorkingDir:root,entryPoints:['src/peer-worker.js'],bundle:true,outdir:'dist',format:'esm',minify:true});
-await build({absWorkingDir:root,entryPoints:['src/local-peer-probe-page.js'],bundle:true,outfile:'dist/peer-check.js',format:'esm',minify:true});
-await fs.mkdir(path.join(root,'dist/viewer/_viewer'),{recursive:true});
-await build({absWorkingDir:root,entryPoints:['viewer/main.js'],bundle:true,outfile:'dist/viewer/_viewer/viewer.js',format:'esm',minify:true});
-await build({absWorkingDir:root,entryPoints:['viewer/service-worker.js'],bundle:true,outfile:'dist/viewer/viewer-sw.js',format:'esm',minify:true});
-await fs.copyFile(path.join(root,'dist/peer-worker.js'),path.join(root,'dist/viewer/_viewer/peer-worker.js'));
-await fs.copyFile(path.join(root,'viewer/index.html'),path.join(root,'dist/viewer/_viewer/index.html'));
-await fs.copyFile(path.join(root,'viewer/style.css'),path.join(root,'dist/viewer/_viewer/style.css'));
-await fs.mkdir(path.join(root,'dist/kaspa-sdk'),{recursive:true});
-for(const name of ['kaspa.js','kaspa_bg.wasm','LICENSE'])await fs.copyFile(path.join(root,'vendor/kaspa-web',name),path.join(root,'dist/kaspa-sdk',name));
+const out=(...parts)=>path.join(root,runtimeConfig.communityTestnet?'operators/dist':'dist',...parts);
+await fs.mkdir(out(''),{recursive:true});
+await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src/main.jsx']:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:out(''),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
+if(!runtimeConfig.communityTestnet){
+ await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:out('vault.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
+ await build({absWorkingDir:root,entryPoints:['src/peer-worker.js'],bundle:true,outdir:out(''),format:'esm',minify:true});
+ await build({absWorkingDir:root,entryPoints:['src/local-peer-probe-page.js'],bundle:true,outfile:out('peer-check.js'),format:'esm',minify:true});
+ await fs.mkdir(out('viewer/_viewer'),{recursive:true});
+ await build({absWorkingDir:root,entryPoints:['viewer/main.js'],bundle:true,outfile:out('viewer/_viewer/viewer.js'),format:'esm',minify:true});
+ await build({absWorkingDir:root,entryPoints:['viewer/service-worker.js'],bundle:true,outfile:out('viewer/viewer-sw.js'),format:'esm',minify:true});
+ await fs.copyFile(out('peer-worker.js'),out('viewer/_viewer/peer-worker.js'));
+ await fs.copyFile(path.join(root,'viewer/index.html'),out('viewer/_viewer/index.html'));
+ await fs.copyFile(path.join(root,'viewer/style.css'),out('viewer/_viewer/style.css'));
+ await fs.mkdir(out('kaspa-sdk'),{recursive:true});
+ for(const name of ['kaspa.js','kaspa_bg.wasm','LICENSE'])await fs.copyFile(path.join(root,'vendor/kaspa-web',name),out('kaspa-sdk',name));
+}
 const css = await postcss([tailwind({content:[path.join(root,'src/**/*.{jsx,js}')],theme:{extend:{colors:{cyan:teal,teal,slate,emerald:teal,purple:teal,violet:teal,gray:slate}}},plugins:[]})]).process(await fs.readFile(path.join(root,'src/theme.css'),'utf8'),{from:path.join(root,'src/theme.css')});
-await fs.writeFile(path.join(root,'dist/theme.css'),css.css);
-await fs.cp(path.join(root,'public'),path.join(root,'dist'),{recursive:true});
-await fs.writeFile(path.join(root,'dist/runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
-await fs.writeFile(path.join(root,'dist/index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8')));
-console.log('Preview compilado: dist/');
+await fs.writeFile(out('theme.css'),css.css);
+if(runtimeConfig.communityTestnet){for(const entry of ['concept.css','concept.js','operations.css','testnet-peers.json','logo-color.png','brand'])await fs.cp(path.join(root,'public',entry),out(entry),{recursive:true});}
+else await fs.cp(path.join(root,'public'),out(''),{recursive:true});
+await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
+await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
+if(runtimeConfig.communityTestnet){
+ const directory=out(''),allowed=new Set(['index.html','main.js','runtime.js','theme.css','concept.css','concept.js','operations.css','testnet-peers.json','logo-color.png','brand']);
+ if((await fs.lstat(directory)).isSymbolicLink())throw Error('COMMUNITY_OUTPUT_SYMLINK_REJECTED');
+ for(const entry of await fs.readdir(directory))if(!allowed.has(entry))throw Error('COMMUNITY_OUTPUT_UNEXPECTED_FILE');
+}
+console.log(runtimeConfig.communityTestnet?'Entrada pública de operadores Testnet compilada: operators/dist/':'Preview compilado: dist/');
 

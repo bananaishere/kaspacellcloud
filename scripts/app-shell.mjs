@@ -1,5 +1,5 @@
 // Reuse the approved preview markup so visual changes have one source of truth.
-export function appShell(preview){
+export function appShell(preview,{communityTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
@@ -20,6 +20,7 @@ export function appShell(preview){
   html=replaceOnce(html,'<div class="metric-grid">','<div id="operations-wallet"></div><div class="metric-grid">');
   html=replaceOnce(html,'<div id="app-list" class="app-list"></div>','<div id="app-list" class="app-list"></div><div id="operations-apps"></div>');
   html=replaceOnce(html,'<div id="receipt-list" class="app-list"></div>','<div id="receipt-list" class="app-list"></div><div id="operations-payments"></div>');
+  html=replaceOnce(html,'<div id="operations-payments"></div>','<div id="operations-peer-history"></div><details class="surface legacy-receipts"><summary data-i18n="legacyReceipts">Cofres e histórico do percurso local anterior</summary><div id="operations-payments"></div></details>');
   html=replaceOnce(html,'<div id="operations-deploy"></div>','<div id="operations-deploy"></div><div id="operations-deploy-payment"></div><div id="operations-deploy-ownership"></div>');
   html=replaceOnce(html,'<div id="operations-deploy"></div>','<div id="operations-deploy-options"></div><div id="operations-peer-deploy"></div><div id="operations-deploy"></div>');
   html=replaceOnce(html,'<div id="operations-apps"></div>','<div id="operations-peer-library"></div><div id="operations-apps"></div>');
@@ -32,5 +33,9 @@ export function appShell(preview){
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="applications"><div class="page-heading"><div><h1 data-i18n="applicationsTitle">As tuas apps, verificáveis.</h1><p data-i18n="applicationsDescription">Publica o frontend compilado e mantém os serviços externos de que a tua app precisa.</p></div></div><div id="operations-peer-apps"></div><p class="muted"><a href="#apps" data-i18n="existingVersions">Gerir endereços com versões existentes na Biblioteca →</a></p></section><section class="page" data-section="guide">');
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
+  if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
+  // A dedicated mount at the bottom of each page keeps help below every flow,
+  // including panels rendered later through React portals.
+  html=html.replace(/(<section class="page(?: active)?" data-section="([^"]+)">)([\s\S]*?)(<\/section>)/g,(_,open,page,body,close)=>open+body+'<div class="page-help-mount" id="page-help-'+page+'"></div>'+close);
   return html;
 }

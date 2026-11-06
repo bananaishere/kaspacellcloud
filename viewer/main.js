@@ -4,10 +4,11 @@ import {validateManifest} from '../protocol/manifest.js';
 import {parseViewerLink,verifyViewerOrigin,recoverViewerBootstrap,viewerControlRetry} from './policy.js';
 import {saveBundle,bundleKey,readBundle,activeBundle} from './cache.js';
 import {prepareBundle} from './resources.js';
+import {renderDrive} from './drive.js';
 import {chooseResolvedHead} from './heads.js';
 import {currentViewerController} from './worker-controller.js';
 
-const $=id=>document.getElementById(id),clients=[];let worker,busy=false,config,prepared;
+const $=id=>document.getElementById(id),clients=[];let worker,busy=false,config,prepared,driveView;
 const text=(pt,en)=>config?.language==='pt'?pt:en;
 const progress=value=>{$('progress').value=Math.round(value.done/Math.max(1,value.total)*100);};
 const status=(pt,en)=>$('state').textContent=text(pt,en);
@@ -21,15 +22,13 @@ async function serviceWorkerReady(){
  if(!('serviceWorker' in navigator)||!isSecureContext)throw Error('VIEWER_REQUIRES_SECURE_CONTEXT');
  return currentViewerController(navigator.serviceWorker);
 }
-function download(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),link=document.createElement('a');link.href=url;link.download=name.split('/').at(-1);link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function showDrive(){
- $('progress').hidden=true;$('drive').hidden=false;$('drive-title').textContent=text('Ficheiros','Files');$('drive-note').textContent=prepared.archiveError?text('ZIP original verificado. A listagem ou abertura como site não está disponível para este arquivo; podes descarregar o original. Motivo: ','Original ZIP verified. Listing or website rendering is unavailable for this archive; download the original instead. Reason: ')+prepared.archiveError:text('Este arquivo não contém index.html na raiz. Podes descarregar os ficheiros ou o ZIP original.','This archive has no root index.html. Download its files or the original ZIP.');$('files').replaceChildren();
- for(const entry of prepared.catalog){const row=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');label.textContent=entry.name+' · '+entry.length.toLocaleString()+' bytes';button.textContent=text('Descarregar','Download');button.type='button';button.onclick=async()=>{button.disabled=true;try{if(!prepared.zip&&prepared.files.has(entry.index)){download(prepared.files.get(entry.index),entry.name);return;}const {serveResource}=await import('./resources.js');const response=await serveResource(prepared,entry.name.split('/').map(encodeURIComponent).join('/'),{method:'GET',mode:'same-origin',headers:new Headers()});if(!response.ok)throw Error('VIEWER_RESOURCE_FAILED');download(new Uint8Array(await response.arrayBuffer()),entry.name);}catch(error){$('error').hidden=false;$('error').textContent=error.message;}finally{button.disabled=false;}};row.append(label,button);$('files').append(row);}
- if(prepared.archive){$('original').hidden=false;$('original').textContent=text('Descarregar ficheiro ZIP original','Download original ZIP');$('original').onclick=()=>download(prepared.archive,prepared.record.manifest.files[0].name);}
- status('Arquivo verificado. Escolhe o que queres descarregar.','Archive verified. Choose what to download.');
+ $('progress').hidden=true;$('drive').hidden=false;
+ driveView=await renderDrive({prepared,root:$('drive'),language:config.language,onError:error=>{$('error').hidden=false;$('error').textContent=text('Não foi possível verificar o ficheiro: ','Could not verify the file: ')+(error.message||String(error));}});
+ status('Conteúdo verificado. Explora, pré-visualiza ou descarrega os ficheiros.','Content verified. Explore, preview or download your files.');
 }
 async function open(){
- if(busy)return;busy=true;$('retry').hidden=true;$('error').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
+ if(busy)return;busy=true;driveView?.dispose();driveView=null;$('retry').hidden=true;$('error').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
  const entryUrl=new URL(location.href),controlRetried=entryUrl.pathname==='/_viewer/'&&entryUrl.searchParams.get('__cellcloud_sw_retry')==='1';
  for(const client of clients)client.close();clients.length=0;
  try{
@@ -56,7 +55,7 @@ async function open(){
    await saveBundle(record);
   }finally{for(const target of targets)await target.dispose();}}
   if(cached){record={...record,...(headResult?{application:{records:headResult.records}}:{}),bootstrap:location.href};await saveBundle(record);}
-  status('A validar os recursos do site…','Validating website resources…');prepared=await prepareBundle(record,config.network,config.id);
+  status('A validar o conteúdo…','Validating content…');prepared=await prepareBundle(record,config.network,config.id);
   if(prepared.web){const controller=await serviceWorkerReady();
    if(headResult)await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('VIEWER_NAVIGATION_TIMEOUT'));},10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error(event.data?.error||'VIEWER_NAVIGATION_REJECTED'));};controller.postMessage({operation:'openVerifiedHead',id:config.id,path:config.path},[channel.port2]);});
    status('Site verificado. A abrir…','Website verified. Opening…');location.replace(config.path);}
@@ -70,5 +69,5 @@ async function open(){
  finally{busy=false;worker?.close();worker=null;for(const client of clients)client.close();clients.length=0;}
 }
 $('retry').onclick=open;
-window.addEventListener('pagehide',()=>{worker?.close();for(const client of clients)client.close();});
+window.addEventListener('pagehide',()=>{driveView?.dispose();worker?.close();for(const client of clients)client.close();});
 open();

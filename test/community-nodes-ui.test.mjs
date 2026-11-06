@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+test('operator entry is bilingual, distinguishes local profiles from public admission and does not invent online nodes or expose payment/token fields',async()=>{
+ const directory=await fs.mkdtemp(path.resolve('.local/community-render-')),file=path.join(directory,'view.mjs');
+ await build({stdin:{contents:"export {CommunityNodes} from './src/CommunityNodes.jsx';export {PeerOperatorTools} from './src/PeerOperatorTools.jsx';export {LanguageContext} from './src/ui-language.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:file,banner:{js:'const testStorage={getItem(){return null}};'},define:{localStorage:'testStorage','location.origin':'"https://operators.example.com"','window.CELLCLOUD_CONFIG':'{"communityTestnet":true}'}});
+ const {CommunityNodes,PeerOperatorTools,LanguageContext}=await import(pathToFileURL(file).href);
+ const render=language=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(React.Fragment,null,React.createElement(CommunityNodes),React.createElement(PeerOperatorTools,{}))));
+ const pt=render('pt'),en=render('en');assert.match(pt,/Nós da comunidade/);assert.match(pt,/Ainda não há nós externos/);assert.match(en,/No external nodes/);assert.match(en,/Not|Check nodes/);assert.match(en,/does not enrol/);assert.match(en,/automatically every 30 seconds/);assert.match(en,/first public contact/);assert.match(pt,/pnpm verify/);assert.match(pt,/bin\/cellcloud-node.mjs/);assert.match(pt,/issues\?q=/);assert.match(pt,/sem credenciais|sem token/);
+ assert.doesNotMatch(pt,/type="password"|Sign in wallet|Enviar pagamento|Assinar autoria/);assert.doesNotMatch(en,/Online · identity verified/);assert.match(en,/public WSS|Public WSS/);assert.doesNotMatch(pt,/href="https:\/\/github.com\/bananaishere\/kaspa-cellcloud-node\/issues\/new/);
+});

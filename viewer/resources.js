@@ -1,6 +1,8 @@
 import {validateBundle,hashBlob} from './cache.js';
 import {inspectZip,extractZipEntry,VIEW_FILE_LIMIT} from './zip.js';
 import {resourceName,mime,siteCsp} from './policy.js';
+const mediaTypes={m4v:'video/mp4',webm:'video/webm',ogv:'video/ogg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',oga:'audio/ogg',ogg:'audio/ogg',flac:'audio/flac',avif:'image/avif',bmp:'image/bmp'};
+const fileMime=name=>mediaTypes[name.split('.').at(-1).toLowerCase()]||mime(name);
 
 export async function prepareBundle(record,network,id){
  const entries=validateBundle(record,network,id),files=new Map(record.files.map(item=>[item.index,item.blob]));
@@ -22,6 +24,14 @@ function range(header,length){
  let start,end;if(!match[1]){const count=Number(match[2]);if(!Number.isSafeInteger(count)||count<=0)throw Error('INVALID_RANGE');start=Math.max(0,length-count);end=length-1;}else{start=Number(match[1]);end=match[2]?Math.min(Number(match[2]),length-1):length-1;}
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=length||end<start)throw Error('INVALID_RANGE');return {start,end};
 }
+// Raw files remain Blob-backed (including large OPFS/IndexedDB videos). Do not
+// allocate the whole movie in an ArrayBuffer just to preview or serve a range.
+export async function resourceBlob(prepared,entry){
+ if(!prepared.catalog.includes(entry))throw Error('VIEWER_RESOURCE_NOT_FOUND');
+ const blob=prepared.zip?new Blob([await extractZipEntry(prepared.archive,entry)],{type:fileMime(entry.name)}):prepared.files.get(entry.index);
+ if(!(blob instanceof Blob)||blob.size!==entry.length)throw Error('VIEWER_FILE_SIZE_MISMATCH');
+ return blob.slice(0,blob.size,fileMime(entry.name));
+}
 export async function serveResource(prepared,path,request){
  const headers=new Headers({'Content-Security-Policy':siteCsp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin','Accept-Ranges':'bytes'});
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers});
@@ -33,9 +43,9 @@ export async function serveResource(prepared,path,request){
  if(!entry&&request.mode==='navigate'&&!name.split('/').at(-1).includes('.'))entry=prepared.catalog.find(item=>item.name==='index.html');
  if(!entry&&prepared.singleHtml&&name==='index.html')entry=prepared.catalog[0];
  if(!entry)return new Response('Resource not found in verified publication',{status:404,headers});
- const body=prepared.zip?await extractZipEntry(prepared.archive,entry):new Uint8Array(await prepared.files.get(entry.index).arrayBuffer());
- headers.set('Content-Type',mime(entry.name));let partial;
- try{partial=range(request.headers.get('Range'),body.length);}catch{headers.set('Content-Range','bytes */'+body.length);return new Response(null,{status:416,headers});}
- if(partial){headers.set('Content-Range',`bytes ${partial.start}-${partial.end}/${body.length}`);headers.set('Content-Length',String(partial.end-partial.start+1));return new Response(request.method==='HEAD'?null:body.slice(partial.start,partial.end+1),{status:206,headers});}
- headers.set('Content-Length',String(body.length));return new Response(request.method==='HEAD'?null:body,{headers});
+ const body=await resourceBlob(prepared,entry);
+ headers.set('Content-Type',fileMime(entry.name));let partial;
+ try{partial=range(request.headers.get('Range'),body.size);}catch{headers.set('Content-Range','bytes */'+body.size);return new Response(null,{status:416,headers});}
+ if(partial){headers.set('Content-Range',`bytes ${partial.start}-${partial.end}/${body.size}`);headers.set('Content-Length',String(partial.end-partial.start+1));return new Response(request.method==='HEAD'?null:body.slice(partial.start,partial.end+1),{status:206,headers});}
+ headers.set('Content-Length',String(body.size));return new Response(request.method==='HEAD'?null:body,{headers});
 }

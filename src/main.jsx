@@ -1,11 +1,15 @@
 import {walletView,walletReceipts} from './wallet-view.js';
 import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {createPortal} from 'react-dom';
 import App from './App.jsx';
+import {CommunityNodes} from './CommunityNodes.jsx';
+import {PeerOperatorTools} from './PeerOperatorTools.jsx';
 import {LanguageContext} from './ui-language.jsx';
 import {request} from './service.js';
+import {PageHelp} from './PageHelp.jsx';
 
-const route=()=>location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
+const route=()=>window.CELLCLOUD_CONFIG?.communityTestnet?(['guide','nodes'].includes(location.hash.slice(1))?location.hash.slice(1):'nodes'):location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
 let latestService=null,latestReceipts=[],currentWallet=null;
 function publishAccountView(){window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status:walletView(latestService,currentWallet,{publicOnly:true})}}));window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:walletReceipts(latestReceipts,currentWallet)}));}
 function reportService(status){latestService=status;publishAccountView();if(status)request('kaspa/receipts',{}).then(data=>{latestReceipts=data.receipts;publishAccountView();}).catch(()=>{});}
@@ -18,6 +22,6 @@ function Workspace(){
     window.addEventListener('cellcloud:navigate',navigate);window.addEventListener('cellcloud:language',translate);
     return()=>{window.removeEventListener('cellcloud:navigate',navigate);window.removeEventListener('cellcloud:language',translate);};
   },[]);
-  return <LanguageContext.Provider value={language}><App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={language}>{window.CELLCLOUD_CONFIG?.communityTestnet?createPortal(page==='nodes'?<div className="operations"><CommunityNodes/><PeerOperatorTools busy={false}/></div>:null,document.getElementById('operations-peer-nodes')):<App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/>}<PageHelp page={page}/></LanguageContext.Provider>;
 }
 createRoot(document.getElementById('root')).render(<Workspace/>);
