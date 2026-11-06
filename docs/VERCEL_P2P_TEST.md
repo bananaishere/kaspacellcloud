@@ -21,8 +21,18 @@ foi executado pelo utilizador em Chrome, no mesmo computador dos peers:
   O endereço permaneceu igual e os registos relacionados continuam a conter
   apenas os mesmos dois recibos pagos, sem novo upload ou pagamento no restauro.
 
-As provas detalhadas permanecem em `.local/review/`, fora do Git. Falta repetir o
-percurso nesta origem com Kastle. A indicação de cópias na UI exige a sua própria
+O utilizador repetiu CREATE e UPDATE com Kastle nesta origem de preview:
+
+- CREATE de 50 tKAS confirmado independentemente no RPC e ficheiro original
+  reconstruído pelos dois peers. Autoria CREATE/revisão 1 verificada em ambos.
+- UPDATE de 10 tKAS: recibo confirmado persistido, versão 2 reconstruída nos
+  dois peers antes da ativação e autoria UPDATE/revisão 2 com prova idêntica.
+- O utilizador confirmou explicitamente F5, reabertura do recibo antes da
+  autorização e abertura da versão 2 pelo link estável. A transação continuou
+  igual à guardada antes do F5. Há apenas os mesmos dois recibos relacionados
+  nesta aplicação. Falta o ciclo de restauro 1 → 2 com Kastle nesta origem.
+
+As provas detalhadas permanecem em `.local/review/`, fora do Git. A indicação de cópias na UI exige a sua própria
 verificação recente; não deve ser interpretada como uma garantia de retenção.
 
 ### Dependência externa ainda por resolver
