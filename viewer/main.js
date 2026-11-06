@@ -1,7 +1,7 @@
 import {PeerClient,WorkerClient} from '../src/peer-client.js';
 import {retrieveFile} from '../src/peer-transfer.js';
 import {validateManifest} from '../protocol/manifest.js';
-import {parseViewerLink,verifyViewerOrigin} from './policy.js';
+import {parseViewerLink,verifyViewerOrigin,recoverViewerBootstrap} from './policy.js';
 import {saveBundle,bundleKey,readBundle,activeBundle} from './cache.js';
 import {prepareBundle} from './resources.js';
 import {chooseResolvedHead} from './heads.js';
@@ -32,6 +32,7 @@ async function open(){
  if(busy)return;busy=true;$('retry').hidden=true;$('error').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
  for(const client of clients)client.close();clients.length=0;
  try{
+  if(location.pathname!=='/_viewer/'||!location.hash)history.replaceState(null,'',recoverViewerBootstrap(location,await activeBundle()));
   config=parseViewerLink(location);verifyViewerOrigin(location.hostname,config.network,config.application?.rootManifestId||config.id,Boolean(config.application));document.documentElement.lang=config.language;document.title=config.name+' · CellCloud';$('name').textContent=config.name;$('technical-label').textContent=text('Dados de verificação','Verification details');
   status('A verificar identidade e manifesto nos peers…','Checking peer identity and manifest…');let publication,lastError,headResult;
   const resolutions=[],minimum=config.application?(await activeBundle())?.application:null;
@@ -47,18 +48,18 @@ async function open(){
     const target=await storageTarget(entry.length);targets.push(target);
     try{await retrieveFile({peers:clients,worker,id:config.id,fileIndex:index,write:target.write,progress});files.push({index,blob:await target.finish()});}catch(error){await target.abort();throw error;}
    }
-   record={version:1,key:bundleKey(config.network,config.id),id:config.id,network:config.network,manifest:publication.manifest,files};
+   record={version:1,key:bundleKey(config.network,config.id),id:config.id,network:config.network,manifest:publication.manifest,files,bootstrap:location.href};
    status('A guardar conteúdo público verificado neste browser…','Caching verified public content in this browser…');
    if(headResult){record.application={records:headResult.records};record.bootstrap=location.href;}
    await saveBundle(record);
   }finally{for(const target of targets)await target.dispose();}}
-  if(headResult&&cached){record={...record,application:{records:headResult.records},bootstrap:location.href};await saveBundle(record);}
+  if(cached){record={...record,...(headResult?{application:{records:headResult.records}}:{}),bootstrap:location.href};await saveBundle(record);}
   status('A validar os recursos do site…','Validating website resources…');prepared=await prepareBundle(record,config.network,config.id);
   if(prepared.web){const controller=await serviceWorkerReady();
    if(headResult)await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('VIEWER_NAVIGATION_TIMEOUT'));},10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error(event.data?.error||'VIEWER_NAVIGATION_REJECTED'));};controller.postMessage({operation:'openVerifiedHead',id:config.id,path:config.path},[channel.port2]);});
-   status('Site verificado. A abrir…','Website verified. Opening…');location.replace(headResult?config.path:'/');}
+   status('Site verificado. A abrir…','Website verified. Opening…');location.replace(config.path);}
   else await showDrive();
- }catch(error){$('error').hidden=false;$('error').textContent=text('Não foi possível abrir o conteúdo: ','Unable to open content: ')+(error.message||String(error));$('retry').hidden=false;$('retry').textContent=text('Repetir leitura existente','Retry existing retrieval');$('progress').hidden=true;status('Nenhum pagamento ou pedido à carteira é feito pelo visualizador.','The viewer does not make payments or wallet requests.');}
+ }catch(error){$('error').hidden=false;$('error').textContent=error.message==='VIEWER_ORIGINAL_LINK_REQUIRED'?text('Abre primeiro o link P2P completo, copiado da app, neste navegador. Não é necessário repetir upload ou pagamento.','First open the full P2P link copied from the app in this browser. No new upload or payment is needed.'):text('Não foi possível abrir o conteúdo: ','Unable to open content: ')+(error.message||String(error));$('retry').hidden=false;$('retry').textContent=text('Repetir leitura existente','Retry existing retrieval');$('progress').hidden=true;status('Nenhum pagamento ou pedido à carteira é feito pelo visualizador.','The viewer does not make payments or wallet requests.');}
  finally{busy=false;worker?.close();worker=null;for(const client of clients)client.close();clients.length=0;}
 }
 $('retry').onclick=open;

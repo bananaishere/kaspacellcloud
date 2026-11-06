@@ -10,7 +10,10 @@ export async function startViewerServer({root,port=5192,host='127.0.0.1',domain=
    const url=new URL(req.url,'http://'+req.headers.host),suffix='.'+domain;
    if(!url.hostname.endsWith(suffix)||!/^(tn10|main)-(?:a-)?[a-f0-9]{32}$/.test(url.hostname.slice(0,-suffix.length))){res.writeHead(403).end('Publication-specific viewer hostname required');return;}
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
-   const relative=allowed.get(url.pathname);if(!relative){res.writeHead(404).end('Reopen the original P2P viewer link to reconstruct this site.');return;}
+   // Ctrl+F5 can reach HTTP without the worker. Serve the isolated bootstrap
+   // for document navigation only; missing scripts/API/files remain 404.
+   const navigation=req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document'&&req.headers.accept?.includes('text/html');
+   const relative=allowed.get(url.pathname)||(!url.pathname.startsWith('/_viewer/')&&navigation?'_viewer/index.html':null);if(!relative){res.writeHead(404).end('Reopen the original P2P viewer link to reconstruct this site.');return;}
    const bytes=await fs.readFile(path.join(root,relative)),ext=path.extname(relative);res.setHeader('Content-Type',ext==='.js'?'text/javascript; charset=utf-8':ext==='.css'?'text/css; charset=utf-8':'text/html; charset=utf-8');
    if(url.pathname==='/viewer-sw.js')res.setHeader('Service-Worker-Allowed','/');res.writeHead(200).end(req.method==='HEAD'?undefined:bytes);
   }catch{res.writeHead(404).end('Viewer resource unavailable');}

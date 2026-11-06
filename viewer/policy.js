@@ -26,6 +26,17 @@ export function parseViewerLink(location){
  return {id:root?null:id,...(root?{application:{rootManifestId:root,author:args.get('author')}}:{}),path:navigationPath(args.get('path')||'/'),network:networkId(args.get('network')),name:(args.get('name')||'CellCloud').slice(0,80),language:args.get('lang')==='pt'?'pt':'en',peers:validatePeers(JSON.parse(args.get('peers')||'null'),{secureContext:location.protocol==='https:'})};
 }
 export function verifyViewerOrigin(hostname,network,id,application=false){if(!isDigest(id)||hostname.split('.')[0]!==((networkId(network)==='testnet-10'?'tn10':'main')+'-'+(application?'a-':'')+id.slice(0,32)))throw Error('VIEWER_PUBLICATION_ORIGIN_MISMATCH');}
+// Hard reload may bypass the Service Worker. Recover only a previously saved
+// bootstrap on this exact publication origin; never guess peers or an author.
+export function recoverViewerBootstrap(location,active){
+ if(!active?.bootstrap)throw Error('VIEWER_ORIGINAL_LINK_REQUIRED');
+ const current=new URL(location.href),bootstrap=new URL(active.bootstrap),config=parseViewerLink(bootstrap);
+ if(bootstrap.origin!==current.origin||bootstrap.pathname!=='/_viewer/'||config.network!==active.network)throw Error('INVALID_BOOTSTRAP');
+ verifyViewerOrigin(current.hostname,config.network,config.application?.rootManifestId||config.id,Boolean(config.application));
+ if(active.application){if(config.application?.rootManifestId!==active.application.rootManifestId||config.application.author!==active.application.author)throw Error('INVALID_BOOTSTRAP');}
+ else if(config.application||config.id!==active.id)throw Error('INVALID_BOOTSTRAP');
+ const args=new URLSearchParams(bootstrap.hash.slice(1));args.set('path',navigationPath(current.pathname.startsWith('/_viewer/')?'/':current.pathname+current.search));bootstrap.hash=args.toString();return bootstrap.href;
+}
 export function readOnlyViewerOrigin(origin,templates=[]){
  try{const url=new URL(origin);if(url.origin!==origin)return false;const site=url.hostname.split('.')[0];if(!/^(tn10|main)-(?:a-)?[a-f0-9]{32}$/.test(site))return false;return templates.some(template=>viewerBase(template,'http://127.0.0.1:5191').replace('{site}',site)===origin);}catch{return false;}
 }

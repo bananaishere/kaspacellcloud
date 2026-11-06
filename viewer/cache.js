@@ -28,7 +28,7 @@ export async function saveBundle(record){
   const active=tx.objectStore('active'),request=active.get('root');
   request.onsuccess=()=>{try{
    if(head&&request.result?.application)verifyHeadChain(record.application.records,{minimum:request.result.application});
-   tx.objectStore(STORE).put(record);active.put({network:record.network,id:record.id,...(head?{application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof},bootstrap:record.bootstrap}:{})},'root');
+   tx.objectStore(STORE).put(record);active.put({network:record.network,id:record.id,...(record.bootstrap?{bootstrap:record.bootstrap}:{}),...(head?{application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}}:{})},'root');
   }catch{tx.abort();}};
   tx.oncomplete=resolve;tx.onerror=()=>reject(Error('VIEWER_CACHE_WRITE_FAILED'));tx.onabort=()=>reject(Error('VERSION_CONSISTENCY_ERROR'));
  });}finally{db.close();}

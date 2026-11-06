@@ -248,3 +248,21 @@ for KasWare on the direct P2P path. It is not a confirmed payment for this
 publication; explicit submission was deliberately left to the user. No agent
 wallet approval, signature or broadcast was performed. Kastle coverage on this
 new path remains a separate manual check.
+
+## Recarregamento forçado (Ctrl+F5)
+
+O servidor do visualizador entrega o bootstrap isolado quando uma navegação HTML
+chega diretamente a `/` ou a uma rota interna sem passar pelo Service Worker.
+O bootstrap recupera do IndexedDB o link completo previamente guardado, valida
+a origem, rede, manifesto/autor e peers fixados, preserva o caminho e volta a
+verificar o estado assinado antes de abrir o site. Não pede assinatura, upload
+ou pagamento. Assets ausentes, APIs e origens de publicação inválidas continuam
+recusados; o fallback não serve ficheiros da app da carteira.
+
+Num navegador novo ou depois de apagar os dados do site é necessário abrir uma
+vez o link P2P completo: o visualizador não inventa o autor nem os peers a partir
+do prefixo curto do hostname. É mostrada uma instrução para reabrir esse link.
+
+Correção de 6 novembro 2026: 195 testes aprovados e build concluída. O ensaio
+HTTP cobre navegação direta sem Service Worker; a recuperação do link guardado
+foi confirmada no navegador com o site restaurado da versão 2.

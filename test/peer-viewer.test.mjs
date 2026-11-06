@@ -4,7 +4,7 @@ import AdmZip from 'adm-zip';
 import {analyseFiles} from '../protocol/manifest.js';
 import {inspectZip,extractZipEntry,crc32,VIEW_EXPANDED_LIMIT,VIEW_FILE_LIMIT} from '../viewer/zip.js';
 import {prepareBundle,serveResource} from '../viewer/resources.js';
-import {viewerLink,parseViewerLink,verifyViewerOrigin,readOnlyViewerOrigin,resourceName} from '../viewer/policy.js';
+import {viewerLink,parseViewerLink,verifyViewerOrigin,readOnlyViewerOrigin,resourceName,recoverViewerBootstrap} from '../viewer/policy.js';
 import {bundleKey} from '../viewer/cache.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -66,6 +66,28 @@ test('isolated static viewer serves only bootstrap assets on publication hostnam
  const response=await fetch(origin+'/_viewer/',{headers});assert.equal(response.status,200);assert.match(response.headers.get('Content-Security-Policy'),/form-action 'none'/);assert.equal(response.headers.get('Cross-Origin-Resource-Policy'),'same-origin');
  const script=await fetch(origin+'/viewer-sw.js',{headers});assert.equal(script.headers.get('Service-Worker-Allowed'),'/');assert.match(script.headers.get('Content-Type'),/javascript/);
  for(const endpoint of ['/runtime.js','/main.js','/api/status','/kaspa-sdk/kaspa.js'])assert.equal((await fetch(origin+endpoint,{headers})).status,404);
+ const navigationHeaders={...headers,Accept:'text/html','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
+ for(const endpoint of ['/','/dashboard?tab=files']){const recovered=await fetch(origin+endpoint,{headers:navigationHeaders});assert.equal(recovered.status,200);assert.equal(await recovered.text(),'<h1>Viewer</h1>');assert.match(recovered.headers.get('Content-Type'),/text\/html/);}
+ assert.equal((await fetch(origin+'/missing.js',{headers:{...navigationHeaders,'Sec-Fetch-Dest':'script'}})).status,404);
+ assert.equal((await fetch(origin+'/_viewer/missing.js',{headers:navigationHeaders})).status,404);
  assert.equal((await fetch(origin+'/_viewer/',{headers:{Host:'127.0.0.1:'+server.port}})).status,403);
  assert.equal((await fetch(origin+'/_viewer/',{headers,method:'POST'})).status,405);
+});
+
+test('hard reload recovers exact signed-app identity, pinned peers and current route without inventing payment authority',()=>{
+ const application={rootManifestId:id,author:pin},bootstrap=viewerLink({appOrigin:'http://127.0.0.1:5191',network:'testnet-10',application,name:'Recovery',peers:[{url:'ws://127.0.0.1:6191/peer',nodeId:pin}],language:'pt'}),active={network:'testnet-10',id:'ef'.repeat(32),application,bootstrap};
+ const location=new URL('/dashboard?tab=files',bootstrap),result=new URL(recoverViewerBootstrap(location,active)),config=parseViewerLink(result);
+ assert.equal(result.origin,location.origin);assert.equal(result.pathname,'/_viewer/');assert.equal(config.path,'/dashboard?tab=files');assert.deepEqual(config.application,application);assert.deepEqual(config.peers,parseViewerLink(new URL(bootstrap)).peers);assert.equal(config.language,'pt');
+ assert.throws(()=>recoverViewerBootstrap(location,null),/ORIGINAL_LINK_REQUIRED/);
+ assert.throws(()=>recoverViewerBootstrap(location,{...active,bootstrap:bootstrap.replace('viewer.localhost','other.localhost')}),/INVALID_BOOTSTRAP/);
+ assert.throws(()=>recoverViewerBootstrap(location,{...active,network:'mainnet'}),/INVALID_BOOTSTRAP/);
+ assert.throws(()=>recoverViewerBootstrap(location,{...active,application:{...application,author:'11'.repeat(32)}}),/INVALID_BOOTSTRAP/);
+ assert.throws(()=>recoverViewerBootstrap(new URL(bootstrap.replace(id.slice(0,32),'12'.repeat(16))),active),/INVALID_BOOTSTRAP/);
+});
+
+test('immutable content hard reload retains manifest binding and rejects a guessed or different publication',()=>{
+ const bootstrap=viewerLink({appOrigin:'http://127.0.0.1:5191',network:'testnet-10',id,peers:[{url:'ws://127.0.0.1:6191/peer',nodeId:pin}]}),active={network:'testnet-10',id,bootstrap},location=new URL('/settings?lang=pt',bootstrap);
+ assert.equal(parseViewerLink(new URL(recoverViewerBootstrap(location,active))).path,'/settings?lang=pt');
+ assert.throws(()=>recoverViewerBootstrap(location,{...active,id:pin}),/INVALID_BOOTSTRAP/);
+ assert.throws(()=>recoverViewerBootstrap(location,{...active,application:{rootManifestId:id,author:pin}}),/INVALID_BOOTSTRAP/);
 });
