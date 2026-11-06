@@ -15,9 +15,13 @@ foi executado pelo utilizador em Chrome, no mesmo computador dos peers:
 - Os dados persistidos contêm os dois recibos relacionados (CREATE e UPDATE),
   ambos confirmados. A verificação não iniciou assinaturas ou envios. Isto não é
   uma auditoria de todas as transações da carteira.
+- Restauro concluído: revisão 3 ROLLBACK para o conteúdo da versão 1 e revisão 4
+  ROLLBACK para o conteúdo da versão 2. As duas revisões foram verificadas
+  criptograficamente nos dois peers; o utilizador confirmou o funcionamento.
+  O endereço permaneceu igual e os registos relacionados continuam a conter
+  apenas os mesmos dois recibos pagos, sem novo upload ou pagamento no restauro.
 
-As provas detalhadas permanecem em `.local/review/`, fora do Git. O próximo
-ensaio é restauro 1 → 2 pelo preview, sem novo pagamento. Falta repetir o
+As provas detalhadas permanecem em `.local/review/`, fora do Git. Falta repetir o
 percurso nesta origem com Kastle. A indicação de cópias na UI exige a sua própria
 verificação recente; não deve ser interpretada como uma garantia de retenção.
 
