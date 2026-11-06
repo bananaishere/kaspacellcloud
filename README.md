@@ -1,5 +1,10 @@
 # Kaspa CellCloud
 
+**Nó autónomo:** preparado o pacote para um repositório separado
+`kaspa-cellcloud-node`, com CLI de operador, configuração, diagnóstico, backup,
+SDK e testes. Instalação independente e 22 testes aprovados, sem dados privados.
+O repositório remoto ainda não foi criado. [Preparação e publicação](docs/NODE_REPOSITORY.md).
+
 **Visualizador — 6 novembro 2026:** recuperação automática no recarregamento
 forçado (Ctrl+F5), incluindo worker já ativo sem controlador e uma navegação
 normal limitada se necessário. Preserva origem, rota, autor e peers guardados,
