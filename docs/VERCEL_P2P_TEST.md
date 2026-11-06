@@ -30,7 +30,17 @@ O utilizador repetiu CREATE e UPDATE com Kastle nesta origem de preview:
 - O utilizador confirmou explicitamente F5, reabertura do recibo antes da
   autorização e abertura da versão 2 pelo link estável. A transação continuou
   igual à guardada antes do F5. Há apenas os mesmos dois recibos relacionados
-  nesta aplicação. Falta o ciclo de restauro 1 → 2 com Kastle nesta origem.
+  nesta aplicação.
+- Ciclo de restauro Kastle concluído: revisão 3 para a versão 1 original e
+  revisão 4 para a versão 2 já paga. A cadeia completa de assinaturas e a mesma
+  prova ativa foram verificadas nos dois peers, incluindo o destino intermédio
+  da revisão 3. O utilizador confirmou que ambos os restauros funcionaram.
+  O link manteve-se e os mesmos dois recibos foram reutilizados.
+
+Este ciclo funcional público de CREATE, UPDATE, retoma após F5 e restauro está
+concluído para KasWare e Kastle no preview com peers locais. Não cobre a migração
+de Cofres para o transporte P2P nem comprova acesso WAN ou disponibilidade com
+este computador desligado. Mainnet permanece desativada.
 
 As provas detalhadas permanecem em `.local/review/`, fora do Git. A indicação de cópias na UI exige a sua própria
 verificação recente; não deve ser interpretada como uma garantia de retenção.
