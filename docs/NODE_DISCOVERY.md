@@ -35,10 +35,9 @@ Executar um daemon isolado não o torna visível aos restantes utilizadores.
 O operador precisa de um endpoint alcançável, identidade pública, origem da app
 autorizada e um primeiro contacto com a rede. Os vizinhos de replicação continuam
 a ser configurados e autenticados pelos operadores; esta interface não altera
-essas permissões. O formulário GitHub prepara uma candidatura para revisão.
+essas permissões. O formulário GitHub prepara o registo público do perfil. A app recolhe automaticamente os registos abertos, sem exigir um novo commit por operador.
 
-O diretório público ainda está vazio. Não existe, nesta revisão, um primeiro nó
-externo público disponível para ligar automaticamente todos os visitantes da Vercel.
+O diretório inicial pode estar vazio. A app consulta também os registos públicos no GitHub, aproximadamente a cada dois minutos, sem credenciais. Cada perfil continua a exigir um handshake independente antes de contar como ativo. Uma falha do feed mantém os contactos conhecidos e é apresentada separadamente da disponibilidade.
 
 ## Verificação local
 
@@ -50,3 +49,9 @@ persistência da identidade, anúncios inválidos, conflitos, cancelamento e lim
 Este resultado confirma disponibilidade observada neste computador. Não prova
 máquinas independentes, retenção futura, remuneração dos operadores ou alcance WAN.
 Mainnet permanece desativada.
+
+## Versão pública
+
+O build Production da Vercel ativa o modo `publicTestnet`. Não consulta a API do laboratório, não usa o gateway local e não permite ligações a nós loopback/LAN. O frontend completo mantém a carteira nativa e o percurso P2P; não é a página restrita de operadores. A página Nós e a Visão geral mostram a disponibilidade verificada. Sem registos disponíveis, mostram zero, sem inventar nós.
+
+A configuração e o guia dos operadores estão em [PUBLIC_TESTNET.md](PUBLIC_TESTNET.md). O GitHub é um canal inicial de descoberta, não o armazenamento dos ficheiros. Publicar um perfil não atribui confiança de replicação nem autorização de upload.

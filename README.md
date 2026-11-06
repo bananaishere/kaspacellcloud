@@ -1,10 +1,13 @@
 # Kaspa CellCloud
 
+**Testnet pública:** [Abrir a app](https://kaspacellcloud.vercel.app/) · [Registar um nó](https://kaspacellcloud.vercel.app/#nodes) · [Guia de operadores](docs/PUBLIC_TESTNET.md). O build público usa nós da comunidade, sem API ou gateway do computador de desenvolvimento. A página Nós recolhe registos públicos e verifica automaticamente a disponibilidade. Sem nós disponíveis, mostra zero. Mainnet desativada.
+
+
 **Nó autónomo:** preparado o pacote para um repositório separado
 `kaspa-cellcloud-node`, com CLI de operador, configuração, diagnóstico, backup,
 SDK e testes. Instalação independente e 22 testes aprovados, sem dados privados.
 Repositório: [kaspa-cellcloud-node](https://github.com/bananaishere/kaspa-cellcloud-node),
-versão experimental `v0.2.0-testnet.1`, licença MIT e Mainnet desativada.
+versão experimental `v0.2.0-testnet.2`, licença MIT e Mainnet desativada.
 [Preparação e publicação](docs/NODE_REPOSITORY.md).
 
 **Visualizador — 6 novembro 2026:** recuperação automática no recarregamento

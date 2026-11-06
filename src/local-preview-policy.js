@@ -1,8 +1,10 @@
 import {isDigest} from '../protocol/integrity.js';
 import {peerUrl} from '../protocol/wire.js';
+import {publicPeerUrl} from './public-testnet.js';
 
 export function browserPeerPolicy({config,origin,url,network,pin,approved=false}){
  const secureContext=new URL(origin).protocol==='https:',localPreview=config?.privateLocalTestnetPreview===true;
+ if(config?.publicTestnet){if(network!=='testnet-10')throw Error('PUBLIC_TESTNET_ONLY');publicPeerUrl(url);}
  if(localPreview&&network!=='testnet-10')throw Error('LOCAL_PREVIEW_TESTNET_ONLY');
  const endpoint=new URL(url);
  if(secureContext&&endpoint.protocol==='ws:'&&localPreview){

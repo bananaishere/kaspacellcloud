@@ -1,5 +1,5 @@
 // Reuse the approved preview markup so visual changes have one source of truth.
-export function appShell(preview,{communityTestnet=false}={}){
+export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
@@ -34,6 +34,7 @@ export function appShell(preview,{communityTestnet=false}={}){
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
   if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
+  if(publicTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app public-testnet">').replace('CELLCLOUD / LOCAL LAB','CELLCLOUD / TESTNET').replace('<span class="status-badge">LOCAL</span>','<span class="status-badge">P2P</span>');}
   // A dedicated mount at the bottom of each page keeps help below every flow,
   // including panels rendered later through React portals.
   html=html.replace(/(<section class="page(?: active)?" data-section="([^"]+)">)([\s\S]*?)(<\/section>)/g,(_,open,page,body,close)=>open+body+'<div class="page-help-mount" id="page-help-'+page+'"></div>'+close);

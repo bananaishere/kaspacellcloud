@@ -9,7 +9,7 @@ const exec=promisify(execFile),root=path.resolve(import.meta.dirname,'..');
 const tests=['test/peer-codec.test.mjs','test/peer-node.test.mjs','test/operator-node.test.mjs','test/peer-backup.test.mjs','test/peer-replication.test.mjs'];
 const entries=['peer/cli.mjs','scripts/prepare-peer-config.mjs','scripts/peer-backup.mjs',...tests];
 const dependencies=['@noble/curves','@noble/hashes','ws'];
-const releaseVersion='0.2.0-testnet.1';
+const releaseVersion='0.2.0-testnet.2';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const safe=file=>typeof file==='string'&&!path.isAbsolute(file)&&!file.includes('\\')&&file.split('/').every(p=>p&&p!=='.'&&p!=='..'&&!p.startsWith('.'));
 async function bytes(file){const absolute=path.join(root,file),stat=await fs.lstat(absolute);if(!stat.isFile()||stat.isSymbolicLink())throw Error('UNSAFE_NODE_EXPORT_SOURCE');return fs.readFile(absolute);}
@@ -38,7 +38,7 @@ export async function exportNode(destination){
   if(!safe(file)||file.includes('/'))throw Error('UNSAFE_VENDOR_MANIFEST');
   const content=await bytes('vendor/kaspa/'+file);if(sums[file]&&sha(content)!==sums[file])throw Error('NODE_SDK_CHECKSUM_MISMATCH');files.set('vendor/kaspa/'+file,content);
  }
- for(const[from,to]of [['node-package/README.md','README.md'],['node-package/LICENSE','LICENSE'],['node-package/SECURITY.md','SECURITY.md'],['node-package/bin/cellcloud-node.mjs','bin/cellcloud-node.mjs'],['node-package/verify-release.mjs','scripts/verify-release.mjs'],['node-package/ci.yml','.github/workflows/check.yml'],['docs/OPERATOR_NODE.md','docs/OPERATOR_NODE.md'],['docs/NODE_REPOSITORY.md','docs/NODE_REPOSITORY.md']])files.set(to,await bytes(from));
+ for(const[from,to]of [['node-package/README.md','README.md'],['node-package/LICENSE','LICENSE'],['node-package/SECURITY.md','SECURITY.md'],['node-package/bin/cellcloud-node.mjs','bin/cellcloud-node.mjs'],['node-package/verify-release.mjs','scripts/verify-release.mjs'],['node-package/ci.yml','.github/workflows/check.yml'],['node-package/testnet-node.yml','.github/ISSUE_TEMPLATE/testnet-node.yml'],['docs/OPERATOR_NODE.md','docs/OPERATOR_NODE.md'],['docs/PUBLIC_TESTNET.md','docs/PUBLIC_TESTNET.md'],['docs/NODE_REPOSITORY.md','docs/NODE_REPOSITORY.md']])files.set(to,await bytes(from));
  const pkg={name:'kaspa-cellcloud-node',version:releaseVersion,private:true,type:'module',license:'MIT',bin:{'cellcloud-node':'bin/cellcloud-node.mjs'},engines:parent.engines,packageManager:parent.packageManager,scripts:{start:'node bin/cellcloud-node.mjs start',init:'node bin/cellcloud-node.mjs init',check:'node bin/cellcloud-node.mjs check',doctor:'node bin/cellcloud-node.mjs doctor','peer-node':'node peer/cli.mjs',verify:'node scripts/verify-release.mjs',test:'node --test test/*.test.mjs'},dependencies:Object.fromEntries(dependencies.map(name=>[name,parent.dependencies[name]]))};
  files.set('package.json',Buffer.from(JSON.stringify(pkg,null,2)+'\n'));
  files.set('.gitignore',Buffer.from('node_modules/\n.local/\n.env*\n*.private.json\n*.log\ncellcloud-node*.json\n*.pem\n*.key\n'));

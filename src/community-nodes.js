@@ -1,5 +1,5 @@
 import {isDigest} from '../protocol/integrity.js';
-import {peerUrl} from '../protocol/wire.js';
+import {publicPeerUrl} from './public-testnet.js';
 import {probeNode} from './node-topology.js';
 
 export const DIRECTORY_LIMIT=16,STATUS_MAX_AGE=90000;
@@ -8,10 +8,9 @@ export function nodeProfile(input){
  if(!input||Array.isArray(input)||typeof input!=='object'||Object.keys(input).some(key=>!['version','networkId','name','url','nodeId'].includes(key)))throw Error('PUBLIC_PROFILE_FIELDS_ONLY');
  if(input.version!==1||input.networkId!=='testnet-10')throw Error('TESTNET_PROFILE_REQUIRED');
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>60||!isDigest(input.nodeId))throw Error('NODE_NAME_AND_ID_REQUIRED');
- const endpoint=peerUrl(input.url,{secureContext:true}),url=new URL(endpoint),host=url.hostname.replace(/\.$/,'');
+ const endpoint=publicPeerUrl(input.url);
  // Community announcements use public DNS names with TLS. Local/LAN endpoints
  // remain in the separate laboratory connection, never in the public directory.
- if(!host.includes('.')||host.startsWith('[')||/^[\d.]+$/.test(host)||/(^|\.)(localhost|local|internal|lan|home|invalid|test)$/.test(host))throw Error('PUBLIC_WSS_HOSTNAME_REQUIRED');
  return {version:1,networkId:'testnet-10',name:input.name.trim(),url:endpoint,nodeId:input.nodeId};
 }
 export function nodeDirectory(input){
@@ -23,7 +22,7 @@ export function storeNodeProfiles(storage,profiles){const checked=nodeDirectory(
 export function parseNodeProfile(text){if(typeof text!=='string'||text.length>4096)throw Error('PUBLIC_PROFILE_LIMIT');let value;try{value=JSON.parse(text);}catch{throw Error('INVALID_PUBLIC_PROFILE_JSON');}return nodeProfile(value);}
 export function nodeSubmissionUrl(value){
  const profile=nodeProfile(value),url=new URL('https://github.com/bananaishere/kaspa-cellcloud-node/issues/new');
- url.search=new URLSearchParams({title:'[Testnet node] '+profile.name,body:'CellCloud Testnet-10 node candidate\n\nPublic profile (no token, private key or seed):\n```json\n'+JSON.stringify(profile,null,2)+'\n```\n\nThis is a request for review, not automatic admission or a promise of rewards. Maintainers must independently verify the signed handshake and external reachability.\n'}).toString();return url.href;
+ url.search=new URLSearchParams({title:'[Testnet node] '+profile.name,body:'CellCloud Testnet-10 node candidate\n\nPublic profile (no token, private key or seed):\n```json\n'+JSON.stringify(profile,null,2)+'\n```\n\nThis is a public node registration, not automatic admission to trusted replication or a promise of rewards. The app discovers open registrations and independently verifies each signed handshake and pinned identity.\n'}).toString();return url.href;
 }
 export async function checkCommunityNode(value,{approved=false,makePeer,now=Date.now,signal}={}){
  const profile=nodeProfile(value);if(!approved)throw Error('NODE_CHECK_CLICK_REQUIRED');if(signal?.aborted)throw Error('NODE_CHECK_CANCELLED');

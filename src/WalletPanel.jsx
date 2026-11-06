@@ -1,3 +1,4 @@
+import {BrowserKaspaClient} from './peer-kaspa.js';
 import {X} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -13,10 +14,11 @@ import {publicationName,receiptMatchesPublication} from './publication-progress.
 import {verifyOwnershipManifest} from './ownership-client.js';
 import {updatePaymentAccess,ORIGINAL_PAYMENT_REQUIRED} from './update-payment-access.js';
 const kas=value=>{const n=BigInt(value),fraction=(n%100000000n).toString().padStart(8,'0').replace(/0+$/,'');return (n/100000000n)+(fraction?'.'+fraction:'')+' tKAS';};
-export function WalletPanel({visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,checkoutProgress,onPause,onReceipt,onBusyChange,onOriginalPayment}){
+export function WalletPanel({browserOnly=false,visible,paymentVisible=false,deployVisible=false,flowLocation='deploy',openRequest=0,service,tier,onWallet,sharedConnection,paymentRequest,receipts=[],names=[],completion,checkoutProgress,onPause,onReceipt,onBusyChange,onOriginalPayment}){
   const [signedReview,setSignedReview]=useState(null);
   const [manifestProof,setManifestProof]=useState(null);
 
+  const publicRpc=useRef(null);
   const picker=useRef(null),pickerTrigger=useRef(null),checkout=useRef(null);
   const connection=useRef(null),[wallet,setWallet]=useState(null),[detected,setDetected]=useState([]),[config,setConfig]=useState(null),[message,setMessage]=useState(''),[configError,setConfigError]=useState(''),[busy,setBusy]=useState(false),[manifestId,setManifestId]=useState(''),[review,setReview]=useState(null),[approved,setApproved]=useState(false),[clock,setClock]=useState(Date.now());
   const publication=service?.deployments.find(d=>d.id===manifestId),paymentTier=paymentRequest?.updateIntent?'UPDATE':publication?.recommendedTier,updateRequested=Boolean(paymentRequest?.updateIntent)||tier==='UPDATE';
@@ -33,7 +35,9 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     window.addEventListener('focus',detect);window.addEventListener('kasware#initialized',detect);window.addEventListener('kastle#initialized',detect);
     return()=>{live=false;if(sharedConnection?.current===c)sharedConnection.current=null;clearInterval(timer);window.removeEventListener('focus',detect);window.removeEventListener('kasware#initialized',detect);window.removeEventListener('kastle#initialized',detect);c.dispose();};
   },[onWallet,sharedConnection]);
-  useEffect(()=>{if(!visible&&!paymentVisible&&!deployVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,deployVisible,service]);
+  useEffect(()=>{if(browserOnly||!visible&&!paymentVisible&&!deployVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,deployVisible,service,browserOnly]);
+  useEffect(()=>()=>publicRpc.current?.close(),[]);
+  async function publicRead(operation,args=[]){publicRpc.current||=new BrowserKaspaClient();return publicRpc.current.call(operation,{network:'testnet-10',args});}
   function openPicker(){setDetected(detectWallets(window).map(({id,name})=>({id,name})));if(picker.current&&!picker.current.open){setMessage('');pickerTrigger.current=document.activeElement;picker.current.showModal();}}
   useEffect(()=>{if(openRequest>0)openPicker();},[openRequest]);
   useEffect(()=>{setReview(null);setSignedReview(null);setManifestProof(null);setApproved(false);},[manifestId,tier,paymentTier,publication?.sizeBytes]);
@@ -69,7 +73,7 @@ export function WalletPanel({visible,paymentVisible=false,deployVisible=false,fl
     <details className="account-details"><summary>Conta, saldo e rede</summary>
     {!detected.length&&<p className="text-sm text-slate-400">KasWare e Kastle não foram detetadas. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.</p>}
     {wallet&&<div className="publication-entry"><strong>{wallet.name} · {wallet.network}</strong><code>{wallet.address}</code></div>}
-    <div className="publication-actions"><button disabled={busy||!config?.rpcConfigured} onClick={()=>run(async()=>{const result=await request('kaspa/status',{});setMessage('RPC testnet-10 sincronizado. DAA '+result.virtualDaaScore+'. Apenas leitura.');})}>Verificar rede testnet</button><button disabled={busy||wallet?.network!=='testnet-10'||!config?.rpcConfigured} onClick={()=>run(async()=>{const current=await connection.current.current();const result=await request('kaspa/snapshot',{address:current.address});await connection.current.current();setMessage('Saldo elegível confirmado: '+kas(result.balanceSompi)+' · '+result.utxoCount+' UTXO(s).');})}>Consultar saldo testnet</button></div>
+    <div className="publication-actions"><button disabled={busy||!browserOnly&&!config?.rpcConfigured} onClick={()=>run(async()=>{const result=browserOnly?await publicRead('status'):await request('kaspa/status',{});setMessage('RPC testnet-10 sincronizado. DAA '+result.virtualDaaScore+'. Apenas leitura.');})}>Verificar rede testnet</button><button disabled={busy||wallet?.network!=='testnet-10'||!browserOnly&&!config?.rpcConfigured} onClick={()=>run(async()=>{const current=await connection.current.current();const result=browserOnly?await publicRead('snapshot',[current.address]):await request('kaspa/snapshot',{address:current.address});await connection.current.current();setMessage('Saldo elegível confirmado: '+kas(result.balanceSompi)+' · '+(result.utxoCount??result.utxos?.length??0)+' UTXO(s).');})}>Consultar saldo testnet</button></div>
     {config&&!config.rpcConfigured&&<p className="text-sm text-slate-400">RPC testnet ainda por configurar. A ligação à extensão pode ser testada localmente.</p>}
     {wallet&&wallet.network!=='testnet-10'&&<p className="text-sm text-slate-400">Seleciona testnet-10 na carteira e volta a ligá-la para rever transações de teste.</p>}
     </details>

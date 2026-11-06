@@ -5,6 +5,7 @@ let accessToken='';
 export const setAccessToken=value=>{accessToken=value;};
 export function storageConnectionError(cause){return Object.assign(Error('Não foi possível contactar o armazenamento. Atualiza a ligação e consulta o estado antes de repetir a operação.'),{source:'storage',code:'STORAGE_CONNECTION_UNAVAILABLE',cause});}
 async function storageFetch(url,options={}){
+  if(window.CELLCLOUD_CONFIG?.publicTestnet)throw Error('PUBLIC_TESTNET_USES_COMMUNITY_NODES');
   const safeRead=!options.method||options.method==='GET';
   for(let attempt=0;;attempt++){
     try{
