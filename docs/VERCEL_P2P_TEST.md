@@ -1,4 +1,50 @@
-# Próximo ensaio: frontend Vercel e peers Testnet-10
+# Ensaio privado: frontend Vercel e peers locais Testnet-10
+
+## Preview para Deploy público P2P neste computador
+
+O utilizador confirmou em Chrome que o diagnóstico HTTPS conseguiu ler e verificar
+o ficheiro do nó local. A confirmação é manual; o browser integrado tinha terminado
+em timeout. Este resultado permite passar à validação do Deploy, não equivale a um
+pagamento concluído pelo novo preview.
+
+O opt-in `VITE_PRIVATE_LOCAL_TESTNET=true` é exclusivo da branch de preview
+`feature/browser-peer-protocol`. O build recusa este valor em produção ou fora
+de um ambiente Vercel preview. Não contém tokens nem ativa Mainnet.
+
+- A ligação WS a partir de HTTPS exige consentimento por sessão, Testnet-10 e
+  identidade esperada do nó. Só aceita loopback literal ou localhost; não aceita
+  LAN, WS público, credenciais ou tokens em URL. O transporte HTTPS normal mantém WSS.
+- Os peers originais usam 6091/6092, dados e chaves próprios; as cópias restauradas
+  são paradas antes do arranque para não duplicar identidades. Marcadores de
+  recuperação dos backups permanecem intactos.
+- O operador autoriza apenas a origem HTTPS exata do alias desta branch. Upload
+  continua a exigir o token privado, introduzido no campo protegido e apenas em
+  memória. Não colocar tokens no Git, Vercel, query string ou mensagens públicas.
+- O link abre por navegação o visualizador local isolado
+  `http://{site}.viewer.localhost:5192`. Cada publicação tem origem própria;
+  conteúdo enviado não é executado na origem que liga a carteira.
+- Cofres e endereços do percurso REST anterior não foram migrados. Os botões
+  correspondentes ficam indisponíveis neste preview, com explicação em Cofres;
+  continuam no ambiente local anterior.
+
+Alias do ensaio: https://kaspacellcloud-git-feature-browser-peer-protocol-bananalab360.vercel.app
+
+### Teste manual seguinte
+
+1. Neste computador, com os dois nós e o visualizador ligados, abrir o alias em
+   Chrome, entrar em Nós e conferir URL e identidade fornecidas pelo operador.
+2. Autorizar a sessão, carregar em Ligar nó e aceitar o pedido loopback do Chrome
+   se aparecer. Conferir a identidade assinada e introduzir o token local privado.
+3. Ligar KasWare ou Kastle em Testnet-10, usando uma conta distinta dos destinos.
+4. Em Deploy, selecionar um ficheiro público pequeno e dar um nome novo. Rever
+   preço, 95%/5%, taxa e manifesto; assinar e confirmar explicitamente o envio.
+5. Aguardar confirmação, autorizar autoria e abrir o link local. Verificar nome,
+   conteúdo e navegação. Testar depois UPDATE, retoma após F5 e recibo sem nova cobrança.
+
+O clique do utilizador inicia o socket; a permissão do browser não é contornada.
+Se o Chrome recusar ou não suportar a ligação, o teste para antes do pagamento.
+O PC e os nós devem permanecer ligados. Este modo não serve outros dispositivos
+nem é um ensaio WAN, serviço público persistente ou autorização para Mainnet.
 
 ## Ensaio de leitura preparado: `/peer-check.html`
 
@@ -20,7 +66,7 @@ intacto, e o ficheiro público Kastle já validado. A prova usa confirmação gu
 não uma nova consulta L1. Depois de validar a ligação no browser, definir o
 percurso final do visualizador e retomar os peers originais antes dos pagamentos.
 
-## Estado verificado em 6 novembro 2026
+## Estado anterior à preparação do novo preview (6 novembro 2026)
 
 - Ensaio local de backup/restauro concluído. O utilizador confirmou o site
   Kastle versão 1, navegação interna, F5 e Ctrl+F5 com apenas o peer B restaurado.
@@ -37,15 +83,15 @@ O transporte direto usa WebSocket e o visualizador tem uma origem própria por
 publicação. `VITE_API_URL` e `VITE_GATEWAY_URL` configuram o percurso REST
 anterior; não transformam esse percurso no novo transporte P2P.
 
-O código público atual exige WSS no contexto HTTPS e recusa um visualizador
+O modo público normal exige WSS no contexto HTTPS e recusa um visualizador
 HTTP/localhost num build Vercel. Um deploy do frontend, por si só, não resolve
 essa ligação. O modo normal precisa de peers WSS e de um domínio HTTPS isolado
 por publicação. Não reutilizar a origem da carteira para executar sites enviados.
 
 Para o primeiro ensaio privado neste computador, vale validar antes a alternativa
 de acesso loopback no Chrome: a documentação atual do browser admite WebSockets
-locais a partir de HTTPS mediante permissão do utilizador. Isto NÃO está ativado
-no frontend CellCloud atual. Uma eventual opção terá de ser explícita, restrita
+locais a partir de HTTPS mediante permissão do utilizador. O opt-in privado
+descrito acima foi preparado após essa leitura confirmada. A opção é explícita, restrita
 a Testnet-10, loopback literal/localhost, origem exata e identidade fixada, mantendo
 o token de escrita privado. Requer ensaio real no navegador e um tratamento claro
 da recusa da permissão. Não constitui compatibilidade garantida com todos os browsers.
