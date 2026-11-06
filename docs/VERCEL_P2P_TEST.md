@@ -1,11 +1,48 @@
 # Ensaio privado: frontend Vercel e peers locais Testnet-10
 
+## Resultados manuais e verificações — 6 novembro 2026
+
+Preview `4e02031`: build e 206 testes aprovados. O percurso orientado a KasWare
+foi executado pelo utilizador em Chrome, no mesmo computador dos peers:
+
+- CREATE público: pagamento de 50 tKAS confirmado no RPC, ZIP reconstruído nos
+  dois peers e autoria CREATE/revisão 1 verificada independentemente em ambos.
+- UPDATE: pagamento de 10 tKAS confirmado; após F5 o utilizador recuperou o recibo
+  em Apps por **Verify receipt**. A transação permaneceu a mesma.
+- Autorização UPDATE/revisão 2 verificada nos dois peers, com prova idêntica e
+  compromisso correspondente ao manifesto pago. O utilizador confirmou a versão
+  2 aberta no mesmo endereço estável.
+- Os dados persistidos contêm os dois recibos relacionados (CREATE e UPDATE),
+  ambos confirmados. A verificação não iniciou assinaturas ou envios. Isto não é
+  uma auditoria de todas as transações da carteira.
+
+As provas detalhadas permanecem em `.local/review/`, fora do Git. O próximo
+ensaio é restauro 1 → 2 pelo preview, sem novo pagamento. Falta repetir o
+percurso nesta origem com Kastle. A indicação de cópias na UI exige a sua própria
+verificação recente; não deve ser interpretada como uma garantia de retenção.
+
+### Dependência externa ainda por resolver
+
+O utilizador confirmou que ainda não tem operador externo. Não há um peer
+CellCloud WSS em máquina/rede independente provisionado por este ensaio. Para
+funcionar com este PC desligado, o conteúdo e os índices assinados têm de estar
+num nó externo ativo e ser recuperáveis através dele. Também é necessário um
+visualizador HTTPS isolado por publicação; o endereço `.viewer.localhost:5192`
+atual depende deste computador. Ver [preparação do visualizador](P2P_VIEWER.md#vercel-preparation).
+
+O [software público do nó](https://github.com/bananaishere/kaspa-cellcloud-node)
+e as [instruções de operador](OPERATOR_NODE.md) estão disponíveis. A existência
+do repositório não significa que exista uma rede de operadores ativa. Não foram
+contratados serviços, criados túneis, ativados pagamentos Mainnet ou alterada a
+produção. O teste externo só poderá começar quando houver uma máquina/operador
+e endpoints fornecidos e verificados; os ensaios locais não o substituem.
+
 ## Preview para Deploy público P2P neste computador
 
 O utilizador confirmou em Chrome que o diagnóstico HTTPS conseguiu ler e verificar
 o ficheiro do nó local. A confirmação é manual; o browser integrado tinha terminado
-em timeout. Este resultado permite passar à validação do Deploy, não equivale a um
-pagamento concluído pelo novo preview.
+em timeout. Esse diagnóstico era apenas de leitura; os testes de pagamento
+posteriores estão registados nos resultados acima.
 
 O opt-in `VITE_PRIVATE_LOCAL_TESTNET=true` é exclusivo da branch de preview
 `feature/browser-peer-protocol`. O build recusa este valor em produção ou fora
