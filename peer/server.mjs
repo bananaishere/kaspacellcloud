@@ -13,6 +13,7 @@ for(const code of ['INVALID_HEAD_FIELDS','INVALID_HEAD_PROTOCOL','INVALID_HEAD_D
 for(const code of ['REPLICA_AUTH_REQUIRED','REPLICA_READ_ONLY','INVALID_REPLICA_RECORD','REPLICA_PAYMENT_UNCONFIRMED','REPLICA_RECEIPT_CONFLICT','INVALID_HEAD_CONFLICT_PROOF'])publicErrors.add(code);
 publicErrors.add('INVALID_STORAGE_RECEIPT');
 publicErrors.add('ROLLBACK_TARGET_NOT_IN_HISTORY');
+publicErrors.add('RECOVERY_VERIFICATION_ONLY');
 export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],viewerOrigins=[],tls,log=()=>{}}){
  const replicas=new ReplicaData(store);
  const allowed=new Set(origins.map(origin=>{const parsed=new URL(origin);if(parsed.origin!==origin||parsed.username||parsed.password||!['https:','http:'].includes(parsed.protocol)||parsed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw Error('INVALID_ALLOWED_ORIGIN');return origin;}));

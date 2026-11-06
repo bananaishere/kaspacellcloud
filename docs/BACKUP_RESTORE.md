@@ -1,5 +1,50 @@
 # Backup persistente e ensaio de restauro
 
+## Nós P2P diretos (WebSocket)
+
+Este percurso é separado do laboratório REST descrito abaixo. Na raiz do projeto:
+
+```sh
+node scripts/peer-backup.mjs create .local/browser-peer-node .local/peer-backups/node-a-YYYYMMDD
+node scripts/peer-backup.mjs restore .local/peer-backups/node-a-YYYYMMDD .local/peer-restore-tests/node-a-YYYYMMDD
+```
+
+Repetir para `.local/browser-peer-node-b`, usando destinos novos para B. Nunca
+restaurar sobre a pasta original. Se a origem mudar durante a captura, a operação
+falha; escolher outro destino e repetir quando estiver sem escritas. O lock de
+processo não é copiado. Não é iniciado nenhum serviço nem ligação blockchain.
+
+O restauro valida hashes, identidade do nó, token privado, assinaturas nativas dos
+pagamentos, destinos/preços, manifestos, vínculos de autoria e cadeias assinadas de
+CREATE/UPDATE/ROLLBACK. Verifica todas as células e reconstrói cada ficheiro com
+dez posições de paridade, comparando tamanho e SHA-256. A confirmação guardada é
+histórico, não uma confirmação atual consultada na rede.
+
+As assinaturas e intenções de envio existentes permanecem intactas. A pasta
+restaurada recebe `recovery.private.json`: não permite preparar novos pagamentos,
+renovar autorização de envio ou iniciar um envio guardado. Pode voltar a verificar
+o mesmo `transactionId` quando ligada a um RPC, sem criar uma transação. Este
+bloqueio é necessário porque o backup pode ser anterior a um envio entretanto
+feito na origem. Uma recuperação operacional exige reconciliar o estado com a
+origem/rede; não apagar o marcador para contornar essa verificação. Não executar
+a cópia e a origem simultaneamente como se fossem nós distintos: preservam a
+mesma identidade. O comando de restauro é um ensaio isolado, não uma promoção
+automática para produção.
+
+Os backups contêm chaves de identidade, tokens e assinaturas privadas. O formato
+não cifra a pasta; manter acesso restrito e uma cópia externa cifrada. Nunca
+publicar no GitHub nem enviar o backup para terceiros. O hash do descritor deteta
+corrupção, mas não autentica um backup fornecido por uma origem não confiável.
+
+Ensaio local de 6 novembro 2026: A recuperou 148 células, 7 ficheiros/recibos
+(1 pendente); B recuperou 127 células, 6 ficheiros/recibos. Ambos preservaram os
+dois históricos, incluindo KasWare revisão 4 e Kastle revisão 3 com rollback.
+Não houve assinatura, envio ou consulta à blockchain. Os resultados privados
+ficam em `.local/review/peer-backup-restore-result.json`; os dados originais
+permaneceram intactos. Isto não substitui testes em outra máquina/rede.
+
+## Laboratório REST anterior
+
 Executar na raiz do projeto:
 
     node scripts/backup-local.mjs

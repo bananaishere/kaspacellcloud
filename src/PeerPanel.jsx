@@ -161,9 +161,10 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   journal.current=record;
   setHeadReview(null);setUpdateTarget(restored.update?verifyHeadChain(restored.updateChain):null);
   setName(restored.name);setPublication({id:record.id,manifest:restored.manifest,...metadata});setReceipt(restored);setPayment(restored.plan?{plan:restored.plan,expected}:null);signed.current=restored.signedJson;
+  if(restored.recoveryReadOnly)setNotice(t('Este nó foi restaurado de um backup. Só verifica pagamentos existentes; não inicia novos envios.','This node was restored from a backup. It only checks existing payments; it cannot initiate new sends.'));
   remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,peers:publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello),...(application?{application}:{}),state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
   if(restored.state==='STAGED'){setStage('idle');setFile(null);setNotice(t('Seleciona o mesmo ficheiro para retomar o upload guardado. Não houve pagamento.','Select the same file to resume the saved upload. No payment was made.'));}
-  else if(restored.state==='SIGNED'&&!restored.submissionIntentAt){setSendApproved(false);setStage('signed');}
+  else if(restored.state==='SIGNED'&&!restored.submissionIntentAt&&!restored.recoveryReadOnly){setSendApproved(false);setStage('signed');}
   else {setStage('pending');await check(restored.plan);}
  }
  async function openRecord(record){

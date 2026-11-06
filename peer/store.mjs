@@ -39,6 +39,9 @@ export class PeerStore{
   const grantPath=path.join(this.directory,'upload-token.private.json');
   let grant;try{grant=JSON.parse(await fs.readFile(grantPath,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;grant={version:1,token:randomBytes(32).toString('hex')};try{await fs.writeFile(grantPath,JSON.stringify(grant),{flag:'wx',mode:0o600});}catch(error){if(error.code!=='EEXIST')throw error;grant=JSON.parse(await fs.readFile(grantPath,'utf8'));}}
   if(grant.version!==1||!isDigest(grant.token))throw Error('INVALID_UPLOAD_TOKEN');this.tokenHash=hash(grant.token);this.grantPath=grantPath;
+  // A restored snapshot may predate a broadcast on the original node. Keep its
+  // historical receipts readable, but never grant fresh payment submission.
+  try{const recovery=JSON.parse(await fs.readFile(path.join(this.directory,'recovery.private.json'),'utf8'));if(recovery.version!==1||recovery.verificationOnly!==true||!isDigest(recovery.backupId))throw Error('INVALID_RECOVERY_MARKER');this.recoveryReadOnly=true;}catch(error){if(error.code!=='ENOENT')throw error;}
   for(const entry of await fs.readdir(this.base('cells'),{withFileTypes:true})){
    if(!entry.isFile()||!isDigest(entry.name))throw Error('UNEXPECTED_STORAGE_ENTRY');
    const stat=await fs.stat(this.base('cells',entry.name));if(stat.size!==CELL)throw Error('INVALID_STORED_CELL');this.usedBytes+=stat.size;
@@ -60,7 +63,7 @@ export class PeerStore{
  auth(token){if(typeof token!=='string'||!isDigest(token)||!timingSafeEqual(Buffer.from(hash(token)),Buffer.from(this.tokenHash)))throw Error('UPLOAD_AUTHORIZATION_REQUIRED');return true;}
  hello(nonce){
   if(!isDigest(nonce))throw Error('INVALID_HELLO_NONCE');
-  const body={protocol:PROTOCOL,networkId:this.network,nodeId:this.nodeId,publicKey:this.publicKey,nonce,cellBytes:CELL,data:K,total:N,quotaBytes:this.quotaBytes,usedBytes:this.usedBytes,paymentVerification:Boolean(this.rpc),writesEnabled:this.network==='testnet-10'&&Boolean(this.rpc),timestamp:this.now(),replicaChallenge:randomBytes(32).toString('hex'),replicas:this.replicaPeers};
+  const body={protocol:PROTOCOL,networkId:this.network,nodeId:this.nodeId,publicKey:this.publicKey,nonce,cellBytes:CELL,data:K,total:N,quotaBytes:this.quotaBytes,usedBytes:this.usedBytes,paymentVerification:Boolean(this.rpc),writesEnabled:!this.recoveryReadOnly&&this.network==='testnet-10'&&Boolean(this.rpc),timestamp:this.now(),replicaChallenge:randomBytes(32).toString('hex'),replicas:this.replicaPeers};
   return {body,signature:bytesToHex(ed25519.sign(utf8(canonicalJson(body)),this.secret))};
  }
  validateJob(job,id){
@@ -78,6 +81,7 @@ export class PeerStore{
  }
  job(id){if(!isDigest(id)||!this.jobs.has(id))throw Error('PUBLICATION_NOT_FOUND');return this.jobs.get(id);}
  async open({manifestText,id,address,name,update}){
+  if(this.recoveryReadOnly)throw Error('RECOVERY_VERIFICATION_ONLY');
   requirePaymentNetwork(this.network);if(!this.rpc)throw Error('PEER_PAYMENT_RPC_REQUIRED');
   if(typeof manifestText!=='string'||Buffer.byteLength(manifestText)>16*1024**2||hash(manifestText)!==id)throw Error('MANIFEST_HASH_MISMATCH');
   const manifest=JSON.parse(manifestText),summary=validateManifest(manifest,id);
@@ -123,6 +127,7 @@ export class PeerStore{
   }
  }
  async review({id,plan,expected}){
+  if(this.recoveryReadOnly)throw Error('RECOVERY_VERIFICATION_ONLY');
   const job=this.job(id);if(job.state!=='STAGED')throw Error('EXISTING_PAYMENT_MUST_BE_RESUMED');
   await this.complete(job);
   if(job.update){this.heads.updateContext(job.update,job.manifest.author_pubkey);this.checkUpdateReservation(job);}
@@ -156,16 +161,17 @@ export class PeerStore{
  }
  async resume(id){
   const job=this.job(id);
-  if(job.state==='SIGNED'&&!job.submissionIntentAt){
+  if(job.state==='SIGNED'&&!job.submissionIntentAt&&!this.recoveryReadOnly){
    // Expiry belongs to the review, not the transaction. Recheck the exact saved
    // transaction against fresh UTXOs; never select inputs or ask for a new signature.
    const plan={...job.plan,expiresAt:this.now()+120000};await this.rpc.validate(plan,job.expected,job.signedJson);
    await this.serialized(async()=>{const current=this.job(id);if(current.state==='SIGNED'&&!current.submissionIntentAt)await this.save({...current,plan});});
   }
   const current=this.job(id),chain=this.heads.chains.get(current.update?.rootManifestId||id);
-  return {...this.summary(current),manifest:current.manifest,address:current.address,plan:current.plan||null,expected:current.expected||null,signedJson:current.signedJson||null,anchor:current.anchor||null,submissionIntentAt:current.submissionIntentAt||null,...(current.update?{update:current.update,updateChain:this.heads.chain(current.update.rootManifestId).slice(0,current.update.revision-1)}:{}),...(chain?.some(r=>r.body.manifestId===id)?{headChain:chain}:{})};
+  return {...this.summary(current),recoveryReadOnly:Boolean(this.recoveryReadOnly),manifest:current.manifest,address:current.address,plan:current.plan||null,expected:current.expected||null,signedJson:current.signedJson||null,anchor:current.anchor||null,submissionIntentAt:current.submissionIntentAt||null,...(current.update?{update:current.update,updateChain:this.heads.chain(current.update.rootManifestId).slice(0,current.update.revision-1)}:{}),...(chain?.some(r=>r.body.manifestId===id)?{headChain:chain}:{})};
  }
  async beginSend(id){
+  if(this.recoveryReadOnly)throw Error('RECOVERY_VERIFICATION_ONLY');
   const job=this.job(id);if(job.state!=='SIGNED'||job.submissionIntentAt)throw Error('SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION');
   await this.rpc.validate(job.plan,job.expected,job.signedJson);
   return this.serialized(async()=>{const current=this.job(id);if(current.state!=='SIGNED'||current.submissionIntentAt)throw Error('SEND_ALREADY_REQUESTED_RESUME_CONFIRMATION');await this.save({...current,submissionIntentAt:this.now()});return {granted:true,transactionId:current.transactionId};});

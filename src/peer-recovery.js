@@ -20,7 +20,7 @@ export function verifyRecoveredReceipt(restored,record,wallet){
   // Expiry protects NEW approvals/submissions, not read-only history. Validate
   // historical transaction fields with a temporary clock window; never return
   // or persist that window as authority to submit or ask for another signature.
-  const historical=restored.state==='CONFIRMED'||Boolean(restored.submissionIntentAt);
+  const historical=restored.state==='CONFIRMED'||Boolean(restored.submissionIntentAt)||restored.recoveryReadOnly===true;
   verifyPaymentReview(historical?{...restored.plan,expiresAt:Date.now()+120000}:restored.plan,expected);
   verifySignedReview(restored.plan.unsignedJson,restored.signedJson);
   if(restored.transactionId!==restored.plan.transactionId)throw Error('TRANSACTION_ID_CHANGED');

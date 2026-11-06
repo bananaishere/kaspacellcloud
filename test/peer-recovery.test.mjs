@@ -16,6 +16,7 @@ test('expired historical payment review remains readable without renewing the st
  const result=verifyRecoveredReceipt(restored,record,wallet);assert.equal(result.expected.manifestId,record.id);assert.equal(JSON.stringify(restored),before);assert.equal(restored.plan.expiresAt,1);
  restored.state='SIGNED';assert.doesNotThrow(()=>verifyRecoveredReceipt(restored,record,wallet));
  delete restored.submissionIntentAt;assert.throws(()=>verifyRecoveredReceipt(restored,record,wallet));
+ restored.recoveryReadOnly=true;assert.doesNotThrow(()=>verifyRecoveredReceipt(restored,record,wallet));delete restored.recoveryReadOnly;
  restored.plan.expiresAt=Date.now()+120000;assert.doesNotThrow(()=>verifyRecoveredReceipt(restored,record,wallet));
 });
 test('historical recovery still rejects changed accounts, unsigned receipts, modified outputs and another transaction ID',async()=>{

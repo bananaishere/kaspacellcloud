@@ -96,3 +96,19 @@ e screenshot permanecem apenas em `.local/review/real-kastle-rollback*`.
 Restauro manual validado com os autores KasWare e Kastle. Mainnet permanece
 desativada; WAN/máquinas independentes e os restantes limites não são resolvidos
 por estes ensaios.
+
+## Recuperação a partir de backup de disco — 6 novembro 2026
+
+O [ensaio de backup dos peers](BACKUP_RESTORE.md) recuperou os mesmos históricos
+assinados em pastas novas, incluindo os rollbacks acima, recibos e a identidade
+de cada nó. A reconstrução usou dez posições de paridade por stripe, com SHA-256
+final. Uma assinatura de pagamento adulterada é rejeitada mesmo quando alguém
+recalcula o hash externo do backup. Um recibo SIGNED restaurado permite consultar
+o mesmo ID na rede, mas não renovar nem iniciar envio. A recuperação não exige
+novo pagamento ou assinatura na carteira.
+
+Validação automatizada: 193 testes e build aprovados. O navegador abriu a versão
+2 do «Teste site P2P» usando apenas os peers restaurados em portas isoladas e
+uma origem nova do visualizador, evitando reutilizar o cache da origem habitual.
+JavaScript relativo/dinâmico, imagem e JSON responderam corretamente. Esta leitura
+preserva confirmações observadas anteriormente; não afirma uma nova consulta L1.

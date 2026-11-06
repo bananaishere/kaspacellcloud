@@ -1,5 +1,10 @@
 # Kaspa CellCloud
 
+**Recuperação P2P — 6 novembro 2026:** backup/restauro isolado dos dois peers,
+com identidades, pagamentos e históricos assinados preservados. Reconstrução
+verificada com paridade e proteção contra novos envios a partir de backups.
+**193 testes aprovados**; build concluída. [Procedimento e limites](docs/BACKUP_RESTORE.md).
+
 **Operadores — 5 novembro 2026:** configuração JSON validada, diagnóstico sem
 pagamentos e instruções na página Nós. O laboratório mantém as identidades e
 dados atuais. **190 testes aprovados**.
@@ -14,8 +19,9 @@ corrigida durante a atualização do Service Worker. [Guião e limites](docs/P2P
 com Apps/Biblioteca, worker de células/RS, SDK Kaspa no browser e daemon WebSocket.
 Inclui agora link estável assinado e UPDATE pago neste transporte, preservando
 os preços por tamanho e a divisão 95/5. O laboratório anterior foi mantido.
-Falta o novo ensaio manual de CREATE/UPDATE com extensão real e um peer WSS
-acessível para a Vercel; não constitui uma rede pública pronta nem ativa Mainnet.
+Os ensaios manuais de CREATE/UPDATE com extensão real foram concluídos com
+KasWare e Kastle. Falta configurar e validar o percurso HTTPS/WSS com isolamento
+do visualizador para a Vercel; não constitui uma rede pública pronta nem ativa Mainnet.
 Ver [como executar, testar e o que falta](docs/BROWSER_P2P.md).
 
 **Replicação P2P local:** dois peers WebSocket com identidades e discos separados
