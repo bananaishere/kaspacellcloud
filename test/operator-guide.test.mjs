@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+
+test('the operator guide renders four separate bilingual steps with expected results, copy controls and no wallet or secret input',async t=>{
+ const root=path.resolve('.local');await fs.mkdir(root,{recursive:true});const directory=await fs.mkdtemp(path.join(root,'operator-guide-render-')),file=path.join(directory,'guide.mjs');
+ t.after(async()=>{if(!directory.startsWith(root+path.sep+'operator-guide-render-'))throw Error('UNSAFE_TEST_CLEANUP');await fs.rm(directory,{recursive:true,force:true});});
+ await build({stdin:{contents:"export {OperatorGuide} from './src/OperatorGuide.jsx';export {LanguageContext} from './src/ui-language.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:file,define:{'location.protocol':'"https:"','location.origin':'"https://kaspacellcloud.vercel.app"'}});
+ const {OperatorGuide,LanguageContext}=await import(pathToFileURL(file).href),render=(language,initialStep)=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(OperatorGuide,{initialStep})));
+ for(const language of ['pt','en'])for(let step=0;step<4;step++){
+  const html=render(language,step);assert.equal((html.match(/aria-current="step"/g)||[]).length,1);assert.match(html,/operator-guide-heading/);assert.doesNotMatch(html,/type="password"|Sign in wallet|Assinar na carteira|requestAccounts/);
+  if(step===0){assert.match(html,/pnpm verify/);assert.doesNotMatch(html,/value="My CellCloud node"/);}
+  if(step===1){assert.match(html,/Caddyfile/);assert.match(html,/CGNAT/);assert.doesNotMatch(html,/pnpm verify/);}
+  if(step===2){assert.match(html,/signedHandshake:true/);assert.match(html,/doctor --config/);assert.doesNotMatch(html,/value="My CellCloud node"/);}
+  if(step===3){assert.match(html,/maxLength="64"/);assert.match(html,/My CellCloud node/);assert.doesNotMatch(html,/pnpm verify/);}
+ }
+});
