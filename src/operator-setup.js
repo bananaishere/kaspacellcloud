@@ -3,6 +3,7 @@ import {publicPeerUrl} from './public-testnet.js';
 import {nodeProfile} from './community-nodes.js';
 
 export const PUBLIC_APP_ORIGIN='https://kaspacellcloud.vercel.app';
+export const NODE_INSTALLERS={windowsX64:'https://nodejs.org/dist/v24.22.2/node-v24.22.2-x64.msi',windowsArm64:'https://nodejs.org/dist/v24.22.2/node-v24.22.2-arm64.msi',macOS:'https://nodejs.org/dist/v24.22.2/node-v24.22.2.pkg',others:'https://nodejs.org/dist/v24.22.2/'};
 export const NODE_INSTALL_COMMANDS='git clone https://github.com/bananaishere/kaspa-cellcloud-node.git\ncd kaspa-cellcloud-node\npnpm install --frozen-lockfile --ignore-scripts\npnpm verify';
 export const NODE_START_COMMANDS='node bin/cellcloud-node.mjs check --config cellcloud-node.json\nnode bin/cellcloud-node.mjs start --config cellcloud-node.json';
 export const NODE_CHECK_COMMAND='node bin/cellcloud-node.mjs doctor --config cellcloud-node.json';

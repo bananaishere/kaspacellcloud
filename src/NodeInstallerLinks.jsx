@@ -1,0 +1,8 @@
+import {useContext} from 'react';
+import {uiReact as React,LanguageContext} from './ui-language.jsx';
+import {NODE_INSTALLERS} from './operator-setup.js';
+
+export function NodeInstallerLinks(){
+ const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
+ return <div className="operator-command"><strong>Node.js 24</strong><p>{t('Descarrega e instala o Node.js antes de executar os comandos. Escolhe o instalador para o teu sistema.','Download and install Node.js before running the commands. Choose the installer for your system.')}</p><div className="publication-actions"><a className="app-link" href={NODE_INSTALLERS.windowsX64} target="_blank" rel="noopener noreferrer">{t('Descarregar Node.js 24 — Windows x64 (.msi)','Download Node.js 24 — Windows x64 (.msi)')} ↗</a></div><p className="muted">{t('Instalador oficial de nodejs.org · versão 24.22.2 · inclui npm.','Official installer from nodejs.org · version 24.22.2 · includes npm.')}</p><p>{t('No Windows: abre o ficheiro .msi e mantém as opções predefinidas, incluindo npm e Add to PATH. Quando terminar, fecha o PowerShell e abre-o novamente.','On Windows: open the .msi file and keep the default options, including npm and Add to PATH. When it finishes, close PowerShell and open it again.')}</p><details><summary>{t('Windows ARM64, macOS ou Linux','Windows ARM64, macOS or Linux')}</summary><div className="publication-actions"><a href={NODE_INSTALLERS.windowsArm64} target="_blank" rel="noopener noreferrer">Windows ARM64 (.msi) ↗</a><a href={NODE_INSTALLERS.macOS} target="_blank" rel="noopener noreferrer">macOS (.pkg) ↗</a><a href={NODE_INSTALLERS.others} target="_blank" rel="noopener noreferrer">Linux / {t('outras arquiteturas','other architectures')} ↗</a></div></details></div>;
+}

@@ -14,7 +14,7 @@ test('the operator guide renders four separate bilingual steps with expected res
  const {OperatorGuide,LanguageContext}=await import(pathToFileURL(file).href),render=(language,initialStep)=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(OperatorGuide,{initialStep})));
  for(const language of ['pt','en'])for(let step=0;step<4;step++){
   const html=render(language,step);assert.equal((html.match(/aria-current="step"/g)||[]).length,1);assert.match(html,/operator-guide-heading/);assert.doesNotMatch(html,/type="password"|Sign in wallet|Assinar na carteira|requestAccounts/);
-  if(step===0){assert.match(html,/pnpm verify/);assert.doesNotMatch(html,/value="My CellCloud node"/);}
+  if(step===0){assert.match(html,/pnpm verify/);assert.match(html,/href="https:\/\/nodejs\.org\/dist\/v24\.22\.2\/node-v24\.22\.2-x64\.msi"/);assert.match(html,/node --version\nnpm --version/);assert.doesNotMatch(html,/value="My CellCloud node"/);}
   if(step===1){assert.match(html,/Caddyfile/);assert.match(html,/CGNAT/);assert.doesNotMatch(html,/pnpm verify/);}
   if(step===2){assert.match(html,/signedHandshake:true/);assert.match(html,/doctor --config/);assert.doesNotMatch(html,/value="My CellCloud node"/);}
   if(step===3){assert.match(html,/maxLength="64"/);assert.match(html,/My CellCloud node/);assert.doesNotMatch(html,/pnpm verify/);}
