@@ -1,3 +1,4 @@
+import {UploadAccess} from './UploadAccess.jsx';
 import {publicPeerRecord} from './public-testnet.js';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -33,7 +34,7 @@ import {CHECKOUT_STAGES,publicationIncomplete} from './checkout-flow.js';
 import {startReceiptTracker} from './receipt-tracker.js';
 import {PeerHistory} from './PeerHistory.jsx';
 
-const peerError=(code,t)=>({UPDATE_ALREADY_STAGED:t('Já existe um UPDATE reservado para esta revisão. Retoma o registo pendente; não repitas o pagamento.','An UPDATE is already reserved for this revision. Resume the pending record; do not repeat payment.'),VERSION_CONSISTENCY_ERROR:t('A versão assinada mudou ou o nó devolveu uma versão antiga. Atualiza o cartão e revê novamente.','The signed version changed or the node returned an older version. Refresh the record and review again.'),HEAD_REVIEW_EXPIRED:t('A revisão de autoria expirou. Volta ao recibo e prepara outra autorização, sem repetir o pagamento.','The authorship review expired. Return to the receipt and prepare another authorization without repeating payment.'),HEAD_ALREADY_EXISTS:t('O link estável já foi criado. Volta à lista e verifica o recibo para recuperar a prova.','The stable link already exists. Return to the list and verify the receipt to recover its proof.'),HEAD_NOT_FOUND:t('Este nó ainda não tem o índice assinado desta publicação.','This node does not have this publication’s signed index yet.'),HEAD_CONFIRMED_PAYMENT_REQUIRED:t('Confirma o recibo existente antes de autorizar a versão.','Confirm the existing receipt before authorizing the version.')})[code]||code;
+const peerError=(code,t)=>({PUBLIC_UPLOADS_DISABLED:t('O operador ainda não ativou uploads públicos neste nó.','The operator has not enabled public uploads on this node yet.'),UPLOAD_SESSION_EXPIRED:t('A sessão expirou. Volta a autorizar com a mesma carteira em Nós e retoma o registo, sem repetir o pagamento.','Your session expired. Reauthorize with the same wallet in Nodes and resume the record without paying again.'),UPLOAD_AUTHORIZATION_REQUIRED:t('Autoriza o acesso com a carteira na página Nós. Se o nó ainda for privado, o operador tem de ativar uploads públicos.','Authorize wallet access on the Nodes page. If the node is still private, its operator must enable public uploads.'),PUBLIC_UPLOAD_PENDING_LIMIT:t('O limite de publicações pendentes foi atingido. Conclui os registos existentes ou tenta mais tarde.','The pending publication limit was reached. Complete existing records or try later.'),PUBLIC_UPLOAD_PENDING_BYTES_LIMIT:t('O espaço reservado para uploads pendentes está cheio neste nó. Escolhe outro nó ou tenta mais tarde.','This node’s pending upload allowance is full. Choose another node or try later.'),PUBLIC_UPLOAD_SIZE_LIMIT:t('O ficheiro ultrapassa o limite público deste nó, mostrado em Nós. Escolhe um nó com capacidade para este ficheiro.','This file exceeds the node’s public limit shown in Nodes. Choose a node that supports this file size.'),UPDATE_ALREADY_STAGED:t('Já existe um UPDATE reservado para esta revisão. Retoma o registo pendente; não repitas o pagamento.','An UPDATE is already reserved for this revision. Resume the pending record; do not repeat payment.'),VERSION_CONSISTENCY_ERROR:t('A versão assinada mudou ou o nó devolveu uma versão antiga. Atualiza o cartão e revê novamente.','The signed version changed or the node returned an older version. Refresh the record and review again.'),HEAD_REVIEW_EXPIRED:t('A revisão de autoria expirou. Volta ao recibo e prepara outra autorização, sem repetir o pagamento.','The authorship review expired. Return to the receipt and prepare another authorization without repeating payment.'),HEAD_ALREADY_EXISTS:t('O link estável já foi criado. Volta à lista e verifica o recibo para recuperar a prova.','The stable link already exists. Return to the list and verify the receipt to recover its proof.'),HEAD_NOT_FOUND:t('Este nó ainda não tem o índice assinado desta publicação.','This node does not have this publication’s signed index yet.'),HEAD_CONFIRMED_PAYMENT_REQUIRED:t('Confirma o recibo existente antes de autorizar a versão.','Confirm the existing receipt before authorizing the version.')})[code]||code;
 function contentLink({id,name,url,nodeId,network}){
  const link=new URL(location.pathname,location.origin);link.hash='nodes';link.search=new URLSearchParams({peer:url,pin:nodeId,manifest:id,name,network}).toString();return link.href;
 }
@@ -45,6 +46,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const config=window.CELLCLOUD_CONFIG,privatePreview=config?.privateLocalTestnetPreview===true,communityMode=config?.communityTestnet===true,publicMode=config?.publicTestnet===true;
  const [localApproved,setLocalApproved]=useState(false),[nodePin,setNodePin]=useState(()=>initialLink().pin);
  const [notice,setNotice]=useState('');
+ const [uploadWallet,setUploadWallet]=useState(null);
  const [tracking,setTracking]=useState({});
  const [replication,setReplication]=useState(null);
  const [copyReports,setCopyReports]=useState({}),[copyClock,setCopyClock]=useState(Date.now()),[versions,setVersions]=useState(null);
@@ -53,6 +55,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[rpcStatus,setRpcStatus]=useState(null),[rpcUrl,setRpcUrl]=useState(''),[progress,setProgress]=useState(null),[name,setName]=useState(''),[file,setFile]=useState(null),[publication,setPublication]=useState(null),[payment,setPayment]=useState(null),[stage,setStage]=useState('idle'),[sendApproved,setSendApproved]=useState(false),[receipt,setReceipt]=useState(null),[records,setRecords]=useState(()=>readJournal(localStorage,initial.network)),[openId,setOpenId]=useState(initial.manifest),[listing,setListing]=useState(null),[link,setLink]=useState(''),[pendingResume,setPendingResume]=useState(null);
  const session=useRef(null),codec=useRef(null),kaspa=useRef(null),operation=useRef(false),signed=useRef(null),journal=useRef(null),modal=useRef(null),mounted=useRef(true),trackingCheck=useRef(null),walletRef=useRef(wallet),checkoutWanted=useRef(true);
  walletRef.current=wallet;
+ useEffect(()=>{if(uploadWallet&&(uploadWallet.address!==wallet?.address||wallet?.network!=='testnet-10')){setAuthenticated(false);setUploadWallet(null);}},[wallet?.address,wallet?.network,uploadWallet]);
  const {result:inspected,error:inspectionError,accepted:inspectionAccepted,setAccepted:setInspectionAccepted}=usePublicPackage(file);
  const coder=()=>{if(!codec.current||codec.current.closed)codec.current=new WorkerClient('/peer-worker.js');return codec.current;};
  const rpc=(operation,args=[])=>{if(!kaspa.current||kaspa.current.closed)kaspa.current=new BrowserKaspaClient();return kaspa.current.call(operation,{network,url:rpcUrl,args});};
@@ -74,6 +77,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
     try{return await trackingCheck.current(undefined,isCurrent);}finally{operation.current=false;}
    },
    onError:error=>{
+    if(error.message==='UPLOAD_SESSION_EXPIRED'){setAuthenticated(false);setNotice(t('Volta a autorizar a mesma carteira em Nós e retoma este recibo, sem repetir o pagamento.','Reauthorize the same wallet in Nodes and resume this receipt without paying again.'));}
     const needsConnection=!session.current?.socket;
     if(needsConnection){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}
     setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection,fatal:['TRANSACTION_ID_CHANGED','WALLET_CHANGED'].includes(error.message)}));
@@ -83,8 +87,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);window.addEventListener('focus',wake);
   return()=>{tracker.stop();document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);window.removeEventListener('focus',wake);};
  },[stage,accountMatches,authenticated,activeReceipt,activeTransaction]);
- async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');setNotice('');try{await action();}catch(error){if(mounted.current){if(session.current&&!session.current.socket){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}setMessage(error.code===4001?t('Pedido recusado. Nenhum envio foi iniciado.','Request declined. Nothing was submitted.'):(previewError(error.message,t)||peerError(error.message||String(error),t)));}}finally{operation.current=false;if(mounted.current)setBusy(false);}}
- function resetConnection(){session.current?.close();session.current=null;setHello(null);setTrusted(false);setAuthenticated(false);setToken('');setReplication(null);setPublication(null);setPayment(null);setReceipt(null);setTracking({});setListing(null);setLink('');setStage('idle');setPendingResume(null);setUpdateTarget(null);setHeadReview(null);signed.current=null;journal.current=null;}
+ async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');setNotice('');try{await action();}catch(error){if(mounted.current){if(error.message==='UPLOAD_SESSION_EXPIRED')setAuthenticated(false);if(session.current&&!session.current.socket){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}setMessage(error.code===4001?t('Pedido recusado. Nenhum envio foi iniciado.','Request declined. Nothing was submitted.'):(previewError(error.message,t)||peerError(error.message||String(error),t)));}}finally{operation.current=false;if(mounted.current)setBusy(false);}}
+ function resetConnection(){setUploadWallet(null);session.current?.close();session.current=null;setHello(null);setTrusted(false);setAuthenticated(false);setToken('');setReplication(null);setPublication(null);setPayment(null);setReceipt(null);setTracking({});setListing(null);setLink('');setStage('idle');setPendingResume(null);setUpdateTarget(null);setHeadReview(null);signed.current=null;journal.current=null;}
  function selectNetwork(value){if((privatePreview||communityMode||publicMode)&&value!=='testnet-10')return;resetConnection();kaspa.current?.close();kaspa.current=null;setRpcStatus(null);setNetwork(value);setKnown(savedPeers(localStorage,value));setRecords(readJournal(localStorage,value));setProgress(null);}
  async function connect(record){
   resetConnection();
@@ -94,7 +98,17 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   try{const info=await peer.connect();session.current=peer;setHello(info);setTrusted(peer.trusted);}catch(error){peer.close();throw error;}
  }
  function trust(){session.current.trust(hello.nodeId);rememberPeer(localStorage,network,{url:session.current.url,nodeId:hello.nodeId});setKnown(savedPeers(localStorage,network));setTrusted(true);}
- async function authenticate(){await session.current.request('auth',{token});setToken('');setAuthenticated(true);if(pendingResume){onDeploy(recordKind(pendingResume)==='app'?'apps':'files');if(pendingResume.action==='UPDATE')await startUpdate(pendingResume,true);else await resume(pendingResume,true);setPendingResume(null);}}
+ async function afterUploadAuth(){setAuthenticated(true);if(pendingResume){onDeploy(recordKind(pendingResume)==='app'?'apps':'files');if(pendingResume.action==='UPDATE')await startUpdate(pendingResume,true);else await resume(pendingResume,true);setPendingResume(null);}}
+ async function authenticate(){await session.current.request('auth',{token});setToken('');setUploadWallet(null);await afterUploadAuth();}
+ async function authenticateWallet(){
+  const peer=session.current,current=await connection.current();
+  if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error(t('Liga KasWare ou Kastle na Testnet-10.','Connect KasWare or Kastle on Testnet-10.'));
+  const expected={nodeId:peer.hello.nodeId,origin:location.origin,address:current.address,author_pubkey:current.publicKey,policy:peer.hello.publicUploads};
+  const challenge=await peer.request('uploadChallenge',{address:current.address,author_pubkey:current.publicKey});
+  const proof=await connection.signPeerUpload(challenge,expected,{approved:true});
+  if(peer!==session.current||!peer.socket)throw Error('PEER_DISCONNECTED');
+  await peer.request('uploadAuth',proof);setUploadWallet({address:current.address});await afterUploadAuth();
+ }
  function remember(update={}){
   const item={...journal.current,...update};journal.current=item;setRecords(writeJournal(localStorage,item.network,item));return item;
  }
@@ -275,7 +289,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   {rpcStatus&&<p role="status">{rpcStatus.networkId} · RPC {rpcStatus.isSynced?'✓':'—'} · {rpcStatus.url}</p>}
   {hello&&<p>{t('Armazenamento usado no nó','Node storage used')}: {(hello.usedBytes/1024**2).toFixed(1)} / {(hello.quotaBytes/1024**2).toFixed(0)} MiB · {t('A codificação pode ocupar até 3× o tamanho do ficheiro.','Encoding can use up to 3× the file size.')}</p>}
   {hello&&<div className="peer-identity"><strong>{t('Identidade do nó','Node identity')}</strong><code>{hello.nodeId}</code><p>{t('Confere esta identidade com o operador antes da primeira aprovação. Uma identidade já guardada tem de corresponder nas próximas ligações.','Check this identity with the operator before the first approval. A saved identity must match on later connections.')}</p>{!trusted?<button type="button" disabled={busy} onClick={trust}>{t('Aprovar esta identidade','Approve this identity')}</button>:<span className="status-badge">{t('Identidade verificada','Identity verified')}</span>}</div>}
-  {trusted&&!authenticated&&network==='testnet-10'&&<form className="peer-fields" onSubmit={event=>{event.preventDefault();run(authenticate);}}><label>{t('Token privado de upload do operador','Operator’s private upload token')}<input type="password" autoComplete="off" value={token} onChange={event=>setToken(event.target.value)} disabled={busy}/></label><button disabled={busy||!token}>{t('Autorizar upload','Authorise upload')}</button><p>{t('O token não é guardado neste browser nem incluído nos links. Este primeiro nó é privado; a adesão pública sem token ainda não está implementada.','The token is not saved in this browser or included in links. This first node is private; token-free public admission is not implemented yet.')}</p></form>}
+  {trusted&&!authenticated&&network==='testnet-10'&&<UploadAccess policy={hello?.publicUploads} wallet={wallet} busy={busy} onAuthorize={()=>run(authenticateWallet)} token={token} setToken={setToken} onPrivate={()=>run(authenticate)}/>}
   {authenticated&&<p role="status">{t('Nó autorizado. Podes publicar em Deploy ou retomar os registos na Biblioteca.','Node authorised. Publish in Deploy or resume records in Library.')}</p>}
  </section>;
  const nodeTools=<section className="surface peer-panel">

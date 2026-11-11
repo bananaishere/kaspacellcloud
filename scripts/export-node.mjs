@@ -6,10 +6,10 @@ import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 const exec=promisify(execFile),root=path.resolve(import.meta.dirname,'..');
-const tests=['test/peer-codec.test.mjs','test/peer-node.test.mjs','test/operator-node.test.mjs','test/peer-backup.test.mjs','test/peer-replication.test.mjs'];
+const tests=['test/peer-codec.test.mjs','test/peer-node.test.mjs','test/operator-node.test.mjs','test/peer-backup.test.mjs','test/peer-replication.test.mjs','test/upload-admission.test.mjs'];
 const entries=['peer/cli.mjs','scripts/prepare-peer-config.mjs','scripts/peer-backup.mjs',...tests];
 const dependencies=['@noble/curves','@noble/hashes','ws'];
-const releaseVersion='0.2.0-testnet.3';
+const releaseVersion='0.2.0-testnet.4';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const safe=file=>typeof file==='string'&&!path.isAbsolute(file)&&!file.includes('\\')&&file.split('/').every(p=>p&&p!=='.'&&p!=='..'&&!p.startsWith('.'));
 async function bytes(file){const absolute=path.join(root,file),stat=await fs.lstat(absolute);if(!stat.isFile()||stat.isSymbolicLink())throw Error('UNSAFE_NODE_EXPORT_SOURCE');return fs.readFile(absolute);}

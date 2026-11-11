@@ -8,13 +8,14 @@ export const NODE_INSTALL_COMMANDS='git clone https://github.com/bananaishere/ka
 export const NODE_START_COMMANDS='node bin/cellcloud-node.mjs check --config cellcloud-node.json\nnode bin/cellcloud-node.mjs start --config cellcloud-node.json';
 export const NODE_CHECK_COMMAND='node bin/cellcloud-node.mjs doctor --config cellcloud-node.json';
 
-export function operatorSetup({endpoint,quotaGiB=1,origin=PUBLIC_APP_ORIGIN}){
+export function operatorSetup({endpoint,quotaGiB=1,origin=PUBLIC_APP_ORIGIN,publicUploads=false}){
  if(typeof endpoint!=='string'||endpoint.length>2048)throw Error('PUBLIC_ENDPOINT_REQUIRED');
  const text=endpoint.trim(),url=publicPeerUrl(/^[a-z\d.-]+(?::\d{1,5})?$/i.test(text)?'wss://'+text+'/peer':text);
  const app=new URL(origin);if(app.origin!==origin||app.protocol!=='https:')throw Error('PUBLIC_APP_ORIGIN_REQUIRED');
  publicPeerUrl('wss://'+app.host+'/peer');
  if(!Number.isInteger(quotaGiB)||quotaGiB<1||quotaGiB>1024)throw Error('OPERATOR_QUOTA_RANGE');
- const config={...operatorTemplate(),origins:[origin],viewerOrigins:[],quotaBytes:quotaGiB*1024**3,publicUrl:url,reverseProxyTls:true,tls:null};
+ if(typeof publicUploads!=='boolean')throw Error('INVALID_PUBLIC_UPLOAD_POLICY');
+ const config={...operatorTemplate(),origins:[origin],viewerOrigins:[],quotaBytes:quotaGiB*1024**3,publicUrl:url,reverseProxyTls:true,tls:null,publicUploads:{enabled:publicUploads}};
  return {url,config,caddyfile:new URL(url).host+' {\n    reverse_proxy 127.0.0.1:8080\n}\n'};
 }
 export function operatorRegistration({name,endpoint,nodeId}){

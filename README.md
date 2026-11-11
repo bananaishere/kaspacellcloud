@@ -7,7 +7,9 @@
 `kaspa-cellcloud-node`, com CLI de operador, configuração, diagnóstico, backup,
 SDK e testes. Instalação independente e 22 testes aprovados, sem dados privados.
 Repositório: [kaspa-cellcloud-node](https://github.com/bananaishere/kaspa-cellcloud-node),
-versão experimental `v0.2.0-testnet.3`, licença MIT e Mainnet desativada.
+versão experimental `v0.2.0-testnet.4`, licença MIT e Mainnet desativada.
+Uploads públicos por carteira são opcionais e exigem ativação do operador. Ver
+[ativação única e acesso sem tokens](docs/PUBLIC_TESTNET.md#public-wallet-uploads-no-shared-token).
 [Preparação e publicação](docs/NODE_REPOSITORY.md).
 
 **Visualizador — 6 novembro 2026:** recuperação automática no recarregamento
