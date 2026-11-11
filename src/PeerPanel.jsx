@@ -1,4 +1,5 @@
 import {UploadAccess} from './UploadAccess.jsx';
+import {authorizeWalletUpload} from './upload-access-client.js';
 import {publicPeerRecord} from './public-testnet.js';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -101,13 +102,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function afterUploadAuth(){setAuthenticated(true);if(pendingResume){onDeploy(recordKind(pendingResume)==='app'?'apps':'files');if(pendingResume.action==='UPDATE')await startUpdate(pendingResume,true);else await resume(pendingResume,true);setPendingResume(null);}}
  async function authenticate(){await session.current.request('auth',{token});setToken('');setUploadWallet(null);await afterUploadAuth();}
  async function authenticateWallet(){
-  const peer=session.current,current=await connection.current();
-  if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error(t('Liga KasWare ou Kastle na Testnet-10.','Connect KasWare or Kastle on Testnet-10.'));
-  const expected={nodeId:peer.hello.nodeId,origin:location.origin,address:current.address,author_pubkey:current.publicKey,policy:peer.hello.publicUploads};
-  const challenge=await peer.request('uploadChallenge',{address:current.address,author_pubkey:current.publicKey});
-  const proof=await connection.signPeerUpload(challenge,expected,{approved:true});
-  if(peer!==session.current||!peer.socket)throw Error('PEER_DISCONNECTED');
-  await peer.request('uploadAuth',proof);setUploadWallet({address:current.address});await afterUploadAuth();
+  const peer=session.current,current=await authorizeWalletUpload({connectionRef:connection,peer,origin:location.origin,isCurrent:()=>session.current===peer});
+  setUploadWallet({address:current.address});await afterUploadAuth();
  }
  function remember(update={}){
   const item={...journal.current,...update};journal.current=item;setRecords(writeJournal(localStorage,item.network,item));return item;
