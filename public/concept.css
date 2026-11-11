@@ -23,6 +23,7 @@ html[data-theme="light"] :is(.nav-item,.feature,.surface,.metric,.metric.accent,
 @media(prefers-reduced-motion:reduce){.central-cube,.art-orbit .orbit{animation:none!important}}
 
 /* Every font shorthand needs a generic fallback in browsers without ui-monospace. */
+.sidebar .nav-item.active .nav-count,.sidebar .nav-item.active #nav-apps-count{color:#fff;background:#153d34}
 .breadcrumb{display:flex;align-items:center;gap:12px;font-size:18px;letter-spacing:-.5px;min-width:0}.breadcrumb strong{font-weight:600}.breadcrumb .page-emblem{margin:0;width:36px;height:36px;display:grid;place-items:center;color:var(--teal);border:1px solid var(--line);background:var(--surface2);border-radius:6px;flex-shrink:0}.page-emblem svg{width:22px;height:22px}.quote b{font-size:11px}.quote small{font-size:9px}.quote-values{font-size:12px;line-height:1.5}.node{font-size:12px}
 html[data-theme="light"] .page-emblem{border-radius:4px 12px 4px 12px;color:#317d6d}
 @media(max-width:1200px) and (min-width:721px){.breadcrumb{font-size:15px;gap:8px}.topbar{padding-inline:20px;gap:12px}.top-actions{gap:9px}.quote{padding-right:10px}.breadcrumb .page-emblem{width:30px;height:30px}}
