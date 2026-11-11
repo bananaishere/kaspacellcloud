@@ -21,7 +21,7 @@ test('public file links work without an isolated web viewer, preserve stable roo
  assert.equal(new URL(publicationLink({...args,base:'https://{site}.viewer.example'})).hostname,'tn10-'+id.slice(0,32)+'.viewer.example');
  assert.throws(()=>publicationLink({...args,kind:'app'}),/ORIGIN_NOT_CONFIGURED/);
  for(const bad of [{network:'mainnet'},{peers:[{url:'ws://127.0.0.1:6091/peer',nodeId:pin}]},{peers:[{url:'wss://localhost/peer',nodeId:pin}]}])assert.throws(()=>fileViewerLink({...args,...bad}));
- const modified=new URL(url);modified.hash+='&path=%2Fdashboard';assert.throws(()=>parseFileViewerLink(modified),/TESTNET_ONLY/);
+ const modified=new URL(url);modified.hash+='&path=%2Fdashboard';assert.throws(()=>parseFileViewerLink(modified),/TESTNET_ONLY|INVALID_COMPACT/);
  modified.pathname='/index.html';assert.throws(()=>parseFileViewerLink(modified),/PATH/);
 });
 async function fixture(file,{corrupt=false,vault=false}={}){

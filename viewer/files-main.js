@@ -22,6 +22,7 @@ async function open(){
   worker=new WorkerClient('/peer-worker.js');
   loaded=await readPublicFiles(config,{worker,targetFactory,minimum,progress:value=>{$('progress').value=Math.round(value.done/Math.max(1,value.total)*100);$('details').textContent=value.name;}});
   const prepared=await prepareBundle(loaded.record,config.network,loaded.record.id);
+  if(loaded.head){$('name').textContent=loaded.head.name;document.title=loaded.head.name+' · CellCloud';}
   if(key&&loaded.head)try{localStorage.setItem(key,JSON.stringify({rootManifestId:loaded.head.rootManifestId,author:loaded.head.author_pubkey,revision:loaded.head.revision,proof:loaded.head.proof}));}catch{}
   $('technical').textContent=JSON.stringify({network:config.network,manifest:loaded.record.id,...(loaded.head?{revision:loaded.head.revision,rootManifestId:loaded.head.rootManifestId}:{}),peers:config.peers},null,2);
   $('drive').hidden=false;$('progress').hidden=true;
