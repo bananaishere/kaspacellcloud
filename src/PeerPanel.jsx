@@ -10,7 +10,7 @@ import {transferFile,retrieveFile,checkBrowserCodec} from './peer-transfer.js';
 import {validateManifest} from '../protocol/manifest.js';
 import {verifyPaymentReview} from './wallet-verifier.js';
 import {isDigest} from '../protocol/integrity.js';
-import {viewerLink} from '../viewer/policy.js';
+import {publicationLink as viewerLink} from '../viewer/file-policy.js';
 import {readJournal,writeJournal,walletRecords,recordKind,latestRecords} from './peer-journal.js';
 import {PeerLibrary} from './PeerLibrary.jsx';
 import {recommendedTier,deploymentPrice,TIER_LIMITS} from './upload-policy.js';
@@ -268,7 +268,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  }
  const disabled=busy||network!=='testnet-10',summary=publication&&validateManifest(publication.manifest,publication.id);
  let websiteLink='',listingLink='',viewerError='';
- function viewerFor(item){return viewerLink({base:config?.viewerBase,privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
+ function viewerFor(item){return viewerLink({base:config?.viewerBase,kind:item.kind||journal.current?.kind||'files',privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
  try{if(receipt?.state==='CONFIRMED'&&publication)websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
  const nodeSettings=<section className="surface peer-panel" aria-labelledby="peer-heading">
   <div className="page-heading"><div><span className="status-badge">P2P · WebSocket</span><h2 id="peer-heading">{t('Ligação direta ao nó','Direct node connection')}</h2><p>{t('Este percurso envia células pelo browser, sem usar a API do laboratório. Os pagamentos continuam apenas em Testnet-10.','This path sends cells from your browser, without the lab API. Payments remain Testnet-10 only.')}</p></div></div>

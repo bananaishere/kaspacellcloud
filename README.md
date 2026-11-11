@@ -1,11 +1,13 @@
 # Kaspa CellCloud
 
+**Explorador público de ficheiros:** imagens, vídeos, notas e ZIPs genéricos podem abrir em `/files.html` no mesmo domínio HTTPS da app, mesmo sem `VITE_VIEWER_URL`. Os links de publicações já concluídas são regenerados na Biblioteca, sem repetir upload ou pagamento. O explorador reconstrói e verifica os bytes em modo de leitura; não executa HTML/JavaScript carregado. Apps executáveis continuam a exigir o visualizador isolado por publicação.
+
 **Testnet pública:** [Abrir a app](https://kaspacellcloud.vercel.app/) · [Registar um nó](https://kaspacellcloud.vercel.app/#nodes) · [Guia de operadores](docs/PUBLIC_TESTNET.md). O build público usa nós da comunidade, sem API ou gateway do computador de desenvolvimento. A página Nós recolhe registos públicos e verifica automaticamente a disponibilidade. Sem nós disponíveis, mostra zero. Mainnet desativada.
 
 
 **Nó autónomo:** preparado o pacote para um repositório separado
 `kaspa-cellcloud-node`, com CLI de operador, configuração, diagnóstico, backup,
-SDK e testes. Instalação independente e 22 testes aprovados, sem dados privados.
+SDK e testes. Instalação independente e 30 testes aprovados, sem dados privados.
 Repositório: [kaspa-cellcloud-node](https://github.com/bananaishere/kaspa-cellcloud-node),
 versão experimental `v0.2.0-testnet.4`, licença MIT e Mainnet desativada.
 Uploads públicos por carteira são opcionais e exigem ativação do operador. Ver

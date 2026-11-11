@@ -16,6 +16,8 @@ await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src
 if(!runtimeConfig.communityTestnet){
  await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:out('vault.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
  await build({absWorkingDir:root,entryPoints:['src/peer-worker.js'],bundle:true,outdir:out(''),format:'esm',minify:true});
+ await build({absWorkingDir:root,entryPoints:['viewer/files-main.js'],bundle:true,outfile:out('files.js'),format:'esm',minify:true});
+ await fs.copyFile(path.join(root,'viewer/style.css'),out('files.css'));
  await build({absWorkingDir:root,entryPoints:['src/local-peer-probe-page.js'],bundle:true,outfile:out('peer-check.js'),format:'esm',minify:true});
  await fs.mkdir(out('viewer/_viewer'),{recursive:true});
  await build({absWorkingDir:root,entryPoints:['viewer/main.js'],bundle:true,outfile:out('viewer/_viewer/viewer.js'),format:'esm',minify:true});
