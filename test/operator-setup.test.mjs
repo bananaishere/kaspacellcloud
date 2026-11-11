@@ -4,6 +4,8 @@ import {operatorSetup,operatorRegistration,operatorSupport,PUBLIC_APP_ORIGIN} fr
 import {validateOperatorConfig,operatorConfigReport} from '../peer/operator-config.mjs';
 
 test('beginner setup generates a complete valid public Testnet config, exact origin and loopback proxy without private data',()=>{
+ const optIn=operatorSetup({endpoint:'node.example.org',publicUploads:true});assert.equal(validateOperatorConfig(optIn.config).publicUploads.enabled,true);
+ assert.equal(operatorSetup({endpoint:'node.example.org'}).config.publicUploads.enabled,false);
  for(const endpoint of ['node.example.org','wss://node.example.org/peer']){
   const setup=operatorSetup({endpoint,quotaGiB:2}),checked=validateOperatorConfig(setup.config),report=operatorConfigReport(checked);
   assert.equal(setup.url,'wss://node.example.org/peer');assert.equal(setup.config.quotaBytes,2*1024**3);
