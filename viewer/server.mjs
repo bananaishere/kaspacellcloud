@@ -13,9 +13,10 @@ export async function startViewerServer({root,port=5192,host='127.0.0.1',domain=
    // Ctrl+F5 can reach HTTP without the worker. Serve the isolated bootstrap
    // for document navigation only; missing scripts/API/files remain 404.
    const navigation=req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document'&&req.headers.accept?.includes('text/html');
-   const relative=allowed.get(url.pathname)||(!url.pathname.startsWith('/_viewer/')&&navigation?'_viewer/index.html':null);if(!relative){res.writeHead(404).end('Reopen the original P2P viewer link to reconstruct this site.');return;}
+   const pdfAsset=/^\/_viewer\/pdfjs\/(?:pdf(?:\.worker)?\.min\.mjs|LICENSE|(?:standard_fonts|cmaps)\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:bcmap|pfb|ttf|LICENSE))$/.test(url.pathname);
+   const relative=allowed.get(url.pathname)||(pdfAsset?url.pathname.slice(1):null)||(!url.pathname.startsWith('/_viewer/')&&navigation?'_viewer/index.html':null);if(!relative){res.writeHead(404).end('Reopen the original P2P viewer link to reconstruct this site.');return;}
    if(!allowed.has(url.pathname))log({event:'viewer-bootstrap-recovery',path:url.pathname});
-   const bytes=await fs.readFile(path.join(root,relative)),ext=path.extname(relative);res.setHeader('Content-Type',ext==='.js'?'text/javascript; charset=utf-8':ext==='.css'?'text/css; charset=utf-8':'text/html; charset=utf-8');
+   const bytes=await fs.readFile(path.join(root,relative)),ext=path.extname(relative);res.setHeader('Content-Type',['.js','.mjs'].includes(ext)?'text/javascript; charset=utf-8':ext==='.css'?'text/css; charset=utf-8':pdfAsset?'application/octet-stream':'text/html; charset=utf-8');
    if(url.pathname==='/viewer-sw.js')res.setHeader('Service-Worker-Allowed','/');res.writeHead(200).end(req.method==='HEAD'?undefined:bytes);
   }catch{res.writeHead(404).end('Viewer resource unavailable');}
  });

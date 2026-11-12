@@ -13,7 +13,7 @@ async function targetFactory(length){
  return {write:bytes=>writer.write(bytes),finish:async()=>{await writer.close();closed=true;return handle.getFile();},abort:async()=>{if(!closed)await writer.abort().catch(()=>{});await root.removeEntry(name).catch(()=>{});},dispose:()=>root.removeEntry(name).catch(()=>{})};
 }
 async function open(){
- if(busy)return;busy=true;view?.dispose();await loaded?.dispose();loaded=null;$('error').hidden=true;$('retry').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
+ if(busy)return;busy=true;view?.dispose();await loaded?.dispose();loaded=null;$('state').removeAttribute('data-status');$('error').hidden=true;$('retry').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
  try{
   config=parseFileViewerLink(location);document.documentElement.lang=config.language;document.title=config.name+' · CellCloud';$('name').textContent=config.name;$('technical-label').textContent=text('Dados de verificação','Verification details');
   $('state').textContent=text('A reconstruir os ficheiros públicos e verificar os hashes…','Reconstructing public files and verifying hashes…');
@@ -29,7 +29,7 @@ async function open(){
   // Always Drive mode here: no Service Worker registration, HTML navigation,
   // iframe, eval or execution of resources from a publication on the wallet origin.
   view=await renderDrive({prepared,root:$('drive'),language:config.language,onError:error=>{$('error').hidden=false;$('error').textContent=error.message;}});
-  $('state').textContent=prepared.web?text('Explorador verificado. Este endereço não executa código de apps; podes descarregar os ficheiros.','Verified explorer. This address does not execute app code; you can download the files.'):text('Conteúdo verificado. Podes pré-visualizar ou descarregar o original.','Content verified. Preview or download the original.');
+  $('state').textContent=text('Conteúdo verificado','Content verified');$('state').dataset.status='verified';
  }catch(error){$('error').hidden=false;$('error').textContent=text('Não foi possível abrir: ','Unable to open: ')+error.message;$('retry').hidden=false;$('retry').textContent=text('Repetir leitura — sem pagamento','Retry retrieval — no payment');$('progress').hidden=true;$('state').textContent=text('Este explorador não pede carteira nem pagamentos.','This explorer does not request a wallet or payments.');}
  finally{busy=false;worker?.close();worker=null;}
 }

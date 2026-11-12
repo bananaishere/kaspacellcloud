@@ -25,6 +25,12 @@ if(!runtimeConfig.communityTestnet){
  await fs.copyFile(out('peer-worker.js'),out('viewer/_viewer/peer-worker.js'));
  await fs.copyFile(path.join(root,'viewer/index.html'),out('viewer/_viewer/index.html'));
  await fs.copyFile(path.join(root,'viewer/style.css'),out('viewer/_viewer/style.css'));
+ for(const directory of [out('pdfjs'),out('viewer/_viewer/pdfjs')]){
+  await fs.mkdir(directory,{recursive:true});
+  for(const name of ['pdf.min.mjs','pdf.worker.min.mjs'])await fs.copyFile(path.join(root,'node_modules/pdfjs-dist/build',name),path.join(directory,name));
+  for(const name of ['standard_fonts','cmaps'])await fs.cp(path.join(root,'node_modules/pdfjs-dist',name),path.join(directory,name),{recursive:true});
+  await fs.copyFile(path.join(root,'node_modules/pdfjs-dist/LICENSE'),path.join(directory,'LICENSE'));
+ }
  await fs.mkdir(out('kaspa-sdk'),{recursive:true});
  for(const name of ['kaspa.js','kaspa_bg.wasm','LICENSE'])await fs.copyFile(path.join(root,'vendor/kaspa-web',name),out('kaspa-sdk',name));
 }

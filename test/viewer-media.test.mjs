@@ -26,7 +26,8 @@ test('generic ZIP media previews retain exact bytes and CRC checks; app ZIPs kee
  zip.addFile('index.html',Buffer.from('<h1>Website</h1>'));assert.equal((await prepare(new File([zip.toBuffer()],'app.zip'))).web,true);
 });
 test('only passive media types receive previews and CSP permits local blob media without permitting executable blobs',()=>{
- for(const name of ['secret.html','code.js','vector.svg','notes.pdf','archive.zip','file.exe','image.jpg.html'])assert.equal(previewKind(name),null);
+ for(const name of ['secret.html','code.js','vector.svg','archive.zip','file.exe','image.jpg.html'])assert.equal(previewKind(name),null);
+ assert.equal(previewKind('notes.pdf'),'pdf');
  assert.equal(previewKind('photo.JPEG'),'image');assert.equal(previewKind('video.mp4'),'video');assert.equal(previewKind('sound.wav'),'audio');assert.equal(formatFileSize(1048576,'en'),'1 MiB');
  for(const name of ['notes.txt','README.md','settings.json','records.csv'])assert.equal(previewKind(name),'text');
  assert.match(bootstrapCsp,/img-src 'self' data: blob:/);assert.match(bootstrapCsp,/media-src blob:/);assert.match(bootstrapCsp,/script-src 'self';/);assert.doesNotMatch(bootstrapCsp,/script-src[^;]*blob:|frame-src[^;]*blob:|object-src[^;]*blob:/);

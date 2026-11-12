@@ -65,6 +65,10 @@ test('isolated static viewer serves only bootstrap assets on publication hostnam
  const origin='http://127.0.0.1:'+server.port,headers={Host:'tn10-'+id.slice(0,32)+'.viewer.localhost:'+server.port};
  const response=await fetch(origin+'/_viewer/',{headers});assert.equal(response.status,200);assert.match(response.headers.get('Content-Security-Policy'),/form-action 'none'/);assert.equal(response.headers.get('Cross-Origin-Resource-Policy'),'same-origin');
  const script=await fetch(origin+'/viewer-sw.js',{headers});assert.equal(script.headers.get('Service-Worker-Allowed'),'/');assert.match(script.headers.get('Content-Type'),/javascript/);
+ await fs.mkdir(path.join(root,'_viewer/pdfjs/standard_fonts'),{recursive:true});await fs.writeFile(path.join(root,'_viewer/pdfjs/pdf.min.mjs'),'// PDF reader');await fs.writeFile(path.join(root,'_viewer/pdfjs/standard_fonts/fixture.pfb'),'font fixture');
+ const pdfModule=await fetch(origin+'/_viewer/pdfjs/pdf.min.mjs',{headers});assert.equal(pdfModule.status,200);assert.match(pdfModule.headers.get('Content-Type'),/javascript/);
+ const pdfFont=await fetch(origin+'/_viewer/pdfjs/standard_fonts/fixture.pfb',{headers});assert.equal(pdfFont.status,200);assert.equal(pdfFont.headers.get('Content-Type'),'application/octet-stream');
+ for(const endpoint of ['/_viewer/pdfjs/secrets.json','/_viewer/pdfjs/standard_fonts/private.json','/_viewer/pdfjs/../../runtime.js'])assert.equal((await fetch(origin+endpoint,{headers})).status,404);
  for(const endpoint of ['/runtime.js','/main.js','/api/status','/kaspa-sdk/kaspa.js'])assert.equal((await fetch(origin+endpoint,{headers})).status,404);
  const navigationHeaders={...headers,Accept:'text/html','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
  for(const endpoint of ['/','/dashboard?tab=files']){const recovered=await fetch(origin+endpoint,{headers:navigationHeaders});assert.equal(recovered.status,200);assert.equal(await recovered.text(),'<h1>Viewer</h1>');assert.match(recovered.headers.get('Content-Type'),/text\/html/);}

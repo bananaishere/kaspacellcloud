@@ -300,3 +300,10 @@ Bootstrap CSP permits local blob images/media only; executable blob scripts and
 embedded frames remain blocked. Local browser checks covered image decoding,
 MP4 playback, archive previews, search, text display and original ZIP download
 with exact manifest-bound SHA-256. No real wallet request or payment was made.
+
+
+## Leitor PDF local
+
+O explorador de ficheiros apresenta PDFs em canvas com PDF.js 6.5.438, servido pela própria app. O documento vem dos bytes já reconstruídos e verificados, sem serviço externo de visualização. Navegação de páginas e zoom; sem scripting, formulários, anexos ou camada de links. O worker e os recursos de fontes/CMaps pertencem à mesma origem. Mantêm-se bloqueados iframe, object e scripts blob.
+
+Limites: 32 MiB por PDF para pré-visualização, até 1.000 páginas e 8 milhões de pixels por canvas. Apenas uma página é desenhada de cada vez; trocar de ficheiro cancela o desenho e destrói o worker do documento. PDFs inválidos, protegidos por palavra-passe ou com recursos não suportados podem ser descarregados no formato original. O parser não altera os bytes usados no download.

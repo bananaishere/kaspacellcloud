@@ -1,10 +1,11 @@
 import {resourceBlob} from './resources.js';
+import {createPdfPreview,PDF_PREVIEW_BYTES} from './pdf.js';
 
 const previews=new Map([
  ...['png','jpg','jpeg','gif','webp','avif','bmp','ico'].map(ext=>[ext,'image']),
  ...['mp4','m4v','webm','ogv'].map(ext=>[ext,'video']),
  ...['mp3','m4a','aac','wav','oga','ogg','flac'].map(ext=>[ext,'audio']),
- ...['txt','md','markdown','json','csv','log','yaml','yml'].map(ext=>[ext,'text'])
+ ...['txt','md','markdown','json','csv','log','yaml','yml'].map(ext=>[ext,'text']),['pdf','pdf']
 ]);
 export const previewKind=name=>previews.get(name.split('.').at(-1).toLowerCase())||null;
 export const TEXT_PREVIEW_BYTES=256*1024;
@@ -21,7 +22,7 @@ export function formatFileSize(bytes,language='en'){
 
 export async function renderDrive({prepared,root,language='en',onError=()=>{}}){
  const doc=root.ownerDocument,t=(pt,en)=>language==='pt'?pt:en;
- let activeUrl=null,generation=0,disposed=false,activeMedia=null,selected=null,filter='all';
+ let activeUrl=null,generation=0,disposed=false,activeMedia=null,activePdf=null,selected=null,filter='all';
  root.replaceChildren();
  root.className='drive-explorer';root.closest('main')?.classList.add('file-workspace');
  root.setAttribute('aria-label',t('Explorador de ficheiros','File explorer'));
@@ -32,22 +33,23 @@ export async function renderDrive({prepared,root,language='en',onError=()=>{}}){
   const paths={image:'M4 4h16v16H4z M4 16l5-5 4 4 3-3 4 4 M15 8h.01',video:'M3 5h13v14H3z M16 10l5-3v10l-5-3 M8 9l4 3-4 3z',audio:'M9 18V5l11-2v13 M9 8l11-2 M9 18c0 3-6 3-6 0s6-3 6 0 M20 16c0 3-6 3-6 0s6-3 6 0',text:'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6',other:'M5 3h10l4 4v14H5z M14 3v5h5',folder:'M3 7h7l2-3h9v16H3z M3 7V4h7l2 3'};
   const path=doc.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[kind]||paths.other);path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');svg.append(path);return svg;
  }
- const kindLabel=kind=>({image:t('Imagens','Images'),video:t('Vídeos','Videos'),audio:t('Áudio','Audio'),text:t('Texto','Text'),other:t('Outros','Other')})[kind];
+ const kindLabel=kind=>({image:t('Imagens','Images'),video:t('Vídeos','Videos'),audio:t('Áudio','Audio'),text:t('Texto','Text'),pdf:'PDF',other:t('Outros','Other')})[kind];
  function resetPreview(){
   generation++;
+  activePdf?.dispose();activePdf=null;
   if(activeMedia){if(activeMedia.tagName==='VIDEO'||activeMedia.tagName==='AUDIO'){activeMedia.pause();activeMedia.removeAttribute('src');activeMedia.load();}activeMedia=null;}
   if(activeUrl){URL.revokeObjectURL(activeUrl);activeUrl=null;}
   preview.replaceChildren();
  }
  function download(blob,name){const url=URL.createObjectURL(new Blob([blob],{type:'application/octet-stream'})),link=el('a');link.href=url;link.download=name.split('/').at(-1);link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
- const header=el('header',undefined,'drive-heading'),heading=el('div'),overline=el('span',t('O TEU ESPAÇO DE FICHEIROS','YOUR FILE SPACE'),'drive-eyebrow');heading.append(overline,el('h2',t('Explorar conteúdo','Explore content')));
  const headerActions=el('div',undefined,'drive-header-actions'),theme=button('',()=>{doc.documentElement.dataset.theme=doc.documentElement.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('cellcloud-concept-theme',JSON.stringify(doc.documentElement.dataset.theme));}catch{}updateThemeLabel();},'drive-theme');
  function updateThemeLabel(){theme.textContent=doc.documentElement.dataset.theme==='light'?t('Tema escuro','Dark theme'):t('Tema claro','Light theme');}
  try{const saved=JSON.parse(localStorage.getItem('cellcloud-concept-theme')||'null');if(['dark','light'].includes(saved))doc.documentElement.dataset.theme=saved;}catch{}updateThemeLabel();headerActions.append(theme);
  if(prepared.archive)headerActions.append(button(t('Descarregar ZIP original','Download original ZIP'),()=>download(prepared.archive,prepared.record.manifest.files[0].name),'drive-original'));
- header.append(heading,headerActions);root.append(header);
- const note=prepared.archiveError?t('ZIP original verificado. Este arquivo só está disponível para descarregar. Motivo: ','Original ZIP verified. This archive is available for download only. Reason: ')+prepared.archiveError:prepared.zip?t('Escolhe um ficheiro para pré-visualizar ou descarregar. O ZIP original mantém-se disponível.','Choose a file to preview or download. The original ZIP is still available.'):t('Conteúdo público verificado. Podes pré-visualizar os formatos compatíveis e descarregar o original.','Verified public content. Preview supported formats or download the original.');
- root.append(el('p',note,'drive-note'));
+ headerActions.setAttribute('aria-label',t('Opções do explorador','Explorer options'));
+ (doc.getElementById('viewer-actions')||root).replaceChildren(headerActions);
+ if(prepared.archiveError)root.append(el('p',t('ZIP original verificado. Este arquivo só está disponível para descarregar. Motivo: ','Original ZIP verified. This archive is available for download only. Reason: ')+prepared.archiveError,'drive-note'));
+ else if(prepared.web)root.append(el('p',t('Este explorador apresenta os ficheiros da app sem executar o seu código.','This explorer shows app files without executing their code.'),'drive-note'));
  const shell=el('div',undefined,'drive-shell'),browser=el('div',undefined,'drive-browser');browser.setAttribute('role','region');browser.setAttribute('aria-label',t('Lista de ficheiros','File list'));
  const total=prepared.catalog.reduce((sum,entry)=>sum+entry.length,0),count=el('span',prepared.catalog.length+' '+t(prepared.catalog.length===1?'ficheiro':'ficheiros',prepared.catalog.length===1?'file':'files')+' · '+formatFileSize(total,language),'drive-count');browser.append(count);
  const searchLabel=el('label',t('Procurar ficheiro','Find a file'),'drive-search'),search=el('input');search.type='search';search.placeholder=t('Nome ou pasta…','Name or folder…');searchLabel.append(search);browser.append(searchLabel);
@@ -74,7 +76,12 @@ export async function renderDrive({prepared,root,language='en',onError=()=>{}}){
   for(const row of rows){row.select.setAttribute('aria-pressed',String(row.entry===entry));row.row.classList.toggle('is-selected',row.entry===entry);}
   if(!kind){const placeholder=el('div',undefined,'drive-placeholder');placeholder.append(icon('other'),el('h3',t('Original pronto para descarregar','Original ready to download')),el('p',t('Não executamos nem incorporamos este tipo de ficheiro na pré-visualização. Usa Descarregar para o abrir no teu dispositivo.','We do not run or embed this file type in the preview. Use Download to open it on your device.')));preview.append(placeholder);return;}
   try{
+   if(kind==='pdf'&&entry.length>PDF_PREVIEW_BYTES){info.textContent=t('Pré-visualização de PDF até 32 MiB. Descarrega o original para abrir este ficheiro.','PDF preview supports up to 32 MiB. Download the original to open this file.');return;}
    const blob=await resourceBlob(prepared,entry);if(disposed||selection!==generation)return;
+   if(kind==='pdf'){
+    info.textContent=t('O PDF é apresentado localmente, sem executar scripts ou abrir ligações.','The PDF is displayed locally without running scripts or opening links.');
+    const container=el('div',undefined,'drive-pdf');preview.append(container);activePdf=createPdfPreview({blob,root:container,language,isCurrent:()=>!disposed&&selection===generation});await activePdf.ready;return;
+   }
    if(kind==='text'){
     const content=await readTextPreview(blob);if(disposed||selection!==generation)return;
     // Plain text only: Markdown/JSON and HTML-looking notes never become markup.
@@ -98,5 +105,5 @@ export async function renderDrive({prepared,root,language='en',onError=()=>{}}){
  search.oninput=applyFilter;emptyPreview();
  // An isolated image/movie should open as a preview without an extra click.
  if(prepared.catalog.length===1&&previewKind(prepared.catalog[0].name))await show(prepared.catalog[0]);
- return {dispose(){disposed=true;resetPreview();root.classList.remove('drive-selection-open','drive-expanded');}};
+ return {dispose(){disposed=true;resetPreview();headerActions.remove();root.classList.remove('drive-selection-open','drive-expanded');}};
 }

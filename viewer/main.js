@@ -11,7 +11,7 @@ import {currentViewerController} from './worker-controller.js';
 const $=id=>document.getElementById(id),clients=[];let worker,busy=false,config,prepared,driveView;
 const text=(pt,en)=>config?.language==='pt'?pt:en;
 const progress=value=>{$('progress').value=Math.round(value.done/Math.max(1,value.total)*100);};
-const status=(pt,en)=>$('state').textContent=text(pt,en);
+const status=(pt,en)=>{$('state').removeAttribute('data-status');$('state').textContent=text(pt,en);};
 async function storageTarget(length){
  if(length<=64*1024**2){const parts=[];return {write:bytes=>parts.push(bytes),finish:async()=>new Blob(parts),abort:async()=>{parts.length=0;},dispose:async()=>{parts.length=0;}};}
  if(!navigator.storage?.getDirectory)throw Error('VIEWER_NEEDS_BROWSER_DISK_STORAGE');
@@ -25,7 +25,7 @@ async function serviceWorkerReady(){
 async function showDrive(){
  $('progress').hidden=true;$('drive').hidden=false;
  driveView=await renderDrive({prepared,root:$('drive'),language:config.language,onError:error=>{$('error').hidden=false;$('error').textContent=text('Não foi possível verificar o ficheiro: ','Could not verify the file: ')+(error.message||String(error));}});
- status('Conteúdo verificado. Explora, pré-visualiza ou descarrega os ficheiros.','Content verified. Explore, preview or download your files.');
+ status('Conteúdo verificado','Content verified');$('state').dataset.status='verified';
 }
 async function open(){
  if(busy)return;busy=true;driveView?.dispose();driveView=null;$('retry').hidden=true;$('error').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
