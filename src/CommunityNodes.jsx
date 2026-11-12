@@ -5,7 +5,7 @@ import {createRegistrationFeed} from './node-registrations.js';
 import {scanNodeTopology} from './node-topology.js';
 import {nodeProfile,nodeDirectory,storedNodeProfiles,storeNodeProfiles,parseNodeProfile,nodeSubmissionUrl,checkCommunityNode,DIRECTORY_LIMIT,STATUS_MAX_AGE} from './community-nodes.js';
 
-export function CommunityNodes({onSelect,busy=false}){
+export function CommunityNodes({onSelect,onProfiles,busy=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [published,setPublished]=useState([]),[local,setLocal]=useState(()=>storedNodeProfiles(localStorage)),[discovered,setDiscovered]=useState([]),[scanNotice,setScanNotice]=useState(''),[reports,setReports]=useState({}),[clock,setClock]=useState(Date.now()),[checking,setChecking]=useState(false),[monitor,setMonitor]=useState(()=>{try{return localStorage.getItem('cellcloud-node-monitor')!=='off';}catch{return true;}}),[message,setMessage]=useState(''),[directoryError,setDirectoryError]=useState(false),[directoryRevision,setDirectoryRevision]=useState(0);
  const [name,setName]=useState(''),[url,setUrl]=useState(''),[nodeId,setNodeId]=useState(''),[importText,setImportText]=useState(''),[publicApproved,setPublicApproved]=useState(false),[candidate,setCandidate]=useState(null);
@@ -19,6 +19,8 @@ export function CommunityNodes({onSelect,busy=false}){
  const contacts=[...baseline,...additions].slice(0,DIRECTORY_LIMIT);
  const profiles=[...contacts,...discovered.filter(profile=>!contacts.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const seedKey=JSON.stringify(contacts);
+ const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
+ useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
  const current=(report,profile)=>report&&report.url===profile.url&&clock-report.checkedAt<=STATUS_MAX_AGE;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);

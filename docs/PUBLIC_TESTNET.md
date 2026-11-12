@@ -136,9 +136,16 @@ registration removes this discovery entry on the next successful registry refres
 already known neighbours may still advertise that node.
 
 Registration is discovery, not a storage trust grant. It does not authorize
-replication, uploads or payments. Uploads currently require the operator's private
-upload authorization, shared privately with intended testers. Never put that code
-in the issue. A node can be active for reads without accepting writes.
+replication, uploads or payments. When an operator enables public wallet uploads,
+Deploy connects a pinned available node and requests a free wallet message only
+when its upload session needs authorization. Users do not need an operator token
+or a detour through Nodes. The session is wallet/socket-bound, kept in memory and
+expires after one hour; a reload or reconnection needs a fresh message. Pending
+publications resume on their original node without repeating payment. Private
+nodes retain their separate operator-token access; never publish that token.
+A node can be active for reads without accepting writes. Existing replication
+still requires operator-configured peers; discovery does not enroll a node into
+automatic storage replication.
 
 For serving app/site URLs, a separate publication-isolated HTTPS viewer is still
 required; the node must allow its exact viewer origin templates. An entry marked
