@@ -14,8 +14,9 @@ export function openRelaySocket(route, {readOnly = false, timeoutMs = 8000} = {}
    for (const endpoint of route.endpoints) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(Math.min(3500, timeoutMs / route.endpoints.length))]);
     const address = multiaddr(endpoint.address + '/p2p-circuit/p2p/' + route.peerId);
+    let connection;
     try {
-     const connection = await client.dial(address, {signal});
+     connection = await client.dial(address, {signal});
      if (connection.remotePeer.toString() !== route.peerId) throw Error('RELAY_PEER_IDENTITY_CHANGED');
      const stream = await connection.newStream(readOnly ? RELAY_READ : RELAY_UPLOAD,
       {signal, runOnLimitedConnection: true});
@@ -25,7 +26,8 @@ export function openRelaySocket(route, {readOnly = false, timeoutMs = 8000} = {}
       else controller.signal.addEventListener('abort', resolve, {once: true});
      });
      return;
-    } catch {
+    } catch (error) {
+     connection?.abort(error);
      if (controller.signal.aborted) return;
     }
    }

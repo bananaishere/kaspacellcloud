@@ -61,6 +61,11 @@ test('Deploy chooses an available upload node before signing, checks pins and li
  const connect=async candidate=>{tries++;return {trusted:true,network:'testnet-10',hello:{nodeId:candidate.nodeId,writesEnabled:true,publicUploads:{enabled:true,maxFileBytes:tries===1?1:100}},close:()=>closed++};};
  const peer=await connectDeployNode({candidates,connect,sizeBytes:20});assert.equal(peer.hello.nodeId,candidates[1].nodeId);assert.equal(tries,2);assert.equal(closed,1);
  await assert.rejects(()=>connectDeployNode({candidates:[],connect}),/NO_PUBLIC_UPLOAD_NODE/);
+ const explicitlyTried=[];
+ await assert.rejects(()=>connectDeployNode({candidates,preferred:candidates[0],connect:async record=>{
+  explicitlyTried.push(record.nodeId);throw Error('PEER_DISCONNECTED');
+ }}),/PEER_DISCONNECTED/);
+ assert.deepEqual(explicitlyTried,[candidates[0].nodeId]);
  await assert.rejects(()=>connectDeployNode({candidates:[candidates[0]],connect:async()=>({trusted:false,close(){}})}),/IDENTITY/);
 });
 test('a missing shared connection produces a useful error before any peer or wallet request',async()=>{
