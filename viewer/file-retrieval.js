@@ -4,7 +4,7 @@ import {validateManifest} from '../protocol/manifest.js';
 import {bundleKey} from './cache.js';
 import {chooseResolvedHead} from './heads.js';
 
-export async function readPublicFiles(config,{worker,makePeer=options=>new PeerClient(options),targetFactory,progress=()=>{},minimum}={}){
+export async function readPublicFiles(config,{worker,makePeer=options=>new PeerClient({...options,relayReadOnly:true}),targetFactory,progress=()=>{},minimum}={}){
  const peers=[],targets=[],resolutions=[];let publication,lastError,selected;
  try{
   await Promise.allSettled(config.peers.map(async descriptor=>{

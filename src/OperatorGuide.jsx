@@ -1,9 +1,22 @@
 import {NodeInstallerLinks} from './NodeInstallerLinks.jsx';
+import {QuickNodeGuide} from './QuickNodeGuide.jsx';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {operatorSetup,operatorRegistration,operatorSupport,PUBLIC_APP_ORIGIN,NODE_INSTALL_COMMANDS,NODE_START_COMMANDS,NODE_CHECK_COMMAND} from './operator-setup.js';
 
-export function OperatorGuide({onRegister,onClose,busy=false,initialStep=0}){
+export function OperatorGuide({onRegister,onClose,busy=false,initialStep=0,relays=[]}){
+ const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
+ const [mode,setMode]=useState(initialStep>0?'direct':'quick');
+ return <>
+  <div className="node-paths" aria-label={t('Modo de instalação do nó','Node setup mode')}>
+   <article><h3>{t('Início rápido','Quick start')}</h3><p>{t('Ligação de saída através de relays da comunidade. Para instalar em casa sem configurar o router.','Outbound connection through community relays. For home setups without router configuration.')}</p><button type="button" aria-pressed={mode==='quick'} onClick={()=>setMode('quick')}>{t('Guia de Início rápido','Quick start guide')}</button></article>
+   <article><h3>{t('Ligação direta · Avançado','Direct connection · Advanced')}</h3><p>{t('Usa o domínio, HTTPS e proxy que já tens. O serviço CellCloud pode correr ao lado de um nó Kaspa.','Use the domain, HTTPS, and proxy you already run. CellCloud can run alongside a Kaspa node.')}</p><button type="button" aria-pressed={mode==='direct'} onClick={()=>setMode('direct')}>{t('Guia de ligação direta','Direct connection guide')}</button></article>
+  </div>
+  {mode==='quick'?<section className="operator-guide surface" aria-label={t('Guia de Início rápido','Quick start guide')}><div className="surface-title"><h2>{t('Início rápido','Quick start')}</h2><button type="button" onClick={onClose}>{t('Fechar guia','Close guide')}</button></div><QuickNodeGuide onRegister={onRegister} busy={busy} relays={relays}/></section>:<DirectOperatorGuide onRegister={onRegister} onClose={onClose} busy={busy} initialStep={initialStep}/>}
+ </>;
+}
+
+export function DirectOperatorGuide({onRegister,onClose,busy=false,initialStep=0}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [step,setStep]=useState(Number.isInteger(initialStep)&&initialStep>=0&&initialStep<=3?initialStep:0),[endpoint,setEndpoint]=useState(''),[name,setName]=useState('My CellCloud node'),[quota,setQuota]=useState(1),[nodeId,setNodeId]=useState(''),[message,setMessage]=useState('');
  const [publicUploads,setPublicUploads]=useState(false);

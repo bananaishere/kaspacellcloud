@@ -1,4 +1,6 @@
 import {viewerBase} from '../viewer/policy.js';
+import {relayEndpoint} from '../protocol/relay-address.js';
+import {publicPeerUrl} from '../src/public-testnet.js';
 export function frontendConfig(env=process.env){
   const privateLocalTestnetPreview=env.VITE_PRIVATE_LOCAL_TESTNET==='true';
   const communityTestnet=env.VITE_COMMUNITY_TESTNET==='true';
@@ -20,5 +22,11 @@ export function frontendConfig(env=process.env){
   const template=privateLocalTestnetPreview?'http://{site}.viewer.localhost:5192':env.VITE_VIEWER_URL;
   const viewer=template?viewerBase(template,env.VERCEL?'https://'+(env.VERCEL_PROJECT_PRODUCTION_URL||'cellcloud-app.invalid'):'http://127.0.0.1:5191',{privateLocalTestnetPreview}):'';
   if(env.VERCEL&&viewer&&!privateLocalTestnetPreview&&new URL(viewer.replace('{site}','tn10-'+'0'.repeat(32))).hostname.endsWith('.localhost'))throw Error('Public deployment requires HTTPS endpoints reachable by visitors');
-  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
+  const testnetRelays=(env.VITE_TESTNET_RELAYS||'').split(',').map(value=>value.trim()).filter(Boolean).map(value=>{
+    const endpoint=relayEndpoint(value,{secureContext:true}).url;
+    publicPeerUrl('wss://'+new URL(endpoint).host+'/peer');
+    return endpoint;
+  });
+  if(testnetRelays.length>3||new Set(testnetRelays).size!==testnetRelays.length)throw Error('INVALID_TESTNET_RELAYS');
+  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(testnetRelays.length?{testnetRelays}:{}),...(viewer?{viewerBase:viewer}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
 }

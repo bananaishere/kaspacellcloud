@@ -15,8 +15,8 @@ export function compactFileHash({id,application,name='',peers,language='en'}){
  const label=new TextDecoder().decode(utf8(String(name).slice(0,80))),parts=[Uint8Array.of(0x10|(stable?1:0)|(language==='pt'?2:0)),hexToBytes(root)];
  if(stable)parts.push(hexToBytes(application.author));parts.push(Uint8Array.of(peers.length));
  for(const peer of peers){
-  if(!isDigest(peer.nodeId))fail();const url=new URL(peerUrl(peer.url)),host=utf8(url.host);if(host.length>1024)fail();
-  parts.push(hexToBytes(peer.nodeId),Uint8Array.of(url.protocol==='ws:'?1:0,host.length>>8,host.length&255),host);
+  if(!isDigest(peer.nodeId))fail();const url=new URL(peerUrl(peer.url)),extended=url.pathname!=='/peer',host=utf8(extended?url.href:url.host);if(host.length>1024)fail();
+  parts.push(hexToBytes(peer.nodeId),Uint8Array.of(extended?2:url.protocol==='ws:'?1:0,host.length>>8,host.length&255),host);
  }
  const body=join(...parts),fragment=encodeURIComponent(label).replaceAll('~','%7E')+'~c1.'+base64(join(body,checksum(label,body)));
  if(fragment.length>5999)throw Error('VIEWER_LINK_LIMIT');return fragment;
@@ -31,9 +31,9 @@ export function expandCompactFileHash(fragment){
  const flags=read(1)[0];if((flags&0xfc)!==0x10)fail();const root=bytesToHex(read(32)),stable=Boolean(flags&1),author=stable?bytesToHex(read(32)):null,count=read(1)[0],peers=[];
  if(count<1||count>4)fail();
  for(let index=0;index<count;index++){
-  const nodeId=bytesToHex(read(32)),header=read(3),length=(header[1]<<8)|header[2];if(header[0]>1||length<1||length>1024)fail();
+  const nodeId=bytesToHex(read(32)),header=read(3),length=(header[1]<<8)|header[2];if(header[0]>2||length<1||length>1024)fail();
   let host;try{host=new TextDecoder('utf-8',{fatal:true}).decode(read(length));}catch{fail();}
-  peers.push({nodeId,url:peerUrl((header[0]?'ws://':'wss://')+host+'/peer')});
+  peers.push({nodeId,url:peerUrl(header[0]===2?host:(header[0]?'ws://':'wss://')+host+'/peer')});
  }
  if(offset!==body.length)fail();
  return new URLSearchParams({network:'testnet-10',...(stable?{app:root,author}:{manifest:root}),name,peers:JSON.stringify(peers),lang:flags&2?'pt':'en'}).toString();
