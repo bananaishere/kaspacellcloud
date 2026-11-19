@@ -15,6 +15,8 @@ import {appShell} from '../scripts/app-shell.mjs';
 const profile={version:1,networkId:'testnet-10',name:'Community node',url:'wss://node.example.com/peer',nodeId:'ab'.repeat(32)};
 test('community profiles reject credentials, secret fields, private transports/networks, duplicates and oversized input before any registration',()=>{
  assert.deepEqual(nodeProfile(profile),profile);
+ const relayKey='1'.repeat(44);
+ assert.throws(()=>nodeProfile({...profile,url:'wss://node.example.com/peer/'+relayKey+'/'+relayKey}),/DIRECT_ENDPOINT_REQUIRED/);
  for(const url of ['ws://127.0.0.1:8080/peer','wss://localhost/peer','wss://localhost./peer','wss://node.local./peer','wss://127.0.0.1/peer','wss://192.168.0.10/peer','wss://[::1]/peer','wss://user:secret@node.example.com/peer','wss://node.example.com/peer?token=secret','wss://node.example.com/other','wss://node.example.com/peer#private'])assert.throws(()=>nodeProfile({...profile,url}));
  for(const extra of [{token:'private'},{secret:'private'},{seed:'private'},{password:'private'}])assert.throws(()=>nodeProfile({...profile,...extra}),/PUBLIC_PROFILE_FIELDS_ONLY/);
  assert.throws(()=>nodeProfile({...profile,networkId:'mainnet'}),/TESTNET/);assert.throws(()=>nodeProfile({...profile,nodeId:''}),/ID_REQUIRED/);

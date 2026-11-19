@@ -20,9 +20,9 @@ test('the operator guide renders four separate bilingual steps with expected res
   if(step===3){assert.match(html,/maxLength="64"/);assert.match(html,/My CellCloud node/);assert.doesNotMatch(html,/pnpm verify/);}
  }
  for(const language of ['pt','en']){
-  const quick=renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(OperatorGuide)));
-  assert.match(quick,/Início rápido|Quick start/);assert.match(quick,/Ligação direta|Direct connection/);
-  assert.match(quick,/não há relays|no Testnet-10 relays/);
+  const modes=renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(OperatorGuide)));
+  assert.match(modes,/Nó público|Public node/);assert.match(modes,/Nó privado neste computador|Private node on this computer/);
+  assert.doesNotMatch(modes,/Início rápido|Quick start/);
   const renderAccess=props=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(UploadAccess,{token:'',...props})));
   const old=renderAccess({});assert.match(old,/publicUploads.enabled/);assert.doesNotMatch(old,/no payment<|sem pagamento</);
   const active=renderAccess({policy:{enabled:true,maxFileBytes:52428800,maxPendingPerWallet:2},wallet:{network:'testnet-10',messageSigningSupported:true}});assert.match(active,/50 MiB/);assert.match(active,/<button type="button">/);
