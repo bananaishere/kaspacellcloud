@@ -9,6 +9,7 @@ export function detectWallets(host=window){
   const result=[];
   if(host.kasware&&typeof host.kasware.requestAccounts==='function')result.push({id:'kasware',name:'KasWare',provider:host.kasware});
   if(host.kastle&&typeof host.kastle.connect==='function'&&typeof host.kastle.getAccount==='function')result.push({id:'kastle',name:'Kastle',provider:host.kastle});
+  if(host.kaspire?.isKaspire===true&&typeof host.kaspire.request==='function')result.push({id:'kaspire',name:'Kaspire',provider:host.kaspire});
   return result;
 }
 export class WalletConnection {
@@ -40,6 +41,16 @@ export class WalletConnection {
     }
   }
   async readOnce(wallet){
+    if(wallet.id==='kaspire'){
+      const p=wallet.provider,network=normalizeNetwork(await p.request({method:'getNetwork'}));
+      if(!['mainnet','testnet-10'].includes(network))throw Error('Seleciona Kaspa L1 na Kaspire. O Deploy usa Testnet-10.');
+      const address=(await p.request({method:'getAccounts'}))?.[0];
+      accountScript(address,{testnetOnly:network==='testnet-10'});
+      if(network==='mainnet'&&!address.startsWith('kaspa:'))throw Error('O endereço não corresponde à rede da carteira.');
+      const publicKey=ownershipPublicKey(address,await p.request({method:'getPublicKey'}));
+      if(normalizeNetwork(await p.request({method:'getNetwork'}))!==network)throw Error('A rede mudou durante a leitura da carteira.');
+      return {id:wallet.id,name:wallet.name,address,network,publicKey,messageSigningSupported:true,signingSupported:network==='testnet-10'};
+    }
     if(typeof wallet.provider.getNetwork!=='function')throw Error('A carteira não permite verificar a rede.');
     if(wallet.id==='kasware'&&typeof wallet.provider.getAccounts!=='function')throw Error('Esta versão da KasWare não permite rever a conta ligada.');
     const network=normalizeNetwork(await wallet.provider.getNetwork());
@@ -53,7 +64,10 @@ export class WalletConnection {
   async connect(id){
     this.clear();const epoch=this.epoch,wallet=detectWallets(this.host).find(w=>w.id===id);if(!wallet)throw Error('Carteira não detetada neste navegador.');
     if(wallet.id==='kastle'){if(await wallet.provider.connect()!==true)throw Error('Ligação recusada pela carteira.');}
-    else {const accounts=await wallet.provider.requestAccounts();if(!Array.isArray(accounts)||!accounts.length)throw Error('Ligação recusada pela carteira.');}
+    else {
+      const accounts=wallet.id==='kaspire'?await wallet.provider.request({method:'requestAccounts'}):await wallet.provider.requestAccounts();
+      if(!Array.isArray(accounts)||!accounts.length)throw Error('Ligação recusada pela carteira.');
+    }
     const snapshot=await this.read(wallet);if(epoch!==this.epoch||this.host[id]!==wallet.provider)throw Error('A carteira mudou durante a ligação.');
     const invalidate=()=>{if(this.session?.wallet===wallet)this.clear();};
     if(typeof wallet.provider.on==='function'&&(typeof wallet.provider.removeListener==='function'||typeof wallet.provider.off==='function'))for(const event of ['accountsChanged','networkChanged','chainChanged','disconnect','kas:account_changed','kas:network_changed']){wallet.provider.on(event,invalidate);this.cleanups.push(()=>{try{(wallet.provider.removeListener||wallet.provider.off).call(wallet.provider,event,invalidate);}catch{}});}
@@ -71,6 +85,10 @@ export class WalletConnection {
     verifyPaymentReview(plan,expected);
     const session=this.session,epoch=this.epoch,p=session.wallet.provider;let signed;
     if(current.id==='kastle'){if(typeof p.signTx!=='function')throw Error('Esta versão da Kastle não permite assinar sem enviar.');signed=await this.requestSignature(()=>p.signTx('testnet-10',plan.unsignedJson));}
+    else if(current.id==='kaspire'){
+      const response=await this.requestSignature(()=>p.request({method:'signPskt',params:{psktTransactionJson:plan.unsignedJson,signInputs:plan.signInputs,submitTransaction:false}}));
+      signed=typeof response==='string'?response:response?.psktTransactionJson;
+    }
     else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await this.requestSignature(()=>p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}}));}
     if(epoch!==this.epoch||this.session!==session)throw Error('A carteira mudou durante a assinatura.');await this.current();
     verifyPaymentReview(plan,expected);verifySignedReview(plan.unsignedJson,signed);return {signedJson:signed,broadcast:false};
@@ -89,7 +107,7 @@ export class WalletConnection {
     if(!approved)throw Error('UPLOAD_REVIEW_APPROVAL_REQUIRED');
     const current=await this.current();if(current.network!=='testnet-10'||current.address!==expected.address||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('UPLOAD_COMPATIBLE_TESTNET_WALLET_REQUIRED');
     verifyUploadChallenge(challenge,expected);
-    const session=this.session,epoch=this.epoch,signature=ownershipSignature(await this.requestSignature(()=>session.wallet.provider.signMessage(challenge.message)));
+    const session=this.session,epoch=this.epoch,signature=await this.signMessage(session,current,challenge.message);
     if(epoch!==this.epoch||this.session!==session)throw Error('UPLOAD_WALLET_CHANGED');await this.current();
     verifyUploadSignature(challenge,signature,expected);return {body:challenge.body,signature};
   }
@@ -97,7 +115,7 @@ export class WalletConnection {
     if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');
     const current=await this.current();if(current.network!=='testnet-10'||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
     verifyHeadChallenge(challenge,expected);
-    const session=this.session,epoch=this.epoch,signature=ownershipSignature(await this.requestSignature(()=>session.wallet.provider.signMessage(challenge.message)));
+    const session=this.session,epoch=this.epoch,signature=await this.signMessage(session,current,challenge.message);
     if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');await this.current();verifyHeadChallenge(challenge,expected);
     return {body:expected,signature};
   }
@@ -106,9 +124,16 @@ export class WalletConnection {
     const current=await this.current();if(current.network!=='testnet-10'||current.publicKey!==expected.author_pubkey||!current.messageSigningSupported)throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
     verifyOwnershipChallenge(challenge,expected);
     const session=this.session,epoch=this.epoch;
-    const signature=ownershipSignature(await this.requestSignature(()=>session.wallet.provider.signMessage(challenge.message)));
+    const signature=await this.signMessage(session,current,challenge.message);
     if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');
     await this.current();verifyOwnershipChallenge(challenge,expected);
     return {challengeId:challenge.challengeId,author_pubkey:current.publicKey,signature};
+  }
+  async signMessage(session,current,message){
+    const p=session.wallet.provider;
+    if(current.id!=='kaspire')return ownershipSignature(await this.requestSignature(()=>p.signMessage(message)));
+    const result=await this.requestSignature(()=>p.request({method:'signMessage',params:{address:current.address,message}}));
+    if(result?.address!==current.address||result.publicKey!==undefined&&ownershipPublicKey(current.address,result.publicKey)!==current.publicKey)throw Error('OWNERSHIP_KEY_ACCOUNT_MISMATCH');
+    return ownershipSignature(result.signature??result.signedMessage);
   }
 }

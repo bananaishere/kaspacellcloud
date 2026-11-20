@@ -2,12 +2,15 @@
 
 ## Deteção e ligação
 
-A app consulta diretamente `window.kasware` e `window.kastle`, sem substituir esses objetos. Se ambas existirem, apresenta duas opções. A deteção não pede acesso nem assina nada; a ligação só começa ao clicar na carteira escolhida.
+A app deteta KasWare, Kastle e a extensão Kaspire no navegador. A ligação só começa ao clicar na carteira escolhida.
 
 | Provedor | Ligação / conta | Rede | Assinatura sem envio |
 | --- | --- | --- | --- |
 | KasWare | requestAccounts, getAccounts | getNetwork | signPskt({txJsonString, options:{signInputs}}) |
 | Kastle | connect, getAccount | getNetwork | signTx(networkId, txJson) |
+| Kaspire | request({method: "requestAccounts"}) e getAccounts | getNetwork | signPskt com SafeJSON, inputs explícitos e submitTransaction: false |
+
+Na Kaspire, a app confere a rede que a extensão devolve, o endereço e a chave pública. Para publicar, é necessária uma versão da extensão com Testnet-10. O suporte a assinaturas reproduzíveis para Cofres fica por validar. [Guia da extensão Kaspire](https://kaspire.kaslab.space/developers/extension) · [Contrato do provedor](https://github.com/KaspaHUB21/Kaspire-Kaspa-Wallet/blob/main/docs/KASPACOM_PROVIDER.md)
 
 Não se utiliza sendKaspa, pushTx ou signAndBroadcastTx. Se uma versão não tiver a capacidade de assinatura sem envio, a app não recorre a uma função de envio como alternativa.
 
@@ -18,7 +21,7 @@ Mudanças de conta, rede ou desligação invalidam a sessão e a revisão. A con
 ## Testar no navegador
 
 1. Executar pnpm dev:network e abrir http://127.0.0.1:5190 no navegador que tem a extensão.
-2. Clicar Ligar carteira. Se existirem as duas, escolher explicitamente KasWare ou Kastle.
+2. Clicar Ligar carteira e escolher a extensão instalada.
 3. Aprovar a ligação na janela da própria extensão. Não fornecer seeds ou chaves à app.
 4. Verificar conta/rede exibidas. Para revisão de transações, selecionar testnet-10 na extensão e ligar novamente.
 5. Mudar de conta ou rede e confirmar que a sessão/revisão são invalidadas.

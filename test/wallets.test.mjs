@@ -15,6 +15,42 @@ function provider(kind){const p=new EventEmitter();p.address=address;p.network=k
   else {p.connect=async()=>true;p.getAccount=async()=>({address:p.address,publicKey:key.toPublicKey().toString()});delete p.getAccounts;p.signTx=async(network,json)=>{p.signCalls++;assert.equal(network,'testnet-10');return k.signTransaction(k.Transaction.deserializeFromSafeJSON(json),[key],true).serializeToSafeJSON();};}
   for(const method of ['sendKaspa','pushTx','signAndBroadcastTx'])p[method]=()=>{p.broadcastCalls++;throw Error('MUST_NOT_BROADCAST');};return p;
 }
+test('Kaspire uses the injected request API for binding the account and signing reviewed PSKT without broadcasting',async()=>{
+  const p=new EventEmitter(),calls=[];
+  p.isKaspire=true;
+  let network='testnet-10';
+  const plan=fixture();
+  p.request=async({method,params})=>{
+    calls.push(method);
+    switch(method){
+      case 'requestAccounts':case 'getAccounts':return [address];
+      case 'getNetwork':return network;
+      case 'getPublicKey':return key.toPublicKey().toString().slice(-64);
+      case 'signPskt':
+        assert.deepEqual(params,{psktTransactionJson:plan.unsignedJson,signInputs:plan.signInputs,submitTransaction:false});
+        return {psktTransactionJson:k.signTransaction(k.Transaction.deserializeFromSafeJSON(params.psktTransactionJson),[key],true).serializeToSafeJSON()};
+      default:throw Error('Unexpected provider request: '+method);
+    }
+  };
+  const c=new WalletConnection({kaspire:p});
+  assert.equal(detectWallets({kaspire:{request:p.request}}).length,0);
+  assert.deepEqual(detectWallets({kaspire:p}).map(w=>w.id),['kaspire']);assert.equal(calls.length,0);
+  const snapshot=await c.connect('kaspire');
+  assert.equal(snapshot.messageSigningSupported,true);assert.equal(snapshot.signingSupported,true);
+  assert.equal(p.listenerCount('networkChanged'),1);
+  await assert.rejects(c.signReview(plan,expected),/Confirma/);
+  const signed=await c.signReview(plan,expected,{approved:true});
+  assert.equal(signed.broadcast,false);
+  assert.equal(validateSignedPaymentSignatures(plan,signed.signedJson).verifiedInputCount,1);
+  await assert.rejects(c.signVaultFactor({approved:true}),/Kaspire.*Cofres/);
+  p.emit('networkChanged','kasplex');
+  assert.equal(p.listenerCount('networkChanged'),0);
+  await assert.rejects(c.current(),/Liga primeiro/);
+  network='kasplex';
+  await assert.rejects(c.connect('kaspire'),/Kaspa L1/);
+  assert.equal(calls.filter(method=>method==='signPskt').length,1);
+  c.dispose();
+});
 test('native discovery detects KasWare and Kastle independently, including late injection',async()=>{
   const host={};assert.deepEqual(detectWallets(host),[]);host.kastle=provider('kastle');assert.equal(detectWallets(host)[0].id,'kastle');host.kasware=provider('kasware');assert.deepEqual(detectWallets(host).map(w=>w.id),['kasware','kastle']);
   const c=new WalletConnection(host);await c.connect('kasware');assert.equal(host.kasware.listenerCount('accountsChanged'),1);await c.connect('kastle');assert.equal(host.kasware.listenerCount('accountsChanged'),0);assert.equal((await c.current()).name,'Kastle');c.dispose();assert.equal(host.kastle.listenerCount('accountsChanged'),0);

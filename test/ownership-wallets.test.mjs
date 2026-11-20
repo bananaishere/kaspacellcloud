@@ -43,6 +43,33 @@ test('ownership challenge derives its exact expiry from one clock sample even wh
  const challenge=await f.book.challenge(f.expected);assert.equal(challenge.expiresAt-challenge.issuedAt,120000);
  assert.equal(verifyOwnershipChallenge(challenge,f.expected,{now:challenge.issuedAt}).manifestId,f.id);
 });
+test('Kaspire signs the displayed ownership message through request and verifies the returned account',async()=>{
+  const f=await fixture(),p=new EventEmitter();
+  p.isKaspire=true;
+  const challenge=await f.book.challenge(f.expected);
+  let signer=address,calls=0;
+  p.request=async({method,params})=>{
+    switch(method){
+      case 'requestAccounts':case 'getAccounts':return [address];
+      case 'getNetwork':return 'testnet-10';
+      case 'getPublicKey':return pub;
+      case 'signMessage':
+        calls++;
+        assert.deepEqual(params,{message:challenge.message,address});
+        return {address:signer,publicKey:pub,signedMessage:sdk.signMessage({message:params.message,privateKey:key})};
+      default:throw Error('Unexpected provider request: '+method);
+    }
+  };
+  const c=new WalletConnection({kaspire:p});
+  await c.connect('kaspire');
+  signer=other.toPublicKey().toAddress('testnet').toString();
+  await assert.rejects(()=>c.signOwnership(challenge,f.expected,{approved:true}),/OWNERSHIP_KEY_ACCOUNT_MISMATCH/);
+  signer=address;
+  const proof=await c.signOwnership(challenge,f.expected,{approved:true});
+  assert.equal((await f.book.authorize(proof)).stableAliasChanged,true);
+  assert.equal(calls,2);
+  c.dispose();
+});
 test('ownership signer rejects modified messages, expired challenges, mainnet and wallet changes during the prompt',async()=>{
   const f=await fixture(),p=provider('kasware'),c=new WalletConnection({kasware:p});await c.connect('kasware');const challenge=await f.book.challenge(f.expected);
   await assert.rejects(()=>c.signOwnership({...challenge,message:challenge.message+' '},f.expected,{approved:true}),/CANONICAL/);

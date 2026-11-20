@@ -18,8 +18,9 @@ test('library cards expose named versions, escape user content and require the o
   assert.match(owner,/<button type="button">Carregar atualização<\/button>/);assert.match(owner,/<button type="button">Restaurar esta versão<\/button>/);
   for(const wallet of [null,{publicKey:'00'.repeat(32),network:'testnet-10'},{publicKey:author,network:'mainnet'}]){const html=render(wallet);assert.doesNotMatch(html,/Carregar atualização|Restaurar esta versão|antes.png|depois.png|&lt;script&gt;test/);}
   const english=render({publicKey:author,network:'testnet-10'},'en');assert.match(english,/>Upload update<\/button>/);assert.match(english,/>Restore this version<\/button>/);assert.match(english,/antes.png/);
-  const picker=props=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:'en'},React.createElement(WalletPicker,{detected:[{id:'kasware'},{id:'kastle'}],...props})));
-  const empty=picker({detected:[]});assert.match(empty,/Wallet not detected: KasWare/);assert.match(empty,/Wallet not detected: Kastle/);assert.match(empty,/Extension not detected/);
+  const picker=props=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:'en'},React.createElement(WalletPicker,{detected:[{id:'kasware'},{id:'kastle'},{id:'kaspire'}],...props})));
+  const empty=picker({detected:[]});assert.match(empty,/Wallet not detected: KasWare/);assert.match(empty,/Wallet not detected: Kastle/);assert.match(empty,/Wallet not detected: Kaspire/);assert.match(empty,/Extension not detected/);
   const connected=picker({wallet:{id:'kasware',name:'KasWare',address:'kaspatest:'+author,network:'testnet-10'}});assert.match(connected,/Connected wallet: KasWare/);assert.match(connected,/Disconnect from this app/);assert.match(connected,/aria-label="Ligar Kastle"|aria-label="Connect Kastle"/);assert.doesNotMatch(connected,/Wallet not detected:/);
-  const pending=picker({busy:true});assert.equal((pending.match(/disabled=""/g)||[]).length,2);assert.match(pending,/Waiting for authorization/);
+  assert.match(connected,/aria-label="Connect Kaspire"/);
+  const pending=picker({busy:true});assert.equal((pending.match(/disabled=""/g)||[]).length,3);assert.match(pending,/Waiting for authorization/);
 });

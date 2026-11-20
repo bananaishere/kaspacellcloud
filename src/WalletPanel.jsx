@@ -32,8 +32,9 @@ export function WalletPanel({browserOnly=false,visible,paymentVisible=false,depl
     const detect=()=>{const next=detectWallets(window).map(({id,name})=>({id,name}));setDetected(previous=>previous.map(w=>w.id).join()===next.map(w=>w.id).join()?previous:next);};
     if(sharedConnection)sharedConnection.current=c;
     detect();let count=0;const timer=setInterval(()=>{detect();if(++count>=20)clearInterval(timer);},500);
-    window.addEventListener('focus',detect);window.addEventListener('kasware#initialized',detect);window.addEventListener('kastle#initialized',detect);
-    return()=>{live=false;if(sharedConnection?.current===c)sharedConnection.current=null;clearInterval(timer);window.removeEventListener('focus',detect);window.removeEventListener('kasware#initialized',detect);window.removeEventListener('kastle#initialized',detect);c.dispose();};
+    const detectionEvents=['focus','kasware#initialized','kastle#initialized','kaspire#initialized'];
+    for(const event of detectionEvents)window.addEventListener(event,detect);
+    return()=>{live=false;if(sharedConnection?.current===c)sharedConnection.current=null;clearInterval(timer);for(const event of detectionEvents)window.removeEventListener(event,detect);c.dispose();};
   },[onWallet,sharedConnection]);
   useEffect(()=>{if(browserOnly||!visible&&!paymentVisible&&!deployVisible)return;const controller=new AbortController();request('kaspa/config',null,controller.signal).then(value=>{setConfig(value);setConfigError('');}).catch(e=>{if(e.name!=='AbortError')setConfigError(e.message);});return()=>controller.abort();},[visible,paymentVisible,deployVisible,service,browserOnly]);
   useEffect(()=>()=>publicRpc.current?.close(),[]);
@@ -65,13 +66,13 @@ export function WalletPanel({browserOnly=false,visible,paymentVisible=false,depl
     if(addressConflict||originalBlocked||!deployVisible||!paymentRequest||knownReceipt||paymentRequest.manifestId!==manifestId||preparedRequest.current===paymentRequest.nonce||busy||updateRequested&&!config?.updatePaymentsEnabled||!publication||wallet?.network!=='testnet-10'||!config?.rpcConfigured||!config?.destinationsConfigured)return;
     preparedRequest.current=paymentRequest.nonce;run(preparePayment);
   },[deployVisible,paymentRequest,manifestId,knownReceipt,busy,addressConflict,originalBlocked,updateRequested,publication,wallet?.network,config?.rpcConfigured,config?.destinationsConfigured,config?.updatePaymentsEnabled]);
-  function connectWallet(id){run(async()=>{await connection.current.connect(id);setMessage((id==='kastle'?'Kastle':'KasWare')+' ligada.');picker.current?.close();});}
+  function connectWallet(id){run(async()=>{const connected=await connection.current.connect(id);setMessage(connected.name+' ligada.');picker.current?.close();});}
   return <><section className="wallet-panel max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
     {createPortal(<div className="operations"><WalletPicker dialogRef={picker} detected={detected} wallet={wallet} busy={busy} message={message} onConnect={connectWallet} onDisconnect={()=>{connection.current.clear();setMessage('Sessão desligada nesta app. Escolhe uma carteira para voltar a ligar.');}} onClose={()=>picker.current?.close()} onClosed={()=>{if(pickerTrigger.current?.isConnected)pickerTrigger.current.focus();}}/></div>,document.body)}
     <div className="account-heading"><div><span className="eyebrow">TESTNET-10</span><h2 className="text-white text-xl font-bold">{wallet?'Conta ligada':'A tua conta e os teus ficheiros'}</h2></div><span className="current-badge">{wallet?wallet.name:'Sem ligação'}</span></div>
     <p className="text-sm text-slate-400">Usa o botão no topo para ligar, trocar ou desligar a carteira. Gere os teus carregamentos e versões na Biblioteca.</p>
     <details className="account-details"><summary>Conta, saldo e rede</summary>
-    {!detected.length&&<p className="text-sm text-slate-400">KasWare e Kastle não foram detetadas. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.</p>}
+    {!detected.length&&<p className="text-sm text-slate-400">Nenhuma carteira compatível foi detetada. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.</p>}
     {wallet&&<div className="publication-entry"><strong>{wallet.name} · {wallet.network}</strong><code>{wallet.address}</code></div>}
     <div className="publication-actions"><button disabled={busy||!browserOnly&&!config?.rpcConfigured} onClick={()=>run(async()=>{const result=browserOnly?await publicRead('status'):await request('kaspa/status',{});setMessage('RPC testnet-10 sincronizado. DAA '+result.virtualDaaScore+'. Apenas leitura.');})}>Verificar rede testnet</button><button disabled={busy||wallet?.network!=='testnet-10'||!browserOnly&&!config?.rpcConfigured} onClick={()=>run(async()=>{const current=await connection.current.current();const result=browserOnly?await publicRead('snapshot',[current.address]):await request('kaspa/snapshot',{address:current.address});await connection.current.current();setMessage('Saldo elegível confirmado: '+kas(result.balanceSompi)+' · '+(result.utxoCount??result.utxos?.length??0)+' UTXO(s).');})}>Consultar saldo testnet</button></div>
     {config&&!config.rpcConfigured&&<p className="text-sm text-slate-400">RPC testnet ainda por configurar. A ligação à extensão pode ser testada localmente.</p>}

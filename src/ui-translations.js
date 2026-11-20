@@ -3,6 +3,8 @@ import {workflowEnglish} from './workflow-translations.js';
 import {vaultEnglish} from './vault-translations.js';
 import {uploadEnglish} from './upload-errors.js';
 const english={...publicationEnglish,...workflowEnglish,...vaultEnglish,...uploadEnglish,
+  'Seleciona Kaspa L1 na Kaspire. O Deploy usa Testnet-10.':'Select Kaspa L1 in Kaspire. Deploy uses Testnet-10.',
+  'O endereço não corresponde à rede da carteira.':'The address does not match the wallet network.',
   'Pedido de assinatura enviado à carteira. Se a janela ficar a carregar, a espera termina ao fim de 60 segundos. Não cliques novamente.':'Signature requested from the wallet. If its window keeps loading, the wait ends after 60 seconds. Do not click again.',
   'A carteira não respondeu em 60 segundos. Fecha a janela da extensão, recarrega esta página e volta a ligar a carteira. Prepara uma nova revisão. Nenhum envio foi iniciado por este pedido.':'The wallet did not respond within 60 seconds. Close the extension window, reload this page and reconnect your wallet. Prepare a new review. This request did not initiate a broadcast.',
   'Já existe um pedido de assinatura nesta página. Fecha o pedido na extensão e recarrega a página antes de tentar novamente.':'There is already a signature request on this page. Close it in the extension and reload this page before trying again.',
@@ -39,7 +41,7 @@ const english={...publicationEnglish,...workflowEnglish,...vaultEnglish,...uploa
   'Não foram detetadas KasWare ou Kastle neste navegador. Usa o navegador onde instalaste a extensão.':'KasWare and Kastle were not detected. Use the browser where the extension is installed.',
   'Há um pedido pendente. Conclui ou cancela o pedido na extensão.':'A request is pending. Complete or cancel it in the extension.','Fechar seletor':'Close picker',
   'Carteira e revisão testnet':'Wallet and testnet review','Liga a KasWare ou a Kastle instalada neste navegador. Assinar e verificar não envia fundos. Quando ativado, o envio de KAS de teste exige uma confirmação separada abaixo.':'Connect KasWare or Kastle in this browser. Signing and verifying does not send funds. When enabled, sending test KAS requires a separate confirmation below.',
-  'KasWare e Kastle não foram detetadas. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.':'KasWare and Kastle were not detected. Open this app in the browser with your extension installed; the integrated browser may not have access to extensions.',
+  'Nenhuma carteira compatível foi detetada. Abre esta app no navegador onde tens a extensão instalada; o preview integrado pode não ter acesso às extensões.':'No supported wallet was detected. Open this app in the browser with your extension installed; the integrated browser may not have access to extensions.',
   'Desligar nesta app':'Disconnect from this app','Verificar rede testnet':'Check testnet network','Consultar saldo testnet':'Check testnet balance',
   'RPC testnet ainda por configurar. A ligação à extensão pode ser testada localmente.':'Testnet RPC is not configured yet. Extension connection can be tested locally.',
   'Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.':'Testnet treasury and pool addresses are required to prepare a transaction. The mainnet protocol wallet is not used in this review.',
@@ -115,13 +117,13 @@ Object.assign(english,{
  'O conteúdo do ZIP alterou o escalão. Revê o novo preço e continua; o envio por blocos fica guardado.':'The ZIP contents changed the tier. Review the new price and continue; uploaded chunks are retained.'
 });
 const patterns=[
-  [/^(KasWare|Kastle) · trocar carteira$/,(_,name)=>`${name} · switch wallet`],
+  [/^(KasWare|Kastle|Kaspire) · trocar carteira$/,(_,name)=>`${name} · switch wallet`],
   [/^Escalão selecionado: (\w+) · (\d+) tKAS\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,tier,price,size)=>`Selected tier: ${tier} · ${price} tKAS. Considered size: ${size} MiB.`],
   [/^Falha na carteira: (.*)$/,(_,error)=>`Wallet error: ${translate(error,'en')}`],
   [/^Falha no laboratório: (.*)$/,(_,error)=>`Lab error: ${translate(error,'en')}`],
   [/^Armazenamento ligado · (\d+)\/(\d+) nós online$/,(_,a,b)=>`Storage connected · ${a}/${b} nodes online`],
   [/^Escalão selecionado: (\w+) · (\d+) KAS previstos\. Tamanho considerado: ([\d.]+) MiB\.$/,(_,a,b,c)=>`Selected tier: ${a} · ${b} KAS. Considered size: ${c} MiB.`],
-  [/^(KasWare|Kastle) ligada\.$/,(_,name)=>`${name} connected.`],
+  [/^(KasWare|Kastle|Kaspire) ligada\.$/,(_,name)=>`${name} connected.`],
   [/^Saldo elegível confirmado: (.+) · (\d+) UTXO\(s\)\.$/,(_,balance,count)=>`Eligible balance confirmed: ${balance} · ${count} UTXO(s).`],
   [/^RPC testnet-10 sincronizado\. DAA (\d+)\. Apenas leitura\.$/,(_,score)=>`Testnet-10 RPC synchronized. DAA ${score}. Read only.`],
   [/^Não foi possível validar o ZIP: (.*)$/,(_,error)=>`Could not validate ZIP: ${error}`],

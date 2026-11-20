@@ -150,7 +150,7 @@ export default function App({page,openRequest,onService,onWallet}) {
         const inspected=await inspectUpload(uploadedFile);
         if(inspected.sizeBytes!==checkedSize){setCheckedSize(inspected.sizeBytes);setSelectedTier(recommendedTier(inspected.sizeBytes));setTierNotice('Plano confirmado pelo conteúdo descomprimido. Revê os valores antes de continuar.');throw Error('O tamanho validado alterou o plano. Revê os valores e continua novamente.');}
       }
-      if(testnetDeploy){const current=await walletConnection.current?.current();if(current?.network!=='testnet-10'||!current.signingSupported)throw Error('Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.');}
+      if(testnetDeploy){const current=await walletConnection.current?.current();if(current?.network!=='testnet-10'||!current.signingSupported)throw Error('Liga uma carteira compatível em Testnet-10 antes de preparar o Deploy.');}
       const paymentIntent=targetApp&&testnetDeploy?updateIntentForApp(targetApp):undefined;
       const account=ownershipEnabled&&bindAuthor?await walletConnection.current?.current():null;
       if(ownershipEnabled&&bindAuthor&&(!account?.messageSigningSupported||account.network!=='testnet-10'))throw Error('OWNERSHIP_COMPATIBLE_TESTNET_WALLET_REQUIRED');
@@ -303,7 +303,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               </button>
               </>}
 
-              {testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported)&&<p role="status">Liga KasWare ou Kastle em testnet-10 antes de preparar o Deploy.</p>}
+              {testnetDeploy&&(wallet?.network!=='testnet-10'||!wallet?.signingSupported)&&<p role="status">Liga uma carteira compatível em Testnet-10 antes de preparar o Deploy.</p>}
 
               {isProcessing && (
                 <div className="space-y-2">
