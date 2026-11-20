@@ -1,5 +1,5 @@
 // Reuse the approved preview markup so visual changes have one source of truth.
-export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
+export function appShell(preview,{communityTestnet=false,publicTestnet=false,kasmailUrl}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
@@ -33,6 +33,31 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="applications"><div class="page-heading"><div><h1 data-i18n="applicationsTitle">As tuas apps, verificáveis.</h1><p data-i18n="applicationsDescription">Publica o frontend compilado e mantém os serviços externos de que a tua app precisa.</p></div></div><div id="operations-peer-apps"></div><p class="muted"><a href="#apps" data-i18n="existingVersions">Gerir endereços com versões existentes na Biblioteca →</a></p></section><section class="page" data-section="guide">');
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
+  if(!communityTestnet){
+    const links=[
+      ['kasmail','k@sMail','<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>'],
+      ['kasorbit','KasOrbit','<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/>']
+    ];
+    const symbols=links.map(([route,,icon])=>'<symbol id="'+route+'-icon" viewBox="0 0 24 24">'+icon+'</symbol>').join('');
+    html=replaceOnce(html,'<svg class="symbols" aria-hidden="true">','<svg class="symbols" aria-hidden="true">'+symbols);
+    const group='<hr class="nav-separator">'+links.map(([route,name])=>
+      '<button class="nav-item" data-page="'+route+'"><svg aria-hidden="true"><use href="#'+route+'-icon"/></svg><span>'+name+'</span></button>'
+    ).join('');
+    html=replaceOnce(html,'</button></nav>','</button>'+group+'</nav>');
+    const mailTarget=kasmailUrl||(!publicTestnet?'http://127.0.0.1:4174/':'');
+    const mailAction=mailTarget?
+      '<a class="app-link" target="_blank" rel="noopener noreferrer" href="'+new URL(mailTarget).origin+'/" data-i18n="openKasmail">Abrir k@sMail ↗</a>'+
+      (!kasmailUrl?'<p class="muted" data-i18n="kasmailLocal">Abre a app local do k@sMail neste computador.</p>':
+        publicTestnet?'<p class="muted" data-i18n="kasmailHosted">O ambiente de teste abre numa nova aba. A Vercel pode pedir que entres na tua conta.</p>':''):
+      '<p class="muted" data-i18n="kasmailUnavailable">O k@sMail está disponível no ambiente local. Esta versão ainda não tem um endereço público de correio configurado.</p>';
+    const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div><article class="surface related-app"><p data-i18n="kasmailAccount">Abre a caixa de correio na app k@sMail. A sessão e as autorizações da carteira são geridas lá.</p>'+mailAction+'</article></section>'+
+      '<section class="page" data-section="kasorbit"><div class="page-heading"><div><h1>KasOrbit</h1><p data-i18n="kasorbitDescription">Os detalhes do KasOrbit serão adicionados aqui.</p></div></div></section>';
+    html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+relatedApps);
+    html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
+  }
+  html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?)(<\/div><\/section>)/,(_,guide,close)=>guide.replace(/(\d{2}) \/ (UPLOAD|STORAGE|VERIFY|TESTNET)<\/span>/g,'$1</span>')+
+    '<details><summary data-i18n="guidePermissions">Que permissões tenho de dar?</summary><p data-i18n="guidePermissionsBody">A assinatura de acesso ao nó autoriza o armazenamento. O pagamento e a autoria são aprovados em passos separados.</p></details>'+
+    '<details><summary data-i18n="guideVersion">Como atualizo sem mudar de link?</summary><p data-i18n="guideVersionBody">Abre a publicação em Apps ou Biblioteca e escolhe UPDATE. O endereço estável aponta para a nova versão após a confirmação do pagamento e a assinatura do autor.</p></details>'+close);
   if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
   if(publicTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app public-testnet">').replace('CELLCLOUD / LOCAL LAB','CELLCLOUD / TESTNET').replace('<span class="status-badge">LOCAL</span>','<span class="status-badge">P2P</span>');}
   // A dedicated mount at the bottom of each page keeps help below every flow,

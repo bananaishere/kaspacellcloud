@@ -20,5 +20,7 @@ export function frontendConfig(env=process.env){
   const template=privateLocalTestnetPreview?'http://{site}.viewer.localhost:5192':env.VITE_VIEWER_URL;
   const viewer=template?viewerBase(template,env.VERCEL?'https://'+(env.VERCEL_PROJECT_PRODUCTION_URL||'cellcloud-app.invalid'):'http://127.0.0.1:5191',{privateLocalTestnetPreview}):'';
   if(env.VERCEL&&viewer&&!privateLocalTestnetPreview&&new URL(viewer.replace('{site}','tn10-'+'0'.repeat(32))).hostname.endsWith('.localhost'))throw Error('Public deployment requires HTTPS endpoints reachable by visitors');
-  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
+  const kasmail=origin(env.VITE_KASMAIL_URL,'VITE_KASMAIL_URL');
+  if(kasmail&&(publicTestnet||env.VERCEL)&&!kasmail.startsWith('https://'))throw Error('VITE_KASMAIL_URL requires HTTPS');
+  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(kasmail?{kasmailUrl:kasmail}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
 }
