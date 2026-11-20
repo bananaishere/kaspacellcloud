@@ -22,7 +22,10 @@ export function frontendConfig(env=process.env){
   if(env.VERCEL&&viewer&&!privateLocalTestnetPreview&&new URL(viewer.replace('{site}','tn10-'+'0'.repeat(32))).hostname.endsWith('.localhost'))throw Error('Public deployment requires HTTPS endpoints reachable by visitors');
   const kasmail=origin(env.VITE_KASMAIL_URL,'VITE_KASMAIL_URL');
   const kasmailPrevious=origin(env.VITE_KASMAIL_PREVIOUS_URL,'VITE_KASMAIL_PREVIOUS_URL');
+  const kasmailLegacy=origin(env.VITE_KASMAIL_LEGACY_URL,'VITE_KASMAIL_LEGACY_URL');
   if(kasmail&&(publicTestnet||env.VERCEL)&&!kasmail.startsWith('https://'))throw Error('VITE_KASMAIL_URL requires HTTPS');
   if(kasmailPrevious&&!kasmailPrevious.startsWith('https://'))throw Error('VITE_KASMAIL_PREVIOUS_URL requires HTTPS');
-  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(kasmail?{kasmailUrl:kasmail}:{}),...(kasmail&&kasmailPrevious&&kasmailPrevious!==kasmail?{kasmailPrevious}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
+  if(kasmailLegacy&&!kasmailLegacy.startsWith('https://'))throw Error('VITE_KASMAIL_LEGACY_URL requires HTTPS');
+  const kasmailArchives=[...new Set([kasmailPrevious,kasmailLegacy])].filter(url=>url&&url!==kasmail);
+  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(kasmail?{kasmailUrl:kasmail,kasmailArchives}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
 }
