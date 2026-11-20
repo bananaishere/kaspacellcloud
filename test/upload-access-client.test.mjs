@@ -56,6 +56,16 @@ test('a refusal leaves storage untouched; another socket or provider cannot reus
  await assert.rejects(()=>access.request(broken,'beginSend',{}),/TIMEOUT/);assert.equal(requests,1,'ambiguous operations must not be retried');
 });
 
+test('a private grant is valid only for the wallet that paired the node',()=>{
+ const connectionRef={current:{}},access=createUploadAccess({connectionRef,origin});
+ const peer={trusted:true,socket:{}},account={address,publicKey,network:'testnet-10'};
+ access.privateGrant(peer,account);
+ assert.equal(access.valid(peer,account),true);
+ assert.equal(access.valid(peer,{...account,address:'different account'}),false);
+ assert.equal(access.valid(peer,{...account,network:'mainnet'}),false);
+ assert.equal(access.valid(peer,null),false);
+});
+
 test('Deploy chooses an available upload node before signing, checks pins and limits, and does not try another node after admission',async()=>{
  const candidates=[{url:'wss://a.example/peer',nodeId:'aa'.repeat(32)},{url:'wss://b.example/peer',nodeId:'bb'.repeat(32)}];let tries=0,closed=0;
  const connect=async candidate=>{tries++;return {trusted:true,network:'testnet-10',hello:{nodeId:candidate.nodeId,writesEnabled:true,publicUploads:{enabled:true,maxFileBytes:tries===1?1:100}},close:()=>closed++};};

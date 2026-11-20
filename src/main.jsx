@@ -3,6 +3,7 @@ import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
 import App from './App.jsx';
+import {NodeCard,PrivateNodeCard} from './NodeCard.jsx';
 import {CommunityNodes} from './CommunityNodes.jsx';
 import {PeerOperatorTools} from './PeerOperatorTools.jsx';
 import {LanguageContext} from './ui-language.jsx';
@@ -22,6 +23,6 @@ function Workspace(){
     window.addEventListener('cellcloud:navigate',navigate);window.addEventListener('cellcloud:language',translate);
     return()=>{window.removeEventListener('cellcloud:navigate',navigate);window.removeEventListener('cellcloud:language',translate);};
   },[]);
-  return <LanguageContext.Provider value={language}>{window.CELLCLOUD_CONFIG?.communityTestnet?createPortal(page==='nodes'?<div className="operations"><CommunityNodes/><PeerOperatorTools busy={false}/></div>:null,document.getElementById('operations-peer-nodes')):<App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/>}<PageHelp page={page}/></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={language}>{window.CELLCLOUD_CONFIG?.communityTestnet?createPortal(page==='nodes'?<div className="operations"><CommunityNodes><PrivateNodeCard/></CommunityNodes><NodeCard title={language==='en'?'Advanced tools':'Ferramentas avançadas'} description={language==='en'?'Diagnostics and details for operators.':'Diagnóstico e detalhes para operadores.'}><PeerOperatorTools busy={false}/></NodeCard></div>:null,document.getElementById('operations-peer-nodes')):<App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/>}<PageHelp page={page}/></LanguageContext.Provider>;
 }
 createRoot(document.getElementById('root')).render(<Workspace/>);

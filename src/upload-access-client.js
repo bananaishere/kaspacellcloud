@@ -22,7 +22,7 @@ export async function authorizeWalletUpload({connectionRef,peer,origin,isCurrent
 // A stored peer identity is not an upload grant and must never replace one.
 export function createUploadAccess({connectionRef,origin,isCurrent=()=>true,now=Date.now}){
  const grants=new WeakMap(),pending=new WeakMap();
- function valid(peer,account){const grant=grants.get(peer);return Boolean(peer?.socket&&peer.trusted&&isCurrent(peer)&&grant?.socket===peer.socket&&grant.connection===connectionRef.current&&(grant.private||grant.address===account?.address&&grant.publicKey===account?.publicKey&&account?.network==='testnet-10'&&grant.expiresAt>now()+5000));}
+ function valid(peer,account){const grant=grants.get(peer);return Boolean(peer?.socket&&peer.trusted&&isCurrent(peer)&&grant?.socket===peer.socket&&grant.connection===connectionRef.current&&grant.address===account?.address&&grant.publicKey===account?.publicKey&&account?.network==='testnet-10'&&(grant.private||grant.expiresAt>now()+5000));}
  async function ensure(peer,{force=false}={}){
   const connection=connectionRef.current,account=await connection?.current();
   if(account?.network!=='testnet-10'||!account.publicKey)throw Error('UPLOAD_COMPATIBLE_TESTNET_WALLET_REQUIRED');
@@ -36,7 +36,7 @@ export function createUploadAccess({connectionRef,origin,isCurrent=()=>true,now=
   })();pending.set(peer,promise);
   try{return await promise;}finally{if(pending.get(peer)===promise)pending.delete(peer);}
  }
- return {ensure,valid,invalidate:peer=>{if(peer)grants.delete(peer);},privateGrant:peer=>grants.set(peer,{private:true,socket:peer.socket,connection:connectionRef.current}),
+ return {ensure,valid,invalidate:peer=>{if(peer)grants.delete(peer);},privateGrant:(peer,account)=>grants.set(peer,{private:true,socket:peer.socket,connection:connectionRef.current,address:account.address,publicKey:account.publicKey}),
   async request(peer,operation,args,bytes){
    try{return await peer.request(operation,args,bytes);}catch(error){
     // These responses are emitted BEFORE the server executes the operation.
