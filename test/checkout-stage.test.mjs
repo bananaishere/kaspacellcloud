@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {checkoutStage} from '../src/checkout-stage.js';
 import {appShell} from '../scripts/app-shell.mjs';
+import {frontendConfig} from '../scripts/frontend-config.mjs';
 test('checkout resumes from persisted payment before considering any new signature',()=>{
  assert.equal(checkoutStage(),'review');assert.equal(checkoutStage({signed:{}}),'send');
  assert.equal(checkoutStage({receipt:{},signed:{}}),'tracking');assert.equal(checkoutStage({paymentDone:true,receipt:{}}),'ownership');assert.equal(checkoutStage({complete:true,paymentDone:true}),'complete');
@@ -17,7 +18,9 @@ test('workspace contains the requested navigation order and a dedicated node mou
  const production=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),{publicTestnet:true});
  assert.doesNotMatch(production,/href="http:\/\/127\.0\.0\.1:4174\//);
  assert.match(production,/data-i18n="kasmailUnavailable"/);
- const hosted=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),{publicTestnet:true,kasmailUrl:'https://mail.example.com'});
+ const config=frontendConfig({VITE_PUBLIC_TESTNET:'true',VITE_KASMAIL_URL:'https://mail.example.com',VITE_KASMAIL_PREVIOUS_URL:'https://old-mail.example.com'});
+ const hosted=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);
  assert.match(hosted,/href="https:\/\/mail\.example\.com\/" data-i18n="openKasmail"/);
  assert.match(hosted,/data-i18n="kasmailHosted"/);
+ assert.match(hosted,/href="https:\/\/old-mail\.example\.com\/" data-i18n="kasmailPrevious"/);
 });

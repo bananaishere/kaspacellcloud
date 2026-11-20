@@ -1,5 +1,5 @@
 // Reuse the approved preview markup so visual changes have one source of truth.
-export function appShell(preview,{communityTestnet=false,publicTestnet=false,kasmailUrl}={}){
+export function appShell(preview,{communityTestnet=false,publicTestnet=false,kasmailUrl,kasmailPrevious}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
@@ -50,7 +50,9 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,kas
       (!kasmailUrl?'<p class="muted" data-i18n="kasmailLocal">Abre a app local do k@sMail neste computador.</p>':
         publicTestnet?'<p class="muted" data-i18n="kasmailHosted">O ambiente de teste abre numa nova aba. A Vercel pode pedir que entres na tua conta.</p>':''):
       '<p class="muted" data-i18n="kasmailUnavailable">O k@sMail está disponível no ambiente local. Esta versão ainda não tem um endereço público de correio configurado.</p>';
-    const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div><article class="surface related-app"><p data-i18n="kasmailAccount">Abre a caixa de correio na app k@sMail. A sessão e as autorizações da carteira são geridas lá.</p>'+mailAction+'</article></section>'+
+    const previousMailbox=kasmailPrevious?
+      '<p><a class="app-link" target="_blank" rel="noopener noreferrer" href="'+new URL(kasmailPrevious).origin+'/" data-i18n="kasmailPrevious">Abrir a caixa de teste anterior ↗</a></p>':'';
+    const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div><article class="surface related-app"><p data-i18n="kasmailAccount">Abre a caixa de correio na app k@sMail. A sessão e as autorizações da carteira são geridas lá.</p>'+mailAction+previousMailbox+'</article></section>'+
       '<section class="page" data-section="kasorbit"><div class="page-heading"><div><h1>KasOrbit</h1><p data-i18n="kasorbitDescription">Os detalhes do KasOrbit serão adicionados aqui.</p></div></div></section>';
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+relatedApps);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');

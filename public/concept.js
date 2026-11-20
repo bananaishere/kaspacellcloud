@@ -66,6 +66,7 @@
       kasmailAccount:'Open your mailbox in k@sMail. Your session and wallet permissions are managed there.',
       kasmailLocal:'Opens the local k@sMail app on this computer.',
       kasmailHosted:'The test environment opens in a new tab. Vercel may ask you to sign in.',
+      kasmailPrevious:'Open the previous test mailbox ↗',
       kasmailUnavailable:'k@sMail is available in the local environment. This deployment has no public mail address configured.',
       kasorbitDescription:'Details about KasOrbit will be added here.',
       guideTitle:'How CellCloud works',
