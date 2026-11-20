@@ -71,6 +71,14 @@ export function CommunityNodes({onProfiles,busy=false,children}){
    <div className="node-metrics">{metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
    <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
   </section>
+  <aside className="access-note node-mail-option" aria-label={t('k@sMail para operadores','k@sMail for operators')}>
+   <svg aria-hidden="true"><use href="#kasmail-icon"/></svg>
+   <div>
+    <strong>{t('Queres também ligar um nó de correio k@sMail?','Want to run a k@sMail node too?')}</strong>
+    <p>{t('É opcional e pode correr na mesma máquina que o nó de ficheiros. O guia inclui o pacote e os passos para iniciar e registar o serviço em Testnet-10.','It is optional and can run on the same machine as your file node. Get the kit and follow the steps to start and register the service on Testnet-10.')}</p>
+   </div>
+   <a className="app-link" href="https://kasmail-cellcloud-nodes-bananalab360.vercel.app/" target="_blank" rel="noopener noreferrer">{t('Guia e pacote k@sMail','k@sMail guide and kit')} ↗</a>
+  </aside>
   <NodeCard title={t('Ligar um nó público','Connect a public node')} description={t('Disponibiliza espaço à comunidade. Instala, verifica e regista o teu nó.','Contribute storage to the community. Install, verify and register your node.')} initiallyOpen={operatorLink}>
    {guideOpen?<DirectOperatorGuide busy={busy} onClose={()=>setGuideOpen(false)} onRegister={profile=>{
     save(profile);setName(profile.name);setUrl(profile.url);setNodeId(profile.nodeId);setGuideOpen(false);
@@ -85,7 +93,6 @@ export function CommunityNodes({onProfiles,busy=false,children}){
   </details>
    {message&&<p role="status">{message}</p>}
   </NodeCard>
-  {children}
   <NodeCard title={t('Nós da comunidade','Community nodes')} description={t('Consulta os nós conhecidos e o resultado das últimas verificações.','Browse known nodes and see the latest check results.')}>
    <p className="muted">{monitor?t('Atualização automática · 30 s','Auto-refresh · 30 s'):t('Atualização automática pausada','Auto-refresh paused')}</p>
      <details className="node-network-options"><summary>{t('Atualizar lista e opções da rede','Refresh list and network options')}</summary>  <div className="publication-actions"><button type="button" disabled={checking} onClick={()=>setDirectoryRevision(value=>value+1)}>{t('Atualizar diretório','Refresh directory')}</button><button type="button" disabled={checking||!profiles.length} onClick={checkAll}>{checking?t('A verificar nós…','Checking nodes…'):t('Verificar nós','Check nodes')}</button><label className="wallet-confirm"><input type="checkbox" checked={monitor} onChange={event=>{const enabled=event.target.checked;setMonitor(enabled);try{localStorage.setItem('cellcloud-node-monitor',enabled?'on':'off');}catch{}}}/>{t('Descoberta e disponibilidade automáticas','Automatic discovery and availability')}</label><a href="https://github.com/bananaishere/kaspa-cellcloud-node/issues?q=is%3Aissue%20is%3Aopen%20%22%5BTestnet%20node%5D%22" target="_blank" rel="noopener noreferrer">{t('Registos públicos no GitHub ↗','Public registrations on GitHub ↗')}</a></div></details>
@@ -94,5 +101,6 @@ export function CommunityNodes({onProfiles,busy=false,children}){
 
    <details><summary>{t('Como é verificado o estado?','How is availability checked?')}</summary><p className="muted">{t('Ligado significa que este navegador verificou agora o handshake assinado. Não prova retenção, capacidade física, alcance noutras redes ou recompensas. O diretório inicial é revisto; os vizinhos são descobertos a partir dos anúncios assinados dos nós. Isto não inscreve automaticamente um nó isolado nem autoriza uploads ou replicação.','Online means this browser recently verified the signed handshake. It does not prove retention, physical capacity, reachability on other networks or rewards. The initial directory is reviewed; neighbours are discovered from signed node announcements. This does not enrol an isolated node or authorize uploads or replication.')}</p></details>
   </NodeCard>
+  {children}
  </div>;
 }

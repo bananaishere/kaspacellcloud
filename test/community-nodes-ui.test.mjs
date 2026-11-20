@@ -15,9 +15,10 @@ test('operator entry is bilingual, distinguishes local profiles from public admi
   React.createElement(CommunityNodes,null,React.createElement(PrivateNodeCard,{local:true,wallet},'Private connection form')),
   React.createElement(PeerOperatorTools,{}))));
  const pt=render('pt'),en=render('en');
- assert.match(pt,/Disponibilidade da rede.*Ligar um nó público.*O meu nó privado.*Nós da comunidade/);
- assert.match(en,/Network availability.*Connect a public node.*My private node.*Community nodes/);
- assert.match(pt,/Ainda não há nós externos/);assert.match(en,/No external nodes/);assert.match(en,/Check nodes/);assert.match(en,/does not enrol/);assert.match(en,/Auto-refresh · 30 s/);assert.match(pt,/pnpm verify/);assert.match(pt,/bin\/cellcloud-node.mjs/);assert.match(pt,/issues\?q=/);assert.match(pt,/sem credenciais|sem token/);
+ assert.match(pt,/Disponibilidade da rede.*Guia e pacote k@sMail.*Ligar um nó público.*Nós da comunidade.*O meu nó privado/);
+ assert.match(en,/Network availability.*k@sMail guide and kit.*Connect a public node.*Community nodes.*My private node/);
+ assert.match(en,/href="https:\/\/kasmail-cellcloud-nodes-bananalab360\.vercel\.app\/"/);
+ assert.match(pt,/Ainda não há nós externos/);assert.match(en,/No external nodes/);assert.match(en,/Check nodes/);assert.match(en,/does not enrol/);assert.match(en,/Auto-refresh · 30 s/);assert.doesNotMatch(pt,/Descarregar configuração local/);assert.match(pt,/bin\/cellcloud-node.mjs/);assert.match(pt,/issues\?q=/);assert.match(pt,/sem credenciais|sem token/);
  assert.doesNotMatch(en,/Use this node|Private connection form/);
  assert.doesNotMatch(render('en',{network:'mainnet'}),/Private connection form/);
  assert.match(render('en',{network:'testnet-10',address:'fixture'}),/Private connection form/);

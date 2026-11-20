@@ -113,6 +113,12 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .node-availability,.node-card{margin-bottom:16px}
 .node-availability .surface-title{flex-wrap:wrap;gap:8px}
 .node-availability p{margin:14px 0 0;color:var(--muted);font-size:12px}
+.node-mail-option>div{flex:1;min-width:0}
+.node-mail-option>a{white-space:nowrap}
+@media(max-width:720px){
+ .node-mail-option{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .node-mail-option>a{grid-column:2;white-space:normal;justify-self:start}
+}
 .node-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
 .node-metrics>div{display:grid;align-content:start;gap:6px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
 .node-metrics strong{color:var(--teal);font-size:clamp(24px,4vw,36px);line-height:1;font-variant-numeric:tabular-nums}

@@ -417,7 +417,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    </PrivateNodeCard>
   </CommunityNodes>
   {page==='nodes'&&feedback}
-  <NodeCard title={t('Ferramentas avançadas','Advanced tools')} description={t('Diagnóstico e detalhes para operadores.','Diagnostics and details for operators.')}>
+  <NodeCard title={t('Diagnóstico','Diagnostics')} description={t('Verifica a ligação, o navegador e a sincronização.','Check the connection, browser and synchronization.')}>
    {privateLinked&&<PeerNetworkStatus hello={hello} url={session.current.url} config={config} approved={localApproved} busy={busy}/>}
    <PeerOperatorTools hello={privateLinked?hello:null} url={privateLinked?session.current.url:undefined} busy={busy}/>
    {diagnostics}

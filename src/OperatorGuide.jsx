@@ -20,7 +20,12 @@ export function DirectOperatorGuide({onRegister,onClose,busy=false,initialStep=0
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [step,setStep]=useState(Number.isInteger(initialStep)&&initialStep>=0&&initialStep<=3?initialStep:0),[endpoint,setEndpoint]=useState(''),[name,setName]=useState('My CellCloud node'),[quota,setQuota]=useState(1),[nodeId,setNodeId]=useState(''),[message,setMessage]=useState('');
  const [publicUploads,setPublicUploads]=useState(false);
- const heading=useRef(null);useEffect(()=>{heading.current?.focus();setMessage('');},[step]);
+ const heading=useRef(null),previousStep=useRef(step);
+ useEffect(()=>{
+  heading.current?.focus({preventScroll:previousStep.current===step});
+  previousStep.current=step;
+  setMessage('');
+ },[step]);
  let setup;try{setup=operatorSetup({endpoint,quotaGiB:Number(quota),publicUploads,origin:location.protocol==='https:'?location.origin:PUBLIC_APP_ORIGIN});}catch{}
  const titles=[t('Instalar o programa','Install the software'),t('Preparar o teu endereço público','Prepare your public address'),t('Iniciar e verificar','Start and check'),t('Aparecer na app','Appear in the app')];
  async function copy(value){try{await navigator.clipboard.writeText(value);setMessage(t('Copiado.','Copied.'));}catch{setMessage(t('Não foi possível copiar. Seleciona o texto acima.','Could not copy. Select the text above.'));}}
