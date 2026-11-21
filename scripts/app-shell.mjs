@@ -53,8 +53,20 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,kas
     const previousMailbox=kasmailArchives.length?
       '<details><summary data-i18n="kasmailArchive">Caixas de teste anteriores</summary>'+kasmailArchives.map((url,i)=>
         '<p><a class="app-link" target="_blank" rel="noopener noreferrer" href="'+new URL(url).origin+'/" data-i18n="'+(i===0?'kasmailPrevious':'kasmailLegacy')+'">'+(i===0?'Abrir a caixa de teste anterior ↗':'Abrir a primeira caixa de teste ↗')+'</a></p>').join('')+'</details>':'';
+    const orbitGuide=`<article class="surface page-help" aria-labelledby="kasorbit-guide-title">
+      <h2 id="kasorbit-guide-title" data-i18n="kasorbitGuideTitle">Como funciona o KasOrbit</h2>
+      <p class="page-help-purpose" data-i18n="kasorbitGuidePurpose">Uma alternativa a usar uma base de dados gerida para os dados da tua app. Tu decides que apps podem ligar-se ao teu nó e podes retirar esse acesso.</p>
+      <div class="flow-grid">
+        <div><h3 data-i18n="kasorbitStepProject">1. Cria um projeto</h3><p data-i18n="kasorbitStepProjectBody">Configura um projeto no teu nó e associa-o à interface que estás a construir.</p></div>
+        <div><h3 data-i18n="kasorbitStepDeploy">2. Publica a interface</h3><p data-i18n="kasorbitStepDeployBody">Faz deploy do ZIP do frontend na CellCloud. O ZIP inclui a configuração pública do projeto. Os dados ficam no nó.</p></div>
+        <div><h3 data-i18n="kasorbitStepAccess">3. Autoriza o endereço</h3><p data-i18n="kasorbitStepAccessBody">No KasOrbit, autoriza o endereço da app publicada. Cada utilizador assina com a carteira para aceder aos seus registos.</p></div>
+        <div><h3 data-i18n="kasorbitStepManage">4. Gere o acesso</h3><p data-i18n="kasorbitStepManageBody">O dono do projeto pode consultar os dados, fazer backups e revogar o acesso da app.</p></div>
+      </div>
+      <details><summary data-i18n="kasorbitStatusTitle">O que já foi testado?</summary><p data-i18n="kasorbitStatusBody">A app de Notas foi validada localmente na Testnet-10, incluindo o isolamento entre carteiras, backups, revogação e reinício. As coleções reutilizáveis e os anexos privados são fases futuras.</p></details>
+      <details><summary data-i18n="kasorbitVaultTitle">Qual é a diferença entre o KasOrbit e um Cofre?</summary><p data-i18n="kasorbitVaultBody">Um Cofre guarda ficheiros pessoais cifrados. O KasOrbit dá à tua app um lugar onde guardar os dados dos seus utilizadores, como as notas de cada carteira.</p></details>
+    </article>`;
     const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div><article class="surface related-app"><p data-i18n="kasmailAccount">Liga a carteira para enviar e receber mensagens. A rede é a que selecionares na extensão.</p>'+mailAction+previousMailbox+'</article></section>'+
-      '<section class="page" data-section="kasorbit"><div class="page-heading"><div><h1>KasOrbit</h1><p data-i18n="kasorbitDescription">Os detalhes do KasOrbit serão adicionados aqui.</p></div></div></section>';
+      `<section class="page" data-section="kasorbit"><div class="page-heading"><div><h1>KasOrbit</h1><p class="orbit-placeholder" data-i18n="kasorbitDescription">O backend das tuas apps num nó que controlas.</p></div></div><div id="operations-kasorbit"></div>${publicTestnet?'<article class="surface related-app"><h2 data-i18n="kasorbitPublicTitle">Guia público · piloto local</h2><p data-i18n="kasorbitPublicBody">Podes conhecer o KasOrbit na Vercel. A configuração de projetos e a app de exemplo funcionam no piloto local.</p></article>':''}${orbitGuide}</section>`;
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+relatedApps);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
   }
