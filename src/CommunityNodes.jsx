@@ -15,6 +15,8 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const [guideOpen,setGuideOpen]=useState(operatorLink);
  const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(false);
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
+ const mailOrigin=window.CELLCLOUD_CONFIG?.kasmailUrl;
+ const [mailAvailable,setMailAvailable]=useState(null);
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
  const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const baseline=seeds;const additions=registered.filter(profile=>!baseline.some(p=>p.nodeId===profile.nodeId||p.url===profile.url));
@@ -24,6 +26,15 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
  useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
+ useEffect(()=>{
+  if(!publicMode||!mailOrigin)return;
+  const abort=new AbortController();
+  fetch(new URL('/api/mail-node-status',mailOrigin),{credentials:'omit',signal:AbortSignal.any([abort.signal,AbortSignal.timeout(12000)])})
+   .then(response=>{if(!response.ok)throw Error('MAIL_STATUS_UNAVAILABLE');return response.json();})
+   .then(status=>{if(!abort.signal.aborted)setMailAvailable(status?.network==='testnet-10'&&Number.isSafeInteger(status.available)&&status.available>=0?status.available:null);})
+   .catch(()=>{if(!abort.signal.aborted)setMailAvailable(null);});
+  return()=>abort.abort();
+ },[publicMode,mailOrigin,directoryRevision]);
  const current=(report,profile)=>report&&report.url===profile.url&&clock-report.checkedAt<=STATUS_MAX_AGE;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);
  useEffect(()=>{const abort=new AbortController();setDirectoryError(false);fetch('/testnet-peers.json',{signal:abort.signal,cache:'no-store'}).then(async response=>{if(!response.ok)throw Error('DIRECTORY_UNAVAILABLE');const text=await response.text();if(text.length>32768)throw Error('DIRECTORY_LIMIT');const peers=nodeDirectory(JSON.parse(text));if(mounted.current&&!abort.signal.aborted)setPublished(peers);}).catch(error=>{if(error.name!=='AbortError'&&mounted.current&&!abort.signal.aborted)setDirectoryError(true);});return()=>abort.abort();},[directoryRevision]);
@@ -60,7 +71,8 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const metrics=[
   [online,t('Nós ativos','Online nodes')],
   [ready,t('Aceitam deploys','Accepting deployments')],
-  [profiles.length,t('Nós conhecidos','Known nodes')]
+  [profiles.length,t('Nós conhecidos','Known nodes')],
+  [mailAvailable??'—',t('Aceitam k@sMail','Accepting k@sMail')]
  ];
  return <div className="community-nodes" aria-labelledby="community-nodes-heading">
   <section className="surface node-availability">
