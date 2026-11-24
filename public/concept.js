@@ -62,6 +62,10 @@
     });
     Object.assign(english,{
       kasmail:'k@sMail',kasorbit:'KasOrbit',openKasmail:'Open k@sMail ↗',
+      kasmailPreviewTitle:'New interface',
+      kasmailPreviewBody:'Try Activity, the agenda and categories with demo data.',
+      openKasmailPreview:'Try the new interface ↗',
+      kasmailLiveTitle:'Send and receive mail',
       kasmailDescription:'Encrypted mail between Kaspa accounts.',
       kasmailAccount:'Connect your wallet to send and receive messages on the network selected in your extension.',
       kasmailLocal:'Opens the local k@sMail app on this computer.',

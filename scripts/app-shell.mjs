@@ -70,7 +70,13 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,kas
       <details><summary data-i18n="kasorbitStatusTitle">O que já foi testado?</summary><p data-i18n="kasorbitStatusBody">Validámos a app de Notas localmente na Testnet-10, incluindo o isolamento entre carteiras, backups, revogação e reinício. As próximas fases incluem coleções reutilizáveis, cifragem em repouso e anexos privados.</p></details>
       <details><summary data-i18n="kasorbitVaultTitle">Qual é a diferença entre o KasOrbit e um Cofre?</summary><p data-i18n="kasorbitVaultBody">Um Cofre guarda ficheiros pessoais cifrados. O KasOrbit dá à tua app um lugar onde guardar os dados dos seus utilizadores, como as notas de cada carteira.</p></details>
     </article>`;
-    const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div><article class="surface related-app"><p data-i18n="kasmailAccount">Liga a carteira para enviar e receber mensagens. A rede é a que selecionares na extensão.</p>'+mailAction+previousMailbox+'</article></section>'+
+    const mailPreview=`<article class="surface related-app">
+      <h2 data-i18n="kasmailPreviewTitle">Nova interface</h2>
+      <p data-i18n="kasmailPreviewBody">Experimenta a Atividade, a agenda e as categorias com dados de demonstração.</p>
+      <a class="app-link" target="_blank" rel="noopener noreferrer" href="https://bananaishere.github.io/kasmail-interface-preview/" data-i18n="openKasmailPreview">Experimentar a nova interface ↗</a>
+    </article>`;
+    const relatedApps='<section class="page" data-section="kasmail"><div class="page-heading"><div><h1>k@sMail</h1><p data-i18n="kasmailDescription">Correio cifrado entre contas Kaspa.</p></div></div>'+mailPreview+
+      '<article class="surface related-app"><h2 data-i18n="kasmailLiveTitle">Enviar e receber correio</h2><p data-i18n="kasmailAccount">Liga a carteira para enviar e receber mensagens. A rede é a que selecionares na extensão.</p>'+mailAction+previousMailbox+'</article></section>'+
       `<section class="page" data-section="kasorbit"><div class="page-heading"><div><h1>KasOrbit</h1><p class="orbit-placeholder" data-i18n="kasorbitDescription">O backend privado das tuas apps, num nó que controlas.</p></div></div><div id="operations-kasorbit"></div>${publicTestnet?'<article class="surface related-app"><h2 data-i18n="kasorbitPublicTitle">Guia público · piloto local</h2><p data-i18n="kasorbitPublicBody">A criação de projetos e a app de Notas estão disponíveis no piloto local da Testnet-10.</p></article>':''}${orbitGuide}</section>`;
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+relatedApps);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
