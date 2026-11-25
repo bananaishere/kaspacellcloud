@@ -20,6 +20,7 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
  const mailOrigin=window.CELLCLOUD_CONFIG?.kasmailUrl;
  const [mailAvailable,setMailAvailable]=useState(null);
+ const [mailOperators,setMailOperators]=useState(null);
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
  const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const baseline=seeds;const additions=registered.filter(profile=>!baseline.some(p=>p.nodeId===profile.nodeId||p.url===profile.url));
@@ -29,6 +30,15 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
  useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
+ useEffect(()=>{
+  if(!publicMode||!mailOrigin)return;
+  const abort=new AbortController();
+  fetch('/api/mail-operators',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(12000)])})
+   .then(response=>{if(!response.ok)throw Error('MAIL_OPERATORS_UNAVAILABLE');return response.json();})
+   .then(status=>{if(!abort.signal.aborted)setMailOperators(status?.network==='testnet-10'&&Array.isArray(status.verified)&&status.verified.every(name=>typeof name==='string')?status.verified:null);})
+   .catch(()=>{if(!abort.signal.aborted)setMailOperators(null);});
+  return()=>abort.abort();
+ },[publicMode,mailOrigin,directoryRevision]);
  useEffect(()=>{
   if(!publicMode||!mailOrigin)return;
   const abort=new AbortController();
@@ -74,8 +84,7 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const metrics=[
   [online,t('Nós ativos','Online nodes')],
   [ready,t('Aceitam deploys','Accepting deployments')],
-  [profiles.length,t('Nós conhecidos','Known nodes')],
-  [mailAvailable??'—',t('Aceitam k@sMail','Accepting k@sMail')]
+  [profiles.length,t('Nós conhecidos','Known nodes')]
  ];
  return <div className="community-nodes" aria-labelledby="community-nodes-heading">
   <section className="surface node-availability">
@@ -83,7 +92,15 @@ export function CommunityNodes({onProfiles,busy=false,children}){
     <h2 id="community-nodes-heading">{t('Disponibilidade da rede','Network availability')}</h2>
     <span className="status-badge">Testnet-10</span>
    </div>
-   <div className="node-metrics">{metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+   <div className="node-metrics">
+    {metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+    <div className="mail-operator-metric">
+     <strong>{mailOperators?.length??'—'}</strong>
+     <span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span>
+     {Boolean(mailOperators?.length)&&<small>{mailOperators.join(' · ')}</small>}
+     {mailAvailable!==null&&<small>{t('Disponíveis para entrega no piloto','Available for pilot delivery')} · {mailAvailable}</small>}
+    </div>
+   </div>
    <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
    <details className="node-directory">
     <summary>{t('Consultar nós da comunidade','Browse community nodes')}</summary>
@@ -141,24 +158,26 @@ export function CommunityNodes({onProfiles,busy=false,children}){
   </NodeCard>
   {children}
   <NodeCard title={t('k@sMail para operadores','k@sMail for operators')} description={t('Serviço de correio opcional, com configuração e registo próprios.','Optional mail service with its own setup and registration.')}>
-   <details className="node-setup-path">
-    <summary><span><strong>{t('Ativar no programa Windows','Enable in the Windows program')}</strong><small>{t('Usa o mesmo domínio do nó público.','Use your public node’s hostname.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
+   <div className="node-install-options">
+   <details className="node-setup-path node-install-windows">
+    <summary><span className="node-setup-symbol"><MonitorDown size={20} aria-hidden="true"/></span><span><strong>{t('Ativar no programa Windows','Enable in the Windows program')}</strong><small>{t('Usa o mesmo domínio do nó público.','Use your public node’s hostname.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
     <div className="node-setup-body"><ol>
      <li>{t('Com o nó parado, seleciona Público da comunidade e ativa k@sMail. Mantém os valores predefinidos: 8080 para ficheiros e 8081 para correio. Só precisas de mudar a porta local do correio se 8081 já estiver ocupada.','With the node stopped, select Public community node and enable k@sMail. Keep the defaults: 8080 for files and 8081 for mail. Change the local mail port only if 8081 is already in use.')}</li>
      <li>{t('Inicia o nó, usa Verificar k@sMail e abre o registo de correio no GitHub.','Start the node, use Check k@sMail, and open the mail registration on GitHub.')}</li>
     </ol><p>{t('O Caddy usa o HTTPS do mesmo domínio e encaminha /kasmail/v1/ para a porta local do correio. As regras TCP 80 e 443 do nó público já servem para o k@sMail. A porta 8081 fica no PC.','Caddy uses the same hostname over HTTPS and forwards /kasmail/v1/ to the local mail port. The public node’s TCP 80 and 443 router rules also serve k@sMail. Port 8081 stays on the PC.')}</p><p>{t('O perfil de correio precisa de aprovação no piloto antes de encaminhar mensagens.','The mail profile needs pilot approval before it can handle delivery.')}</p></div>
    </details>
-   <details className="node-setup-path">
-    <summary><span><strong>{t('Configurar por terminal','Set up from a terminal')}</strong><small>{t('Instala e regista o serviço de correio independente.','Install and register the standalone mail service.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
+   <details className="node-setup-path node-install-terminal">
+    <summary><span className="node-setup-symbol"><Terminal size={20} aria-hidden="true"/></span><span><strong>{t('Configurar por terminal','Set up from a terminal')}</strong><small>{t('Instala e regista o serviço de correio independente.','Install and register the standalone mail service.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
     <div className="node-setup-body">
    <ol>
     <li><a href="https://kasmail-cellcloud-nodes-bananalab360.vercel.app/kasmail-operator-testnet.zip">{t('Descarregar o pacote de correio','Download the mail operator kit')}</a>. {t('Segue o README do pacote para iniciar o serviço de correio. Pode correr na mesma máquina que o nó de ficheiros.','Follow the kit README to start the mail service. It can run on the same machine as the file node.')}</li>
     <li>{t('No proxy HTTPS, encaminha o caminho do correio para o serviço local, normalmente em 127.0.0.1:8081. Reutiliza as regras TCP 80 e 443 existentes no router. O endereço HTTPS público termina em','In the HTTPS proxy, route the mail path to the local service, normally on 127.0.0.1:8081. Reuse the router’s existing TCP 80 and 443 rules. The public HTTPS address ends in')} <code>/kasmail/v1/</code>.</li>
     <li><a href="https://github.com/bananaishere/kaspa-cellcloud-node/issues/new?title=%5BTestnet%20mail%5D%20" target="_blank" rel="noopener noreferrer">{t('Registar o correio no GitHub','Register the mail node on GitHub')}</a>. {t('Mantém o prefixo','Keep the prefix')} <code>[Testnet mail]</code> {t('e cola apenas o perfil público num bloco','and paste only the public profile in a')} <code>json</code>.</li>
-    <li>{t('Confirma a disponibilidade no cartão Aceitam k@sMail. O registo é seguido de uma verificação antes de o nó poder servir correio no piloto.','Check availability in the Accepting k@sMail card. The node is verified after registration before it can serve mail in the pilot.')}</li>
+    <li>{t('Após a revisão do perfil, consulta o cartão Nós k@sMail verificados. A ativação para entrega no piloto é um passo separado.','After profile review, check the Verified k@sMail nodes card. Pilot delivery is enabled separately.')}</li>
    </ol>
     </div>
    </details>
+   </div>
    <a className="app-link" href="https://kasmail-cellcloud-nodes-bananalab360.vercel.app/" target="_blank" rel="noopener noreferrer">{t('Abrir k@sMail','Open k@sMail')} ↗</a>
   </NodeCard>
   <NodeCard title={t('Replicação manual de ficheiros','Manual file replication')} description={t('Ensaio avançado de recuperação entre dois operadores.','Advanced recovery test between two operators.')}>

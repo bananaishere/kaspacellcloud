@@ -146,6 +146,7 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .node-metrics>div{display:grid;align-content:start;gap:6px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
 .node-metrics strong{color:var(--teal);font-size:clamp(24px,4vw,36px);line-height:1;font-variant-numeric:tabular-nums}
 .node-metrics span{font-size:12px;color:var(--muted)}
+.mail-operator-metric small{color:var(--muted);font-size:11px;line-height:1.4}
 .node-card.surface{padding:0;overflow:hidden}
 .node-card>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 24px;list-style:none;cursor:pointer}
 .node-card>summary::-webkit-details-marker{display:none}
