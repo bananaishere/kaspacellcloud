@@ -112,7 +112,20 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .related-app .app-link{display:inline-flex;margin-block:10px}
 .node-availability,.node-card{margin-bottom:16px}
 .node-availability .surface-title{flex-wrap:wrap;gap:8px}
-.node-availability p{margin:14px 0 0;color:var(--muted);font-size:12px}
+.node-availability>p{margin:14px 0 0;color:var(--muted);font-size:12px}
+.node-directory{margin-top:20px;border-top:1px solid var(--line)}
+.node-directory>summary{padding:14px 0 0;cursor:pointer;color:var(--teal)}
+.node-directory-body{padding-top:4px}
+.node-setup-path{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface2)}
+.node-setup-path>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;list-style:none;cursor:pointer}
+.node-setup-path>summary::-webkit-details-marker{display:none}
+.node-setup-path>summary strong,.node-setup-path>summary small{display:block}
+.node-setup-path>summary small{margin-top:4px;color:var(--muted)}
+.node-setup-path[open]>summary{border-bottom:1px solid var(--line)}
+.node-setup-path[open]>summary .node-card-chevron{transform:rotate(180deg)}
+.node-setup-body{padding:16px;min-width:0}
+.node-setup-body>:first-child{margin-top:0}
+.node-windows-setup>.publication-actions{margin-top:12px}
 .node-mail-option>div{flex:1;min-width:0}
 .node-mail-option>a{white-space:nowrap}
 @media(max-width:720px){
@@ -136,6 +149,8 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .node-card[open]>summary .node-card-chevron{transform:rotate(180deg)}
 .node-card-body{min-width:0;padding:20px 24px 24px}
 .node-card-body>p:first-child{margin-top:0}
+.node-card-body ol{list-style:decimal;padding-inline-start:1.5em}
+.node-card-body ol li+li{margin-top:.55em}
 .node-card-body>.operator-guide,.node-card-body>.peer-panel,.node-card-body>.peer-operator-tools{margin:0 0 16px}
 .node-diagnostics{display:grid;justify-items:start;gap:14px}
 @media(max-width:550px){
