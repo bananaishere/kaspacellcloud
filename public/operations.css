@@ -126,6 +126,16 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .node-setup-body{padding:16px;min-width:0}
 .node-setup-body>:first-child{margin-top:0}
 .node-windows-setup>.publication-actions{margin-top:12px}
+.node-install-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.node-install-options:has(>details[open]){grid-template-columns:minmax(0,1fr)}
+.node-install-options>.node-setup-path{margin:0;min-width:0}
+.node-install-options>.node-setup-path>summary,.node-existing-setup>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;min-height:82px}
+.node-install-options>.node-setup-path>summary:hover,.node-existing-setup>summary:hover{background:var(--surface)}
+.node-install-options>.node-setup-path>summary:focus-visible,.node-existing-setup>summary:focus-visible{outline:2px solid var(--teal);outline-offset:-3px;border-radius:var(--radius)}
+.node-setup-symbol{display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:9px;background:var(--canvas);color:var(--teal);border:1px solid var(--line)}
+.node-install-windows .node-setup-symbol{background:color-mix(in srgb,var(--teal) 14%,var(--canvas));border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
+.node-install-terminal .operator-guide{margin:0}
+@media(max-width:700px){.node-install-options{grid-template-columns:minmax(0,1fr)}}
 .node-mail-option>div{flex:1;min-width:0}
 .node-mail-option>a{white-space:nowrap}
 @media(max-width:720px){

@@ -1,4 +1,5 @@
 import {useContext,useEffect,useRef,useState} from 'react';
+import {Link2,MonitorDown,Terminal} from 'lucide-react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {DirectOperatorGuide} from './OperatorGuide.jsx';
 import {NodeCard} from './NodeCard.jsx';
@@ -97,17 +98,22 @@ export function CommunityNodes({onProfiles,busy=false,children}){
    </details>
   </section>
   <NodeCard title={t('Ligar um nó público','Connect a public node')} description={t('Escolhe se vais instalar um nó novo ou ligar um que já está a correr.','Choose whether to install a new node or connect one already running.')} initiallyOpen={operatorLink}>
-   <details className="node-setup-path">
-    <summary><span><strong>{t('Instalar um nó novo','Install a new node')}</strong><small>{t('Do primeiro arranque ao registo.','From setup to registration.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
-    <div className="node-setup-body">
-    <OperatorWindowsSteps/>
-    {guideOpen?<DirectOperatorGuide busy={busy} onClose={()=>setGuideOpen(false)} onRegister={profile=>{
-     save(profile);setName(profile.name);setUrl(profile.url);setNodeId(profile.nodeId);setGuideOpen(false);
-     requestAnimationFrame(()=>registrationEntry.current?.scrollIntoView({behavior:'smooth',block:'start'}));
-    }}/>:<button type="button" className="node-terminal-button" onClick={()=>setGuideOpen(true)}>{t('Instalar por terminal','Install from a terminal')}</button>}
-    </div>
-   </details>
-   <details ref={registrationEntry} className="community-entry node-setup-path" open={entryOpen} onToggle={event=>setEntryOpen(event.currentTarget.open)}><summary><span><strong>{t('Já tenho um nó','I already run a node')}</strong><small>{t('Verifica ou regista o nó que já está a correr.','Verify or register a node you already run.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
+   <div className="node-install-options" aria-label={t('Opções de instalação','Installation options')}>
+    <details className="node-setup-path node-install-windows">
+     <summary><span className="node-setup-symbol"><MonitorDown size={20} aria-hidden="true"/></span><span><strong>{t('Instalador Windows','Windows installer')}</strong><small>{t('Instalação guiada com o ficheiro .exe.','Guided setup with the .exe file.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
+     <div className="node-setup-body"><OperatorWindowsSteps embedded/></div>
+    </details>
+    <details className="node-setup-path node-install-terminal" open={guideOpen} onToggle={event=>setGuideOpen(event.currentTarget.open)}>
+     <summary><span className="node-setup-symbol"><Terminal size={20} aria-hidden="true"/></span><span><strong>{t('Instalar por terminal','Install from a terminal')}</strong><small>{t('Comandos para Windows, Linux e macOS.','Commands for Windows, Linux and macOS.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
+     <div className="node-setup-body">
+      {guideOpen&&<DirectOperatorGuide busy={busy} onClose={()=>setGuideOpen(false)} onRegister={profile=>{
+       save(profile);setName(profile.name);setUrl(profile.url);setNodeId(profile.nodeId);setGuideOpen(false);
+       requestAnimationFrame(()=>registrationEntry.current?.scrollIntoView({behavior:'smooth',block:'start'}));
+      }}/>}
+     </div>
+    </details>
+   </div>
+   <details ref={registrationEntry} className="community-entry node-setup-path node-existing-setup" open={entryOpen} onToggle={event=>setEntryOpen(event.currentTarget.open)}><summary><span className="node-setup-symbol"><Link2 size={20} aria-hidden="true"/></span><span><strong>{t('Já tenho um nó','I already run a node')}</strong><small>{t('Verifica ou regista o nó que já está a correr.','Verify or register a node you already run.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
     <div className="node-setup-body">
     <ol>
      <li>{t('No programa, escolhe Verificar ligação. Se usas terminal, corre doctor com o ficheiro de configuração que o teu serviço usa. Confirma Testnet-10, o endereço WSS e o Node ID.','In the program, choose Check connection. If you use a terminal, run doctor with the config file your service uses. Confirm Testnet-10, the WSS address and Node ID.')}</li>

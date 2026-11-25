@@ -5,10 +5,9 @@ const releases='https://github.com/bananaishere/kaspa-cellcloud-node/releases';
 const release='windows-testnet.9';
 const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.9-Windows-x64.exe';
 
-export function OperatorWindowsSteps({privateMode=false}){
+export function OperatorWindowsSteps({privateMode=false,embedded=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
- return <details className="node-network-options node-windows-setup">
-  <summary>{t('Windows · instalador .exe','Windows · .exe installer')}</summary>
+ const content=<>
   <div className="publication-actions">
    <a className="app-link" href={download}>{t('Descarregar para Windows x64','Download for Windows x64')} ↓</a>
    <a href={releases+'/tag/'+release} target="_blank" rel="noopener noreferrer">{t('Versão de teste e SHA-256','Test release and SHA-256')} ↗</a>
@@ -23,5 +22,9 @@ export function OperatorWindowsSteps({privateMode=false}){
   </ol>
   {privateMode&&<p>{t('Podes manter um nó público e um privado no mesmo PC com pastas, Node IDs e portas diferentes. O programa gere um nó de cada vez. Para os manter ligados em simultâneo, usa o programa para o público e o terminal para o privado, com uma porta local livre, por exemplo 8081.','You can run a public and a private node on one PC with separate folders, Node IDs and ports. The program manages one node at a time. To keep both running, use it for the public node and run the private node from a terminal on a free local port, for example 8081.')}</p>}
   {!privateMode&&<p>{t('Se a linha usa CGNAT ou o router da operadora está bloqueado, pergunta à operadora se podes receber ligações públicas.','If your line uses CGNAT or the ISP router is locked, ask the ISP whether your line can accept public connections.')}</p>}
+ </>;
+ return embedded?content:<details className="node-network-options node-windows-setup">
+  <summary>{t('Windows · instalador .exe','Windows · .exe installer')}</summary>
+  {content}
  </details>;
 }
