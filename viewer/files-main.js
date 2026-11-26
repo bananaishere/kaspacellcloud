@@ -30,7 +30,13 @@ async function open(){
   // iframe, eval or execution of resources from a publication on the wallet origin.
   view=await renderDrive({prepared,root:$('drive'),language:config.language,onError:error=>{$('error').hidden=false;$('error').textContent=error.message;}});
   $('state').textContent=text('Conteúdo verificado','Content verified');$('state').dataset.status='verified';
- }catch(error){$('error').hidden=false;$('error').textContent=text('Não foi possível abrir: ','Unable to open: ')+error.message;$('retry').hidden=false;$('retry').textContent=text('Repetir leitura — sem pagamento','Retry retrieval — no payment');$('progress').hidden=true;$('state').textContent=text('Este explorador não pede carteira nem pagamentos.','This explorer does not request a wallet or payments.');}
+  }catch(error){
+  const explanations={
+   NO_PEERS_AVAILABLE:text('Nenhum nó deste link respondeu. Tenta novamente quando um dos nós voltar a estar ligado.','None of this link’s nodes responded. Retry when one of its nodes is back online.'),
+   HEAD_NOT_FOUND:text('Os nós que responderam não têm a versão assinada deste link. Tenta novamente quando o nó que publicou o ficheiro estiver ligado.','The responding nodes do not have the signed version for this link. Retry when the publishing node is online.'),
+  };
+  $('technical').textContent=JSON.stringify({code:error.message,network:config?.network,rootManifestId:config?.application?.rootManifestId,manifest:config?.id,peers:config?.peers},null,2);
+  $('error').hidden=false;$('error').textContent=explanations[error.message]||text('Não foi possível abrir: ','Unable to open: ')+error.message;$('retry').hidden=false;$('retry').textContent=text('Repetir leitura — sem pagamento','Retry retrieval — no payment');$('progress').hidden=true;$('state').textContent=text('Este explorador não pede carteira nem pagamentos.','This explorer does not request a wallet or payments.');}
  finally{busy=false;worker?.close();worker=null;}
 }
 $('retry').onclick=open;

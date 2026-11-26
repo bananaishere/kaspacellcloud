@@ -1,7 +1,7 @@
 // Try verified identities before asking for a wallet signature. Never change
 // node after a publication has been staged: its receipt stays on that node.
 export async function connectDeployNode({candidates,preferred,connect,sizeBytes=0}){
- const seen=new Set();let lastError;
+ const seen=new Set();let lastError,isReadOnly=false,sizeLimited=false;
  for(const candidate of (preferred?[preferred]:candidates.slice(0,16))){
   if(!candidate?.nodeId||seen.has(candidate.nodeId))continue;seen.add(candidate.nodeId);
   let peer;
@@ -11,7 +11,13 @@ export async function connectDeployNode({candidates,preferred,connect,sizeBytes=
    if(!peer.hello.writesEnabled||!peer.hello.publicUploads?.enabled)throw Error('PUBLIC_UPLOADS_DISABLED');
    if(sizeBytes>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
    return peer;
-  }catch(error){peer?.close();lastError=error;}
+  }catch(error){
+   peer?.close();lastError=error;
+   isReadOnly||=error.message==='PUBLIC_UPLOADS_DISABLED';
+   sizeLimited||=error.message==='PUBLIC_UPLOAD_SIZE_LIMIT';
+  }
  }
+ if(!preferred&&sizeLimited)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
+ if(!preferred&&isReadOnly)throw Error('NO_PUBLIC_UPLOAD_NODE');
  throw lastError||Error('NO_PUBLIC_UPLOAD_NODE');
 }
