@@ -58,11 +58,14 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const onlineProfiles=profiles.filter(p=>current(reports[p.nodeId],p)&&reports[p.nodeId].online);
  const online=onlineProfiles.length;
  const visibleProfiles=publicMode&&!showOtherNodes?onlineProfiles:profiles;
- useEffect(()=>{if(!publicMode)return;window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,checking,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));},[publicMode,online,clock,checking,seedKey,discovered]);
  const ready=profiles.filter(profile=>{
   const report=reports[profile.nodeId];
   return current(report,profile)&&report.online&&report.publicUploads&&report.writesEnabled&&report.freeBytes>0;
  }).length;
+ useEffect(()=>{
+  if(!publicMode)return;
+  window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,ready,checking,feedError:registrationError||directoryError,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));
+ },[publicMode,online,ready,clock,checking,seedKey,discovered,registrationError,directoryError]);
  const metrics=[
   [online,t('Nós ativos','Online nodes')],
   [ready,t('Aceitam deploys','Accepting deployments')],

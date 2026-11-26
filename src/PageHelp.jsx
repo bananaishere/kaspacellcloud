@@ -3,6 +3,16 @@ import {createPortal} from 'react-dom';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PAGE_HELP} from './page-help.js';
 
+const topics=[
+ ['deploy','upload','Publicar','Publish'],
+ ['applications','grid','Apps','Apps'],
+ ['apps','library','Ficheiros','Files'],
+ ['vaults','vault-icon','Cofres','Vaults'],
+ ['receipts','receipt','Histórico','History'],
+ ['nodes','nodes','Nós','Nodes'],
+ ['guide','book','Como o armazenamento funciona','How storage works']
+];
+
 export function PageHelpContent({page}){
  const language=useContext(LanguageContext),en=language==='en';let content=PAGE_HELP[page]?.[en?'en':'pt'];
  const publicMode=typeof window!=='undefined'&&window.CELLCLOUD_CONFIG?.publicTestnet===true;
@@ -13,15 +23,42 @@ export function PageHelpContent({page}){
   {purpose:'Os Cofres destinam-se a ficheiros pessoais que exigem a carteira e a palavra-passe para abrir.',steps:['O browser cifra o ficheiro antes do envio.','O nó de armazenamento guarda os bytes cifrados.','Para abrir o ficheiro, o dono usa a carteira associada e a palavra-passe correta.'],next:'O fluxo público de Cofres P2P está em preparação. Esta página explica como irá funcionar.',problem:'As publicações atuais em Ficheiros e Apps geram conteúdo partilhável. Mantém os ficheiros privados fora desses deploys.'};
  if(!content)return null;
  return <aside className="page-help surface" aria-labelledby={'page-help-title-'+page}>
-  <header><span className="page-help-mark" aria-hidden="true">?</span><div><span className="eyebrow">{en?'A guide at every step':'Ajuda em cada passo'}</span><h2 id={'page-help-title-'+page}>{en?'How to use this page':'Como usar esta página'}</h2></div></header>
   <p className="page-help-purpose">{content.purpose}</p>
-  <ol>{content.steps.map((step,index)=><li key={index}><span aria-hidden="true">{String(index+1).padStart(2,'0')}</span><p>{step}</p></li>)}</ol>
+  <ol>{content.steps.map(step=><li key={step}><p>{step}</p></li>)}</ol>
   <details><summary>{en?'What happens next?':'O que acontece depois?'}</summary><p>{content.next}</p></details>
   <details><summary>{en?'If something goes wrong':'Se algo correr mal'}</summary><p>{content.problem}</p></details>
  </aside>;
 }
 
 export function PageHelp({page}){
- const target=document.getElementById('page-help-'+page);
- return target?createPortal(<PageHelpContent key={page} page={page}/>,target):null;
+ const en=useContext(LanguageContext)==='en';
+ const target=document.getElementById('page-help-guide');
+ if(page!=='guide'||!target)return null;
+ const operatorOnly=window.CELLCLOUD_CONFIG?.communityTestnet===true;
+ const sections=operatorOnly?topics.filter(([id])=>id==='nodes'||id==='guide'):topics;
+ const example=en?[
+  ['photo.jpg','Files'],['album.zip (photos)','Files → Explorer'],['website.zip with index.html','Apps']
+ ]:[
+  ['foto.jpg','Ficheiros'],['album.zip (fotografias)','Ficheiros → Explorador'],['site.zip com index.html','Apps']
+ ];
+ return createPortal(<>
+  <div className="page-heading"><div><h1>{en?'How it works':'Como funciona'}</h1><p>{en?'Choose a topic to see the steps, examples and troubleshooting.':'Escolhe um tema para veres os passos, exemplos e soluções.'}</p></div></div>
+  {!operatorOnly&&<article className="surface guide-example">
+   <div><h2>{en?'Where does my file go?':'Onde fica o meu ficheiro?'}</h2><p>{en?'Choose the deployment type based on what people should see when they open your link.':'Escolhe o tipo de publicação consoante o que as pessoas devem ver ao abrir o teu link.'}</p></div>
+   <dl>{example.map(([file,destination])=><div key={file}><dt><code>{file}</code></dt><dd>{destination}</dd></div>)}</dl>
+  </article>}
+  <div className="guide-topics">
+   {sections.map(([id,icon,pt,title])=><details key={id} className="surface node-card guide-topic">
+    <summary>
+     <span className="node-setup-symbol"><svg aria-hidden="true"><use href={'#'+icon}/></svg></span>
+     <h2 id={'page-help-title-'+id}>{en?title:pt}</h2>
+     <span className="node-card-chevron" aria-hidden="true">⌄</span>
+    </summary>
+    <div className="node-card-body">
+     <PageHelpContent page={id}/>
+     {id!=='guide'&&<a className="secondary" href={'#'+id}>{en?'Open '+title:'Abrir '+pt}</a>}
+    </div>
+   </details>)}
+  </div>
+ </>,target);
 }

@@ -195,7 +195,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
-    {createPortal(<div className="operations">{!directPage&&page!=='apps'&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
+    {createPortal(<div className="operations">{!directPage&&!['apps','guide','home'].includes(page)&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
       <span>{serviceError||(service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : 'A contactar armazenamento…')}</span>
       <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
       {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}

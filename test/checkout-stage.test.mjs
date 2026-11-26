@@ -11,13 +11,18 @@ test('checkout resumes from persisted payment before considering any new signatu
 test('workspace contains the requested navigation order and a dedicated node mount',async()=>{
  const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'));
  const nav=html.match(/<nav id="navigation">([\s\S]*?)<\/nav>/)[1];
- assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','deploy','applications','apps','vaults','receipts','nodes','guide','kasorbit']);assert.match(html,/id="operations-nodes"/);assert.match(html,/id="operations-peer-apps"/);
+ assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','nodes','deploy','applications','apps','vaults','receipts','guide','kasorbit']);assert.match(html,/id="operations-nodes"/);assert.match(html,/id="operations-peer-apps"/);
  assert.match(nav,/data-page="guide"[^<]*(?:[\s\S]*?)<\/button><hr class="nav-separator"><button class="nav-item" data-page="kasorbit"/);
- assert.match(html,/id="page-help-kasorbit"/);
+ assert.match(html,/id="page-help-guide"/);
  const production=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),{publicTestnet:true});
  assert.match(production,/id="operations-kasorbit"/);
  assert.match(production,/data-i18n="kasorbitBackupTitle"/);
  const config=frontendConfig({VITE_PUBLIC_TESTNET:'true',VITE_KASMAIL_URL:'https://mail.example.com',VITE_KASMAIL_PREVIOUS_URL:'https://old-mail.example.com',VITE_KASMAIL_LEGACY_URL:'https://first-mail.example.com'});
  const hosted=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);
- for(const page of [html,production,hosted])assert.doesNotMatch(page,/k@sMail|data-section="kasmail"|mail\.example\.com/);
+ for(const page of [html,production,hosted]){
+  assert.match(page,/landing-kasmail[\s\S]*?Em preparação[\s\S]*?k@sMail/);
+  assert.doesNotMatch(page,/data-(?:page|section)="kasmail"|mail\.example\.com/);
+  assert.deepEqual([...page.matchAll(/id="landing-(network|files|apps|orbit|vaults)-title"/g)].map(match=>match[1]),['network','files','apps','orbit','vaults']);
+  assert.match(page,/class="hero-art"[\s\S]*?id="landing-network-title"/);
+ }
 });

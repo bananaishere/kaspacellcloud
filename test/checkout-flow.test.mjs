@@ -14,13 +14,12 @@ test('payment confirmation alone is not completed publication; CREATE and UPDATE
  assert.equal(checkoutStep('review'),1);assert.equal(checkoutStep('signature'),2);assert.equal(checkoutStep('signed'),3);assert.equal(checkoutStep('pending'),3);assert.equal(checkoutStep('paid'),4);assert.equal(checkoutStep('ownership'),4);assert.equal(checkoutStep('done'),4);assert.equal(checkoutStep('done',{}),5);
  assert.equal(publicationIncomplete({state:'CONFIRMED'}),true);assert.equal(publicationIncomplete({state:'CONFIRMED',update:{}}),true);assert.equal(publicationIncomplete({state:'CONFIRMED',application:{}}),false);assert.equal(publicationIncomplete({state:'SIGNED',application:{}}),true);
 });
-test('every visible page has a distinct help mount at its bottom and complete PT/EN instructions',async()=>{
+test('help is consolidated in the guide and topic content has complete PT/EN instructions',async()=>{
  const html=appShell(await fs.readFile('public/design-preview.html','utf8'));
  for(const [page,content] of Object.entries(PAGE_HELP)){
-  assert.ok(html.includes('id="page-help-'+page+'"></div></section>'),page);
   for(const language of ['pt','en']){const entry=content[language];assert.ok(entry.purpose&&entry.next&&entry.problem,page+language);assert.equal(entry.steps.length,3);}
  }
- assert.equal((html.match(/id="page-help-deploy"/g)||[]).length,1);
+ assert.deepEqual([...html.matchAll(/id="page-help-([^"]+)"/g)].map(match=>match[1]),['guide']);
 });
 test('each checkout screen has one job, exact totals and accessible bilingual page help',async()=>{
  await fs.mkdir(path.resolve('.local'),{recursive:true});

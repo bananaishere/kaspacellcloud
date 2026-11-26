@@ -1,3 +1,5 @@
+import {landingSections,PUBLIC_EXPLORER_EXAMPLE} from './landing-sections.mjs';
+
 // Reuse the approved preview markup so visual changes have one source of truth.
 export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
@@ -29,7 +31,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   // for its shared script; none can invoke wallet operations in the preview.
   html=html.replace('<script src="/runtime.js"></script>','<div id="operations-peer-dialog"></div><div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');
   html=html.replace('<script src="/concept.js" defer></script>','<script src="/concept.js" defer></script><script type="module" src="/main.js"></script>');
-  html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('applications','<button class="nav-item" data-page="applications"><svg><use href="#grid"/></svg><span>Apps</span><small id="nav-apps-count">0</small></button>');map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','deploy','applications','apps','vaults','receipts','nodes','guide'].map(key=>map.get(key)).join('')+'</nav>';});
+  html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('applications','<button class="nav-item" data-page="applications"><svg><use href="#grid"/></svg><span>Apps</span><small id="nav-apps-count">0</small></button>');map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','nodes','deploy','applications','apps','vaults','receipts','guide'].map(key=>map.get(key)).join('')+'</nav>';});
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="applications"><div class="page-heading"><div><h1 data-i18n="applicationsTitle">As tuas apps, verificáveis.</h1><p data-i18n="applicationsDescription">Publica o frontend compilado e mantém os serviços externos de que a tua app precisa.</p></div></div><div id="operations-peer-apps"></div>'+(publicTestnet?'':'<p class="muted"><a href="#apps" data-i18n="existingVersions">Gerir endereços com versões existentes em Ficheiros →</a></p>')+'</section><section class="page" data-section="guide">');
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
@@ -54,13 +56,45 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+orbitPage);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
   }
-  html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?)(<\/div><\/section>)/,(_,guide,close)=>guide.replace(/(\d{2}) \/ (UPLOAD|STORAGE|VERIFY|TESTNET)<\/span>/g,'$1</span>')+
-    '<details><summary data-i18n="guidePermissions">Que permissões tenho de dar?</summary><p data-i18n="guidePermissionsBody">A assinatura de acesso ao nó autoriza o armazenamento. O pagamento e a autoria são aprovados em passos separados.</p></details>'+
-    '<details><summary data-i18n="guideVersion">Como atualizo sem mudar de link?</summary><p data-i18n="guideVersionBody">Abre a publicação em Apps ou Ficheiros e escolhe UPDATE. O endereço estável aponta para a nova versão após a confirmação do pagamento e a assinatura do autor.</p></details>'+close);
+  html=replaceOnce(html,html.match(/<section class="page" data-section="guide">[\s\S]*?<\/section>/)[0],
+    '<section class="page" data-section="guide"><div id="page-help-guide"></div></section>');
+  html=html.replace(/<p data-i18n="featureTwo">[^<]+<\/p>/,
+    '<p data-en="The browser uses SHA-256 to check that the recovered bytes match the publication. Reed–Solomon parity helps recover content when some cells are missing.">O navegador usa SHA-256 para confirmar que os bytes recuperados correspondem à publicação. A paridade Reed–Solomon ajuda a recuperar conteúdo quando faltam células.</p>');
+  html=html.replace(/<p data-i18n="honestBody">[^<]+<\/p>/,
+    '<p data-en="Deployment payments use test tKAS. The publication link depends on reachable nodes with the required content. Guaranteed retention and automatic replication across operators are still being tested.">Os pagamentos das publicações usam tKAS de teste. O link depende de nós acessíveis com o conteúdo necessário. A retenção garantida e a replicação automática entre operadores ainda estão em teste.</p>');
+  html=html.replace('<span class="live-label">LOCAL LAB</span>','<span class="live-label">TESTNET-10</span>');
+  if(!communityTestnet)html=replaceOnce(html,'<div class="section-heading">',landingSections+'<div class="section-heading">');
+  html=html.replace(/<section class="page" data-section="overview">[\s\S]*?<\/section>/,`<section class="page" data-section="overview">
+    <div class="page-heading"><div><h1 data-i18n="overview">Visão geral</h1><p data-en="Check the network and pick up your publications.">Consulta a rede e retoma as tuas publicações.</p></div></div>
+    <div class="workspace-overview">
+      <article class="surface overview-publish">
+        <h2 data-en="Publish a file or app">Publicar um ficheiro ou app</h2>
+        <p data-en="Choose a photo, a document or a compiled site ZIP. Review the cost in tKAS before signing.">Escolhe uma foto, um documento ou o ZIP compilado de um site. Revê o custo em tKAS antes de assinar.</p>
+        <div class="entry-actions"><button type="button" class="primary" data-go="deploy" data-en="Start a deployment">Iniciar publicação</button><a class="secondary" href="${PUBLIC_EXPLORER_EXAMPLE}" target="_blank" rel="noopener noreferrer" data-en="Open public example ↗">Abrir exemplo público ↗</a></div>
+      </article>
+      <article class="surface overview-network"><div class="surface-title"><h2 data-en="Network availability">Disponibilidade da rede</h2><span class="status-badge">Testnet-10</span></div>
+        <div class="node-metrics"><div><strong id="metric-nodes">—</strong><span data-en="Online nodes">Nós ativos</span></div><div class="overview-public-only" hidden><strong id="metric-writable">—</strong><span data-en="Accepting deployments">Aceitam deploys</span></div></div>
+        <p id="backend-status" class="muted"></p><div id="node-map" hidden></div>
+        <button type="button" class="secondary" data-go="nodes" data-en="View nodes">Consultar nós</button>
+      </article>
+    </div>
+    <article class="surface overview-library"><div class="surface-title"><h2 data-en="Your publications">As tuas publicações</h2></div>
+      <div class="node-metrics"><div><strong id="metric-apps">—</strong><span data-en="Publications">Publicações</span></div><div><strong id="metric-stable">—</strong><span data-en="Stable links">Links estáveis</span></div></div>
+      <div class="entry-actions"><button type="button" class="secondary" data-go="applications">Apps</button><button type="button" class="secondary" data-go="apps" data-en="Files">Ficheiros</button><button type="button" class="secondary" data-go="receipts" data-en="History">Histórico</button></div>
+    </article>
+    <div id="operations-wallet"></div><div id="operations-storage-usage"></div>
+  </section>`);
+  for(const [page,title,en,description,enDescription] of [
+    ['deploy','Publicar','Publish','Escolhe o conteúdo e revê o custo antes de publicar.','Choose your content and review its cost before publishing.'],
+    ['applications','Apps','Apps','Gere os sites publicados e as suas versões.','Manage published sites and their versions.'],
+    ['apps','Ficheiros','Files','Abre, atualiza ou partilha os teus ficheiros públicos.','Open, update or share your public files.'],
+    ['vaults','Cofres','Vaults','Consulta e desbloqueia os teus ficheiros privados.','View and unlock your private files.'],
+    ['receipts','Histórico','History','Acompanha o estado das publicações e consulta recibos.','Track your publications and view receipts.']
+  ]){
+    const heading=new RegExp('(<section class="page" data-section="'+page+'">\\s*<div class="page-heading"><div>)[\\s\\S]*?(</div>)');
+    html=html.replace(heading,(_whole,open,close)=>open+`<h1 data-en="${en}">${title}</h1><p data-en="${enDescription}">${description}</p>`+close);
+  }
   if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
   if(publicTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app public-testnet">').replace('CELLCLOUD / LOCAL LAB','CELLCLOUD / TESTNET').replace('<span class="status-badge">LOCAL</span>','<span class="status-badge">P2P</span>');}
-  // A dedicated mount at the bottom of each page keeps help below every flow,
-  // including panels rendered later through React portals.
-  html=html.replace(/(<section class="page(?: active)?" data-section="([^"]+)">)([\s\S]*?)(<\/section>)/g,(_,open,page,body,close)=>open+body+'<div class="page-help-mount" id="page-help-'+page+'"></div>'+close);
   return html;
 }
