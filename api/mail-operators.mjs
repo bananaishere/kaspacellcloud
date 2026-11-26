@@ -45,7 +45,7 @@ async function checkOperator({ name, host, publicKey }) {
   if (keys.join(',') !== 'issuedAt,kind,network,nodeId,nonce,origin,protocol') return null;
   const signedData = JSON.stringify(Object.fromEntries(keys.map(key => [key, data[key]])));
   const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
-  return verify(null, Buffer.from(signedData), key, Buffer.from(signature, 'base64')) ? name : null;
+  return verify(null, Buffer.from(signedData), key, Buffer.from(signature, 'base64')) ? { name, host } : null;
 }
 
 export default async function handler(req, res) {
@@ -56,8 +56,12 @@ export default async function handler(req, res) {
     return res.end('{}');
   }
   const checked = await Promise.allSettled(operators.map(checkOperator));
-  const verified = checked.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
+  const operatorsOnline = checked.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=25');
-  return res.end(JSON.stringify({ network: 'testnet-10', verified }));
+  return res.end(JSON.stringify({
+    network: 'testnet-10',
+    verified: operatorsOnline.map(operator => operator.name),
+    verifiedHosts: operatorsOnline.map(operator => operator.host),
+  }));
 }
