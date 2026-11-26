@@ -15,11 +15,9 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const [name,setName]=useState(''),[url,setUrl]=useState(''),[nodeId,setNodeId]=useState(''),[importText,setImportText]=useState(''),[publicApproved,setPublicApproved]=useState(false),[candidate,setCandidate]=useState(null);
  const registrationEntry=useRef(null);
  const [operatorLink]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('operator-guide')==='1');
- const [guideOpen,setGuideOpen]=useState(false);
+ const [guideOpen,setGuideOpen]=useState(false),[showOtherNodes,setShowOtherNodes]=useState(false);
  const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(false);
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
- const mailOrigin=window.CELLCLOUD_CONFIG?.kasmailUrl;
- const [mailOperators,setMailOperators]=useState(null);
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
  const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const baseline=seeds;const additions=registered.filter(profile=>!baseline.some(p=>p.nodeId===profile.nodeId||p.url===profile.url));
@@ -29,15 +27,6 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
  useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
- useEffect(()=>{
-  if(!publicMode||!mailOrigin)return;
-  const abort=new AbortController();
-  fetch('/api/mail-operators',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(12000)])})
-   .then(response=>{if(!response.ok)throw Error('MAIL_OPERATORS_UNAVAILABLE');return response.json();})
-   .then(status=>{if(!abort.signal.aborted)setMailOperators(status?.network==='testnet-10'&&Array.isArray(status.verifiedHosts)&&status.verifiedHosts.every(host=>typeof host==='string')?status.verifiedHosts:null);})
-   .catch(()=>{if(!abort.signal.aborted)setMailOperators(null);});
-  return()=>abort.abort();
- },[publicMode,mailOrigin,directoryRevision]);
  const storageAmount=new Intl.NumberFormat(language==='en'?'en-GB':'pt-PT',{maximumFractionDigits:1});
  const current=(report,profile)=>report&&report.url===profile.url&&clock-report.checkedAt<=STATUS_MAX_AGE;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);
@@ -66,7 +55,9 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  function submit(event){event.preventDefault();try{save(nodeProfile({version:1,networkId:'testnet-10',name:name.trim(),url:url.trim(),nodeId:nodeId.trim()}));}catch(error){setMessage(explain(error));}}
  function importProfile(){try{save(parseNodeProfile(importText));setImportText('');}catch(error){setMessage(explain(error));}}
  async function copyProfile(profile){try{const {discoveredFrom,...fields}=profile;await navigator.clipboard.writeText(JSON.stringify(nodeProfile(fields),null,2));setMessage(t('Perfil público copiado, sem credenciais.','Public profile copied without credentials.'));}catch{setMessage(t('Não foi possível copiar.','Could not copy.'));}}
- const online=profiles.filter(p=>current(reports[p.nodeId],p)&&reports[p.nodeId].online).length;
+ const onlineProfiles=profiles.filter(p=>current(reports[p.nodeId],p)&&reports[p.nodeId].online);
+ const online=onlineProfiles.length;
+ const visibleProfiles=publicMode&&!showOtherNodes?onlineProfiles:profiles;
  useEffect(()=>{if(!publicMode)return;window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,checking,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));},[publicMode,online,clock,checking,seedKey,discovered]);
  const ready=profiles.filter(profile=>{
   const report=reports[profile.nodeId];
@@ -85,10 +76,6 @@ export function CommunityNodes({onProfiles,busy=false,children}){
    </div>
    <div className="node-metrics">
     {metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
-    <div className="mail-operator-metric">
-     <strong>{mailOperators?.length??'—'}</strong>
-     <span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span>
-    </div>
    </div>
    <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
    <details className="node-directory">
@@ -97,23 +84,23 @@ export function CommunityNodes({onProfiles,busy=false,children}){
      <p className="muted">{monitor?t('Atualização automática · 30 s','Auto-refresh · 30 s'):t('Atualização automática pausada','Auto-refresh paused')}</p>
        <details className="node-network-options"><summary>{t('Atualizar lista e opções da rede','Refresh list and network options')}</summary>  <div className="publication-actions"><button type="button" disabled={checking} onClick={()=>setDirectoryRevision(value=>value+1)}>{t('Atualizar diretório','Refresh directory')}</button><button type="button" disabled={checking||!profiles.length} onClick={checkAll}>{checking?t('A verificar nós…','Checking nodes…'):t('Verificar nós','Check nodes')}</button><label className="wallet-confirm"><input type="checkbox" checked={monitor} onChange={event=>{const enabled=event.target.checked;setMonitor(enabled);try{localStorage.setItem('cellcloud-node-monitor',enabled?'on':'off');}catch{}}}/>{t('Descoberta e disponibilidade automáticas','Automatic discovery and availability')}</label><a href="https://github.com/bananaishere/kaspa-cellcloud-node/issues?q=is%3Aissue%20is%3Aopen%20%22%5BTestnet%20node%5D%22" target="_blank" rel="noopener noreferrer">{t('Registos públicos no GitHub ↗','Public registrations on GitHub ↗')}</a></div></details>
     {registrationError&&<p role="status">{t('Não foi possível atualizar os registos do GitHub. Os contactos já conhecidos continuam a ser verificados; esta falha não indica que os nós estejam desligados.','Could not refresh GitHub registrations. Known contacts are still checked; this failure does not mean nodes are offline.')}</p>}{directoryError&&<p role="alert">{t('Não foi possível carregar o diretório público. Os perfis locais continuam separados; uma falha de diretório não significa que os nós estejam desligados.','Could not load the public directory. Local profiles remain separate; a directory failure does not mean nodes are offline.')}</p>}
-    {scanNotice&&<p role="note">{scanNotice==='conflict'?t('Um anúncio conflituoso de endereço ou identidade foi ignorado. Os contactos conhecidos não foram substituídos.','A conflicting endpoint or identity announcement was ignored. Known contacts were not replaced.'):t('Foram ignorados contactos locais/incompatíveis ou acima do limite de 16 nós por consulta.','Local/incompatible contacts or contacts beyond the 16-node scan limit were skipped.')}</p>}<div className="node-detail-grid">{profiles.map(profile=>{const report=reports[profile.nodeId],fresh=current(report,profile),approved=published.some(p=>p.nodeId===profile.nodeId);
-     const mailVerified=mailOperators?.includes(new URL(profile.url).hostname);
+    {scanNotice&&<p role="note">{scanNotice==='conflict'?t('Um anúncio conflituoso de endereço ou identidade foi ignorado. Os contactos conhecidos não foram substituídos.','A conflicting endpoint or identity announcement was ignored. Known contacts were not replaced.'):t('Foram ignorados contactos locais/incompatíveis ou acima do limite de 16 nós por consulta.','Local/incompatible contacts or contacts beyond the 16-node scan limit were skipped.')}</p>}<div className="node-detail-grid">{visibleProfiles.map(profile=>{const report=reports[profile.nodeId],fresh=current(report,profile),approved=published.some(p=>p.nodeId===profile.nodeId);
      const hasStorage=fresh&&report.online;
      const acceptsDeploys=hasStorage&&report.publicUploads&&report.writesEnabled&&report.freeBytes>0;
      return <article className="peer-library-card" key={profile.nodeId}><div className="surface-title"><h3>{profile.name}</h3><span className="status-badge">{!fresh?t('Por verificar','Not checked'):report.online?t('Ligado · identidade verificada','Online · identity verified'):t('Indisponível nesta verificação','Unavailable at this check')}</span></div>
       <dl className="node-capabilities">
        <div><dt>Deploy</dt><dd>{hasStorage?(acceptsDeploys?t('Aceita uploads','Accepts uploads'):t('Só leitura','Read only')):t('Indisponível','Unavailable')}</dd></div>
-       <div><dt>k@sMail</dt><dd>{mailVerified?t('Verificado','Verified'):t('Por verificar','Unverified')}</dd></div>
        <div><dt>{t('Espaço livre','Free space')}</dt><dd>{hasStorage?storageAmount.format(report.freeBytes/1048576)+' / '+storageAmount.format(report.quotaBytes/1048576)+' MiB':'—'}</dd></div>
       </dl>
-      <details><summary>{t('Detalhes do nó','Node details')}</summary><p>{profile.url}</p><p className="muted">{approved?t('Diretório revisto','Reviewed directory'):registered.some(p=>p.nodeId===profile.nodeId)?t('Registado no GitHub · anúncio do operador','Registered on GitHub · operator announcement'):profile.discoveredFrom?t('Descoberto por um nó da rede · identidade verificada separadamente','Discovered through a network node · identity checked separately'):t('Perfil local · não publicado','Local profile · not published')}</p>{report&&<p>{t('Última verificação','Last check')}: {new Date(report.checkedAt).toLocaleString(language)}{!fresh?' · '+t('Estado desatualizado','Stale status'):''}</p>}{fresh&&report.online&&<p>{report.writesEnabled&&report.freeBytes>0?report.publicUploads?t('Uploads públicos por carteira disponíveis · sem token do operador.','Public wallet uploads available · no operator token.'):t('Apenas upload privado. O operador ainda não ativou o acesso por carteira.','Private uploads only. The operator has not enabled wallet access yet.'):t('Ligado para leitura; uploads indisponíveis ou sem espaço livre.','Online for reads; uploads unavailable or no free space.')}</p>}{fresh&&report.online&&<p>{report.sync.available?`${t('Sincronização declarada','Reported synchronization')}: ${report.sync.online}/${report.sync.configured} peers · ${report.sync.pending} ${t('pendentes','pending')}`:t('Estado de replicação não disponível.','Replication status unavailable.')}</p>}{fresh&&!report.online&&<p>{t('Confirma endpoint WSS, certificado, origem autorizada e identidade.','Check the WSS endpoint, certificate, allowed origin and identity.')} <code>{report.error}</code></p>}<details><summary>{t('Identidade pública','Public identity')}</summary><code>{profile.nodeId}</code></details></details><details><summary>{t('Partilhar ou gerir perfil','Share or manage profile')}</summary><div className="publication-actions"><button type="button" onClick={()=>copyProfile(profile)}>{t('Copiar perfil','Copy profile')}</button>{local.some(p=>p.nodeId===profile.nodeId)&&!approved&&<button type="button" disabled={checking} onClick={()=>{try{setLocal(storeNodeProfiles(localStorage,local.filter(p=>p.nodeId!==profile.nodeId)));}catch(error){setMessage(error.message);}}}>{t('Remover desta lista local','Remove from local list')}</button>}</div></details></article>;})}</div>
+      <details><summary>{t('Detalhes do nó','Node details')}</summary><p>{profile.url}</p><p className="muted">{approved?t('Diretório revisto','Reviewed directory'):registered.some(p=>p.nodeId===profile.nodeId)?t('Registado no GitHub · anúncio do operador','Registered on GitHub · operator announcement'):profile.discoveredFrom?t('Descoberto por um nó da rede · identidade verificada separadamente','Discovered through a network node · identity checked separately'):t('Perfil local · não publicado','Local profile · not published')}</p>{report&&<p>{t('Última verificação','Last check')}: {new Date(report.checkedAt).toLocaleString(language)}{!fresh?' · '+t('Estado desatualizado','Stale status'):''}</p>}{fresh&&report.online&&<p>{report.writesEnabled&&report.freeBytes>0?report.publicUploads?t('Uploads públicos por carteira disponíveis · sem token do operador.','Public wallet uploads available · no operator token.'):t('Apenas upload privado. O operador ainda não ativou o acesso por carteira.','Private uploads only. The operator has not enabled wallet access yet.'):t('Ligado para leitura; uploads indisponíveis ou sem espaço livre.','Online for reads; uploads unavailable or no free space.')}</p>}{fresh&&!report.online&&<p>{t('Confirma endpoint WSS, certificado, origem autorizada e identidade.','Check the WSS endpoint, certificate, allowed origin and identity.')} <code>{report.error}</code></p>}<details><summary>{t('Identidade pública','Public identity')}</summary><code>{profile.nodeId}</code></details></details><details><summary>{t('Partilhar ou gerir perfil','Share or manage profile')}</summary><div className="publication-actions"><button type="button" onClick={()=>copyProfile(profile)}>{t('Copiar perfil','Copy profile')}</button>{local.some(p=>p.nodeId===profile.nodeId)&&!approved&&<button type="button" disabled={checking} onClick={()=>{try{setLocal(storeNodeProfiles(localStorage,local.filter(p=>p.nodeId!==profile.nodeId)));}catch(error){setMessage(error.message);}}}>{t('Remover desta lista local','Remove from local list')}</button>}</div></details></article>;})}</div>
 
+     {publicMode&&profiles.length>online&&<label className="wallet-confirm"><input type="checkbox" checked={showOtherNodes} onChange={event=>setShowOtherNodes(event.target.checked)}/>{t('Mostrar também nós por verificar ou indisponíveis','Also show unchecked or unavailable nodes')}</label>}
      <details><summary>{t('Como é verificado o estado?','How is availability checked?')}</summary><p className="muted">{t('Ligado significa que este navegador verificou agora o handshake assinado. Não prova retenção, capacidade física, alcance noutras redes ou recompensas. O diretório inicial é revisto; os vizinhos são descobertos a partir dos anúncios assinados dos nós. Isto não inscreve automaticamente um nó isolado nem autoriza uploads ou replicação.','Online means this browser recently verified the signed handshake. It does not prove retention, physical capacity, reachability on other networks or rewards. The initial directory is reviewed; neighbours are discovered from signed node announcements. This does not enrol an isolated node or authorize uploads or replication.')}</p></details>
     </div>
    </details>
   </section>
   <NodeCard title={t('Ligar um nó público','Connect a public node')} description={t('Escolhe se vais instalar um nó novo ou ligar um que já está a correr.','Choose whether to install a new node or connect one already running.')} initiallyOpen={operatorLink}>
+   <p className="muted">{t('A começar do zero? O instalador e o terminal incluem os passos para criar um endereço DuckDNS, configurar a rede e verificar o nó.','Starting from scratch? The Windows and terminal guides cover creating a DuckDNS address, setting up the network and checking your node.')}</p>
    <div className="node-install-options" aria-label={t('Opções de instalação','Installation options')}>
     <details className="node-setup-path node-install-windows">
      <summary><span className="node-setup-symbol"><MonitorDown size={20} aria-hidden="true"/></span><span><strong>{t('Instalador Windows','Windows installer')}</strong><small>{t('Instalação guiada com o ficheiro .exe.','Guided setup with the .exe file.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
@@ -156,36 +143,5 @@ export function CommunityNodes({onProfiles,busy=false,children}){
    {message&&<p role="status">{message}</p>}
   </NodeCard>
   {children}
-  <NodeCard title={t('k@sMail para operadores','k@sMail for operators')} description={t('Serviço de correio opcional, com configuração e registo próprios.','Optional mail service with its own setup and registration.')}>
-   <div className="node-install-options">
-   <details className="node-setup-path node-install-windows">
-    <summary><span className="node-setup-symbol"><MonitorDown size={20} aria-hidden="true"/></span><span><strong>{t('Ativar no programa Windows','Enable in the Windows program')}</strong><small>{t('Usa o mesmo domínio do nó público.','Use your public node’s hostname.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
-    <div className="node-setup-body"><ol>
-     <li>{t('Com o nó parado, seleciona Público da comunidade e ativa k@sMail. Mantém os valores predefinidos: 8080 para ficheiros e 8081 para correio. Só precisas de mudar a porta local do correio se 8081 já estiver ocupada.','With the node stopped, select Public community node and enable k@sMail. Keep the defaults: 8080 for files and 8081 for mail. Change the local mail port only if 8081 is already in use.')}</li>
-     <li>{t('Inicia o nó, usa Verificar k@sMail e abre o registo de correio no GitHub.','Start the node, use Check k@sMail, and open the mail registration on GitHub.')}</li>
-    </ol><p>{t('O Caddy usa o HTTPS do mesmo domínio e encaminha /kasmail/v1/ para a porta local do correio. As regras TCP 80 e 443 do nó público já servem para o k@sMail. A porta 8081 fica no PC.','Caddy uses the same hostname over HTTPS and forwards /kasmail/v1/ to the local mail port. The public node’s TCP 80 and 443 router rules also serve k@sMail. Port 8081 stays on the PC.')}</p><p>{t('O perfil de correio precisa de aprovação no piloto antes de encaminhar mensagens.','The mail profile needs pilot approval before it can handle delivery.')}</p></div>
-   </details>
-   <details className="node-setup-path node-install-terminal">
-    <summary><span className="node-setup-symbol"><Terminal size={20} aria-hidden="true"/></span><span><strong>{t('Configurar por terminal','Set up from a terminal')}</strong><small>{t('Instala e regista o serviço de correio independente.','Install and register the standalone mail service.')}</small></span><span className="node-card-chevron" aria-hidden="true">⌄</span></summary>
-    <div className="node-setup-body">
-   <ol>
-    <li><a href="https://kasmail-cellcloud-nodes-bananalab360.vercel.app/kasmail-operator-testnet.zip">{t('Descarregar o pacote de correio','Download the mail operator kit')}</a>. {t('Segue o README do pacote para iniciar o serviço de correio. Pode correr na mesma máquina que o nó de ficheiros.','Follow the kit README to start the mail service. It can run on the same machine as the file node.')}</li>
-    <li>{t('No proxy HTTPS, encaminha o caminho do correio para o serviço local, normalmente em 127.0.0.1:8081. Reutiliza as regras TCP 80 e 443 existentes no router. O endereço HTTPS público termina em','In the HTTPS proxy, route the mail path to the local service, normally on 127.0.0.1:8081. Reuse the router’s existing TCP 80 and 443 rules. The public HTTPS address ends in')} <code>/kasmail/v1/</code>.</li>
-    <li><a href="https://github.com/bananaishere/kaspa-cellcloud-node/issues/new?title=%5BTestnet%20mail%5D%20" target="_blank" rel="noopener noreferrer">{t('Registar o correio no GitHub','Register the mail node on GitHub')}</a>. {t('Mantém o prefixo','Keep the prefix')} <code>[Testnet mail]</code> {t('e cola apenas o perfil público num bloco','and paste only the public profile in a')} <code>json</code>.</li>
-    <li>{t('Após a revisão do perfil, consulta o cartão Nós k@sMail verificados. A ativação para entrega no piloto é um passo separado.','After profile review, check the Verified k@sMail nodes card. Pilot delivery is enabled separately.')}</li>
-   </ol>
-    </div>
-   </details>
-   </div>
-   <a className="app-link" href="https://kasmail-cellcloud-nodes-bananalab360.vercel.app/" target="_blank" rel="noopener noreferrer">{t('Abrir k@sMail','Open k@sMail')} ↗</a>
-  </NodeCard>
-  <NodeCard title={t('Replicação manual de ficheiros','Manual file replication')} description={t('Ensaio avançado de recuperação entre dois operadores.','Advanced recovery test between two operators.')}>
-   <ol>
-    <li>{t('Combina o teste com o outro operador e troca o endereço WSS e o Node ID. Cada operador adiciona o outro no próprio nó.','Agree to the test with the other operator and exchange WSS addresses and Node IDs. Each operator adds the other on their own node.')}</li>
-    <li>{t('No Windows, usa Parar → Replicação → Adicionar nó → Guardar → Iniciar. No terminal, adiciona o nó à lista peers da configuração e reinicia o serviço.','On Windows, use Stop → Replication → Add peer → Save → Start. On the CLI, add the peer to the configuration and restart the service.')}</li>
-    <li>{t('Confirma a cópia pelo ID do manifesto e usa um link com ambos os endereços antes de testar uma falha. As publicações já confirmadas podem sincronizar sem novo pagamento.','Verify the copy by manifest ID and use a link with both endpoints before testing a failure. Confirmed publications can synchronize without a new payment.')}</li>
-   </ol>
-   <p>{t('O registo público permite descobrir o nó. A participação neste ensaio é opcional e pode incluir outras publicações públicas confirmadas. A replicação de correio é separada.','Public registration makes the node discoverable. This test is optional and can include other confirmed public publications. Mail replication is separate.')}</p>
-  </NodeCard>
  </div>;
 }

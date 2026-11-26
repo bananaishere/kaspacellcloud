@@ -16,7 +16,7 @@
   function syncMenu(){const mobile=window.matchMedia('(max-width:720px)').matches,open=document.body.classList.contains('side-open');$('.sidebar').inert=mobile&&!open;$('#menu').setAttribute('aria-expanded',String(open));}
   function applyTheme(){$('#landing-theme').innerHTML='<svg aria-hidden="true"><use href="#'+(theme==='dark'?'sun':'moon')+'"/></svg>';document.documentElement.dataset.theme=theme;$('#theme').innerHTML=$('#landing-theme').innerHTML;$('#theme').setAttribute('aria-label',language==='pt'?'Alternar tema':'Toggle theme');save('cellcloud-concept-theme',theme);}
   function applyLanguage(){document.documentElement.lang=language;$('#landing-language').textContent=language==='pt'?'EN':'PT';$('#search').setAttribute('aria-label',language==='pt'?'Pesquisar publicações':'Search deployments');$('#dialog-close').setAttribute('aria-label',language==='pt'?'Fechar':'Close');$('#language').value=language;all('[data-i18n]').forEach(element=>{const key=element.dataset.i18n;element.innerHTML=language==='en'?(english[key]||portuguese[key]):portuguese[key];});all('[data-placeholder]').forEach(element=>element.placeholder=t(element.dataset.placeholder));$('#breadcrumb').textContent=language==='en'?english[page]:portuguese[page];renderData();renderFile();renderQuote();renderWallet();applyTheme();save('cellcloud-concept-language',language);if(window.CELLCLOUD_APP_MODE)window.dispatchEvent(new CustomEvent('cellcloud:language',{detail:language}));}
-  function navigate(next,push=true){if(window.CELLCLOUD_CONFIG?.communityTestnet&&!['nodes','guide'].includes(next))next='nodes';if(window.CELLCLOUD_APP_MODE&&next==='wallet')next='apps';if(!all('[data-section]').some(element=>element.dataset.section===next))return;page=next;$('.page-emblem use').setAttribute('href','#'+({overview:'grid',deploy:'upload',applications:'grid',apps:'library',vaults:'vault-icon',receipts:'receipt',nodes:'nodes',guide:'book',kasmail:'kasmail-icon',kasorbit:'kasorbit-icon',home:'home'}[page]||'grid'));document.body.classList.toggle('landing-mode',page==='home');if(push&&location.hash!=='#'+next)history.pushState({page:next},'','#'+next);all('[data-section]').forEach(element=>element.classList.toggle('active',element.dataset.section===page));all('[data-page]').forEach(element=>element.classList.toggle('active',element.dataset.page===page));$('#breadcrumb').textContent=language==='en'?english[page]:portuguese[page];document.body.classList.remove('side-open');syncMenu();window.scrollTo({top:0,behavior:'instant'});if(['apps','overview','receipts'].includes(next))loadData();if(window.CELLCLOUD_APP_MODE)window.dispatchEvent(new CustomEvent('cellcloud:navigate',{detail:{page}}));}
+  function navigate(next,push=true){if(window.CELLCLOUD_CONFIG?.communityTestnet&&!['nodes','guide'].includes(next))next='nodes';if(window.CELLCLOUD_APP_MODE&&next==='wallet')next='apps';if(window.CELLCLOUD_APP_MODE&&next==='kasmail')next='applications';if(!all('[data-section]').some(element=>element.dataset.section===next))return;page=next;$('.page-emblem use').setAttribute('href','#'+({overview:'grid',deploy:'upload',applications:'grid',apps:'library',vaults:'vault-icon',receipts:'receipt',nodes:'nodes',guide:'book',kasorbit:'kasorbit-icon',home:'home'}[page]||'grid'));document.body.classList.toggle('landing-mode',page==='home');if(push&&location.hash!=='#'+next)history.pushState({page:next},'','#'+next);all('[data-section]').forEach(element=>element.classList.toggle('active',element.dataset.section===page));all('[data-page]').forEach(element=>element.classList.toggle('active',element.dataset.page===page));$('#breadcrumb').textContent=language==='en'?english[page]:portuguese[page];document.body.classList.remove('side-open');syncMenu();window.scrollTo({top:0,behavior:'instant'});if(['apps','overview','receipts'].includes(next))loadData();if(window.CELLCLOUD_APP_MODE)window.dispatchEvent(new CustomEvent('cellcloud:navigate',{detail:{page}}));}
   function appName(deployment){if(deployment.id.startsWith('87970df4'))return 'Banana Arcade';if(deployment.id.startsWith('ce21f416'))return t('testApp');return deployment.files?.map(file=>file.name).join(', ')||t('app');}
   let peerCount=0,peerAppsCount=0,peerStableCount=0,publicNetwork={registered:0,online:0,nodes:[]};
   function renderData(){
@@ -48,7 +48,7 @@
     Object.assign(portuguese,{apps:'Ficheiros',deploy:'Nova publicação',wallet:'Carteira',receipts:'Pagamentos de teste',appsTitle:'O teu conteúdo, num só lugar.',appsDescription:'Sites, imagens, documentos e backups. Expande um cartão para abrir, atualizar ou restaurar versões.',deployTitle:'Escolhe o destino da tua publicação.',deployDescription:'Dá um nome, guarda o conteúdo e conclui a autorização. Tudo nesta página.',walletTitle:'A tua carteira.',walletDescription:'Liga ou desliga a extensão. Confirma a conta e a rede; gere o conteúdo em Ficheiros.',receiptsTitle:'Pagamentos de teste.',receiptsDescription:'Revisão, assinatura, envio e recibos testnet. Este fluxo é separado da publicação e da autoria.',operatorNote:'Visão do operador do piloto. A carteira do autor é necessária para gerir versões. Os dados não são privados nem filtrados por utilizador.'});
     Object.assign(english,{apps:'Files',newDeploy:'New publication',deploy:'New publication',wallet:'Wallet',receipts:'Test payments',appsTitle:'Your content, in one place.',appsDescription:'Websites, images, documents and backups. Expand a card to open, update or restore versions.',deployTitle:'Choose where to publish.',deployDescription:'Name your content, store it and complete authorization. All on this page.',walletTitle:'Your wallet.',walletDescription:'Connect or disconnect your extension. Check the account and network; manage content in Files.',receiptsTitle:'Test payments.',receiptsDescription:'Review, sign, send and inspect testnet receipts. This flow is separate from publication and authorship.',operatorNote:'Pilot operator view. The author wallet is required to manage versions. Data is public and is not filtered by user.'});
     Object.assign(portuguese,{
-      kasmail:'k@sMail',kasorbit:'KasOrbit',
+      kasorbit:'KasOrbit',
       guideTitle:'Como funciona a CellCloud',
       guideDescription:'Publica na Testnet-10 e acompanha o percurso do upload ao link verificável.',
       flowOne:'Escolhe o conteúdo',flowOneBody:'Usa Deploy para um ficheiro, um ZIP de ficheiros ou um site compilado. Um ZIP com index.html na raiz é tratado como site.',
@@ -61,37 +61,20 @@
       faqFour:'Qual é a diferença entre nó público e privado?',faqFourBody:'Um nó público usa um endereço WSS direto e pode aceitar uploads autorizados pela carteira. Um nó privado fica fora do diretório e usa a app local neste computador.'
     });
     Object.assign(english,{
-      kasmail:'k@sMail',kasorbit:'KasOrbit',openKasmail:'Open k@sMail ↗',
-      kasmailLiveTitle:'Send and receive mail',
-      kasmailDescription:'Encrypted mail between Kaspa accounts.',
-      kasmailAccount:'Connect your wallet to send and receive messages on the network selected in your extension.',
-      kasmailLocal:'Opens the local k@sMail app on this computer.',
-      kasmailHosted:'Opens in a new tab. The pilot may ask you to sign in.',
-      kasmailArchive:'Previous test mailboxes',
-      kasmailPrevious:'Open the previous test mailbox ↗',
-      kasmailLegacy:'Open the first test mailbox ↗',
-      kasmailUnavailable:'k@sMail is available in the local environment. This deployment has no public mail address configured.',
-      kasorbitDescription:'The private backend for your apps, on a node you control.',
-      kasorbitPublicTitle:'Public guide · local pilot',
-      kasorbitPublicBody:'Project setup and the Notes app are available in the local Testnet-10 pilot.',
+      kasorbit:'KasOrbit',
+      kasorbitDescription:'A private database for your apps, on a node you control.',
       kasorbitGuideTitle:'How KasOrbit works',
-      kasorbitGuidePurpose:'The goal is an alternative to Supabase or Firebase: a private database and Kaspa wallet sign-in on a node you operate. Each project can use its own node without relying on a central database run by CellCloud.',
-      kasorbitStepProject:'1. Create a project',
-      kasorbitStepProjectBody:'Set up a project on your node and connect it to the frontend you are building.',
-      kasorbitStepDeploy:'2. Publish the frontend',
-      kasorbitStepDeployBody:'Deploy the frontend ZIP on CellCloud. It carries the interface and the public project configuration. The database and private keys stay out of the ZIP.',
-      kasorbitStepAccess:'3. Authorize the address',
-      kasorbitStepAccessBody:'Authorize the published app’s address in KasOrbit. Each user signs in with their wallet to access their own records.',
-      kasorbitStepManage:'4. Manage access',
-      kasorbitStepManageBody:'The project owner can view data, create backups and revoke the app’s access.',
-      kasorbitExampleTitle:'Example: a public app for private notes',
-      kasorbitExampleBody:'Deploy the Notes app ZIP and share the link. Two people can open the same interface. After signing in with their wallets, each sees and edits only their own notes. The records stay in the project database on your node.',
-      kasorbitPrivacyTitle:'Who can see the data? Is it encrypted yet?',
-      kasorbitPrivacyBody:'In the pilot, the app connects to the API over HTTPS, and record access is scoped to the signed-in wallet. The project administrator can view records and backups. Encryption at rest for the database and backups is still to be implemented.',
-      kasorbitStatusTitle:'What has been tested?',
-      kasorbitStatusBody:'The Notes app was tested locally on Testnet-10, including wallet isolation, backups, revocation and restart recovery. Next phases include reusable collections, encryption at rest and private attachments.',
-      kasorbitVaultTitle:'How is KasOrbit different from a Vault?',
-      kasorbitVaultBody:'A Vault stores encrypted personal files. KasOrbit gives your app a place to keep its users’ data, such as the notes for each wallet.',
+      kasorbitGuidePurpose:'An alternative for apps that use Supabase or Firebase to store private data. With KasOrbit, records stay on your node. In a notes app, each person opens their own notes with their Kaspa wallet and recovery key.',
+      kasorbitStepProject:'Create an encrypted project',
+      kasorbitStepProjectBody:'In the local dashboard for your node, connect a Testnet-10 wallet and create a project.',
+      kasorbitStepDeploy:'Publish your app',
+      kasorbitStepDeployBody:'In Apps, publish the frontend that encrypts records in the browser.',
+      kasorbitStepAccess:'Connect the app to the project',
+      kasorbitStepAccessBody:'Authorize the app address in KasOrbit and copy the public configuration into the app.',
+      kasorbitPrivacyTitle:'Who can see the data?',
+      kasorbitPrivacyBody:'In encrypted projects the node stores ciphertext and metadata such as wallet addresses. Each user keeps their recovery key. Older projects may contain readable data.',
+      kasorbitBackupTitle:'How do I move to another server?',
+      kasorbitBackupBody:'Keep an encrypted backup somewhere private outside the server. Restore it with the same administrator wallet, authorize the app address again and update its configuration. Each user uses their original key.',
       guideTitle:'How CellCloud works',
       guideDescription:'Publish on Testnet-10 and follow your upload through to a verifiable link.',
       flowOne:'Choose what to publish',flowOneBody:'Use Deploy for a file, a ZIP of files or a compiled website. A ZIP with index.html at its root is treated as a website.',

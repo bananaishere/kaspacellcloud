@@ -157,7 +157,7 @@ or a detour through Nodes. The session is wallet/socket-bound, kept in memory an
 expires after one hour; a reload or reconnection needs a fresh message. Pending
 publications resume on their original node without repeating payment. Private
 nodes retain their separate operator-token access; never publish that token.
-A node can be active for reads without accepting writes. Existing replication
+The public Nodes directory shows currently verified online nodes by default. Use the checkbox beneath the directory to see unchecked or unavailable entries. A node can be active for reads without accepting writes. Existing replication
 still requires operator-configured peers; discovery does not enroll a node into
 automatic storage replication.
 
@@ -173,16 +173,6 @@ automatic storage replication.
   community deployments, set `publicUploads.enabled` to `true`, keep a
   storage limit, and restart the node. Check available capacity. Keep the
   private upload token on your machine.
-
-### Optional k@sMail service
-
-The mail service can run on the same machine as the file node. Download the
-[k@sMail operator kit](https://kasmail-cellcloud-nodes-bananalab360.vercel.app/kasmail-operator-testnet.zip)
-and follow its README to start the service at a public HTTPS endpoint ending in
-`/kasmail/v1/`. Submit its separate public profile in an open GitHub issue
-titled `[Testnet mail] Your node name`, with the profile in one fenced
-`json` block. The Testnet-10 pilot currently uses the verified Kakaroto mail
-node. A new mail registration makes the profile available for verification.
 
 For serving app/site URLs, a separate publication-isolated HTTPS viewer is still
 required; the node must allow its exact viewer origin templates. An entry marked
