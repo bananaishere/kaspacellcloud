@@ -37,13 +37,16 @@ export async function transferFile({peer,placements=[],worker,file,publication,n
  }
  return opened;
 }
-export async function retrieveFile({peers,worker,id,fileIndex=0,write,progress=()=>{}}){
+export async function retrieveFile({peers,worker,id,fileIndex=0,write,progress=()=>{},onManifest,signal}){
  let publication,lastError;
  for(const peer of peers){try{publication=await peer.request('manifest',{manifestId:id});validateManifest(publication.manifest,id);break;}catch(error){lastError=error;}}
  if(!publication)throw lastError||Error('NO_PEERS_AVAILABLE');
+ signal?.throwIfAborted();
+ onManifest?.(publication.manifest);
  const {entries}=validateManifest(publication.manifest,id),entry=entries[fileIndex];if(!entry)throw Error('FILE_NOT_FOUND');
  const digest=sha256.create();let done=0;
  for(let stripe=0;stripe<entry.stripes.length;stripe++){
+  signal?.throwIfAborted();
   const available=[];
   for(let shard=0;shard<N&&available.length<K;shard++){
    for(const peer of peers){try{const data=await peer.request('get',{id,file:fileIndex,stripe,shard});if(bytesToHex(sha256(data))!==entry.stripes[stripe].digests[shard])throw Error('CELL_HASH_MISMATCH');available.push({index:shard,data});break;}catch(error){lastError=error;}}

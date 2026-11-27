@@ -14,7 +14,8 @@ import {hash} from '../protocol/integrity.js';
 import {pack,unpack,peerUrl} from '../protocol/wire.js';
 import {CELL,N} from '../protocol/codec.js';
 import {createDistributedDeploy,placementEvidence,recoverPlacementPayment} from '../src/distributed-deploy.js';
-import {transferFile} from '../src/peer-transfer.js';
+import {retrieveFile,transferFile} from '../src/peer-transfer.js';
+import {decryptVault,encryptVault,vaultKeyMessage,vaultMasterKey} from '../src/vault-crypto.js';
 import {readPublicFiles} from '../viewer/file-retrieval.js';
 import {fileViewerLink,parseFileViewerLink} from '../viewer/file-policy.js';
 
@@ -28,6 +29,54 @@ function rpcFixture(){
 }
 async function temp(t){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'cellcloud-peer-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));return directory;}
 function clientFor(port,options={}){return new PeerClient({url:'ws://127.0.0.1:'+port+'/peer',socketFactory:url=>new WebSocket(url,{headers:{Origin:'http://127.0.0.1:5191'}}),timeoutMs:3000,...options});}
+
+test('P2P vault keeps plaintext out of storage and reopens only with both factors after restart',async t=>{
+ const directory=await temp(t),{rpc,state}=rpcFixture(),options={directory,rpc,quotaBytes:64*1024**2,publicUploads:{enabled:true}};
+ const store=await new PeerStore(options).init();
+ let server=await startPeerServer({store,origins:['http://127.0.0.1:5191']});
+ let peer=clientFor(server.port,{pin:store.nodeId});
+ t.after(async()=>{peer.close();await server.close();await rpc.close();});
+ assert.equal((await peer.connect()).vaultVersion,1);
+ const challenge=await peer.request('uploadChallenge',{address,author_pubkey:publicKey});
+ await peer.request('uploadAuth',{body:challenge.body,signature:k.signMessage({message:challenge.message,privateKey:key})});
+ const password='palavra-passe sintética do cofre',plain=new TextEncoder().encode('Texto secreto para o teste P2P');
+ const factor=k.signMessage({message:vaultKeyMessage(publicKey),privateKey:key,noAuxRand:true});
+ const master=await vaultMasterKey(publicKey,password,factor);
+ const sealed=await encryptVault(plain,{name:'Álbum privado',fileName:'notas-privadas.txt',type:'text/plain'},master,publicKey);
+ const file=new File([sealed.bytes],'content.ccvault');
+ const publication=await analyseFiles([file],{author:publicKey,mode:'vault'});
+ const worker={call(operation,args){
+  return operation==='encode'?encodeFileStripe(file,publication.manifest.files[0],args.index):reconstructStripe(args.stripe,args.available);
+ }};
+ await peer.request('open',{id:publication.id,manifestText:JSON.stringify(publication.manifest),address,name:'Private vault'});
+ await assert.rejects(()=>peer.request('manifest',{manifestId:publication.id}),/CONFIRMATION_REQUIRED/);
+ await transferFile({peer,worker,file,publication,address,name:'Private vault'});
+ const {plan,expected}=await rpc.prepare({address,manifestId:publication.id,sizeBytes:file.size});
+ const unsigned=k.Transaction.deserializeFromSafeJSON(plan.unsignedJson),signed=k.signTransaction(unsigned,[key],true);
+ const signedJson=signed.serializeToSafeJSON();signed.free();unsigned.free();
+ await peer.request('authorize',{id:publication.id,plan,expected,signedJson});
+ await peer.request('beginSend',{manifestId:publication.id});
+ state.transactionId=plan.transactionId;state.accepted=true;
+ assert.equal((await peer.request('confirm',{manifestId:publication.id})).state,'CONFIRMED');
+ const saved=await fs.readFile(store.base('jobs',publication.id+'.json'),'utf8');
+ for(const secret of [password,factor,'Álbum privado','notas-privadas.txt',new TextDecoder().decode(plain)])assert.ok(!saved.includes(secret));
+ peer.close();await server.close();
+ const restarted=await new PeerStore(options).init();
+ server=await startPeerServer({store:restarted,origins:['http://127.0.0.1:5191']});
+ peer=clientFor(server.port,{pin:store.nodeId});await peer.connect();
+ const config={id:publication.id,network:'testnet-10',peers:[{url:peer.url,nodeId:store.nodeId}]};
+ await assert.rejects(()=>readPublicFiles(config,{worker,makePeer:()=>clientFor(server.port,{pin:store.nodeId})}),/PRIVATE_CONTENT_NOT_ALLOWED/);
+ const parts=[];
+ await retrieveFile({peers:[peer],worker,id:publication.id,write:bytes=>parts.push(bytes),onManifest:manifest=>assert.equal(manifest.mode,'vault')});
+ const ciphertext=Buffer.concat(parts);assert.deepEqual(new Uint8Array(ciphertext),sealed.bytes);
+ assert.ok(!ciphertext.includes(plain));
+ const wrong=await vaultMasterKey(publicKey,'palavra-passe incorreta',factor);
+ await assert.rejects(()=>decryptVault(ciphertext,wrong),/incorreta/);
+ const opened=await decryptVault(ciphertext,await vaultMasterKey(publicKey,password,factor));
+ assert.deepEqual(opened.bytes,plain);
+ assert.equal(opened.info.fileName,'notas-privadas.txt');
+ assert.equal(state.submissions,0);
+});
 
 test('peer frames and browser endpoint policy reject unsafe remote/mixed-content connections',()=>{
  const bytes=new Uint8Array(CELL).fill(17),packet=pack({id:'1',value:7},bytes),decoded=unpack(packet);assert.deepEqual(decoded.bytes,bytes);assert.equal(decoded.header.value,7);

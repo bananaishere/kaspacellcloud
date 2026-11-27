@@ -37,8 +37,12 @@ import {PeerCheckout} from './PeerCheckout.jsx';
 import {CHECKOUT_STAGES,publicationIncomplete} from './checkout-flow.js';
 import {startReceiptTracker} from './receipt-tracker.js';
 import {PeerHistory} from './PeerHistory.jsx';
+import {VaultPanel} from './VaultPanel.jsx';
+import {rememberVaultName} from './vault-names.js';
+import {VAULT_FILE} from '../lab/lib/vault-format.mjs';
 
-const peerError=(code,t)=>({NO_PUBLIC_UPLOAD_NODE:t('Ainda não há um nó público disponível para upload. Consulta Nós para verificar a disponibilidade.','No public upload node is available yet. View Nodes to check availability.'),UPLOAD_NODE_CONNECTION_REQUIRED:t('Volta a ligar o nó deste registo para continuar, sem repetir o pagamento.','Reconnect this record’s node to continue without paying again.'),INVALID_UPLOAD_SESSION:t('O nó devolveu uma autorização inválida. Nenhum upload foi iniciado.','The node returned an invalid authorization. No upload was started.'),PUBLIC_UPLOADS_DISABLED:t('O operador ainda não ativou uploads públicos neste nó.','The operator has not enabled public uploads on this node yet.'),UPLOAD_SESSION_EXPIRED:t('A sessão expirou. Usa Continuar ou Voltar a ligar para autorizar e retomar o recibo, sem repetir o pagamento.','Your session expired. Use Continue or Reconnect to authorize and resume the receipt without paying again.'),UPLOAD_AUTHORIZATION_REQUIRED:t('O acesso ao armazenamento precisa de autorização. Tenta continuar; se o nó for privado, o operador precisa de ativar uploads públicos.','Storage access needs authorization. Try continuing; if the node is private, its operator must enable public uploads.'),PUBLIC_UPLOAD_PENDING_LIMIT:t('O limite de publicações pendentes foi atingido. Conclui os registos existentes ou tenta mais tarde.','The pending publication limit was reached. Complete existing records or try later.'),PUBLIC_UPLOAD_PENDING_BYTES_LIMIT:t('O espaço reservado para uploads pendentes está cheio neste nó. Tenta novamente mais tarde.','This node’s pending upload allowance is full. Try again later.'),PUBLIC_UPLOAD_SIZE_LIMIT:t('O ficheiro ultrapassa o limite público deste nó, mostrado em Nós. Experimenta um ficheiro mais pequeno.','This file exceeds the node’s public limit shown in Nodes. Try a smaller file.'),UPDATE_ALREADY_STAGED:t('Já existe um UPDATE reservado para esta revisão. Retoma o registo pendente; não repitas o pagamento.','An UPDATE is already reserved for this revision. Resume the pending record; do not repeat payment.'),VERSION_CONSISTENCY_ERROR:t('A versão assinada mudou ou o nó devolveu uma versão antiga. Atualiza o cartão e revê novamente.','The signed version changed or the node returned an older version. Refresh the record and review again.'),HEAD_REVIEW_EXPIRED:t('A revisão de autoria expirou. Volta ao recibo e prepara outra autorização, sem repetir o pagamento.','The authorship review expired. Return to the receipt and prepare another authorization without repeating payment.'),HEAD_ALREADY_EXISTS:t('O link estável já foi criado. Volta à lista e verifica o recibo para recuperar a prova.','The stable link already exists. Return to the list and verify the receipt to recover its proof.'),HEAD_NOT_FOUND:t('Este nó ainda não tem o índice assinado desta publicação.','This node does not have this publication’s signed index yet.'),HEAD_CONFIRMED_PAYMENT_REQUIRED:t('Confirma o recibo existente antes de autorizar a versão.','Confirm the existing receipt before authorizing the version.')})[code]||code;
+const recordDestination=record=>record.kind==='vault'?'vaults':recordKind(record)==='app'?'apps':'files';
+const peerError=(code,t)=>({NO_VAULT_UPLOAD_NODE:t('Ainda não há um nó público compatível com Cofres.','No public node currently supports Vaults.'),NO_PUBLIC_UPLOAD_NODE:t('Ainda não há um nó público disponível para upload. Consulta Nós para verificar a disponibilidade.','No public upload node is available yet. View Nodes to check availability.'),UPLOAD_NODE_CONNECTION_REQUIRED:t('Volta a ligar o nó deste registo para continuar, sem repetir o pagamento.','Reconnect this record’s node to continue without paying again.'),INVALID_UPLOAD_SESSION:t('O nó devolveu uma autorização inválida. Nenhum upload foi iniciado.','The node returned an invalid authorization. No upload was started.'),PUBLIC_UPLOADS_DISABLED:t('O operador ainda não ativou uploads públicos neste nó.','The operator has not enabled public uploads on this node yet.'),UPLOAD_SESSION_EXPIRED:t('A sessão expirou. Usa Continuar ou Voltar a ligar para autorizar e retomar o recibo, sem repetir o pagamento.','Your session expired. Use Continue or Reconnect to authorize and resume the receipt without paying again.'),UPLOAD_AUTHORIZATION_REQUIRED:t('O acesso ao armazenamento precisa de autorização. Tenta continuar; se o nó for privado, o operador precisa de ativar uploads públicos.','Storage access needs authorization. Try continuing; if the node is private, its operator must enable public uploads.'),PUBLIC_UPLOAD_PENDING_LIMIT:t('O limite de publicações pendentes foi atingido. Conclui os registos existentes ou tenta mais tarde.','The pending publication limit was reached. Complete existing records or try later.'),PUBLIC_UPLOAD_PENDING_BYTES_LIMIT:t('O espaço reservado para uploads pendentes está cheio neste nó. Tenta novamente mais tarde.','This node’s pending upload allowance is full. Try again later.'),PUBLIC_UPLOAD_SIZE_LIMIT:t('O ficheiro ultrapassa o limite público deste nó, mostrado em Nós. Experimenta um ficheiro mais pequeno.','This file exceeds the node’s public limit shown in Nodes. Try a smaller file.'),UPDATE_ALREADY_STAGED:t('Já existe um UPDATE reservado para esta revisão. Retoma o registo pendente; não repitas o pagamento.','An UPDATE is already reserved for this revision. Resume the pending record; do not repeat payment.'),VERSION_CONSISTENCY_ERROR:t('A versão assinada mudou ou o nó devolveu uma versão antiga. Atualiza o cartão e revê novamente.','The signed version changed or the node returned an older version. Refresh the record and review again.'),HEAD_REVIEW_EXPIRED:t('A revisão de autoria expirou. Volta ao recibo e prepara outra autorização, sem repetir o pagamento.','The authorship review expired. Return to the receipt and prepare another authorization without repeating payment.'),HEAD_ALREADY_EXISTS:t('O link estável já foi criado. Volta à lista e verifica o recibo para recuperar a prova.','The stable link already exists. Return to the list and verify the receipt to recover its proof.'),HEAD_NOT_FOUND:t('Este nó ainda não tem o índice assinado desta publicação.','This node does not have this publication’s signed index yet.'),HEAD_CONFIRMED_PAYMENT_REQUIRED:t('Confirma o recibo existente antes de autorizar a versão.','Confirm the existing receipt before authorizing the version.')})[code]||code;
 function contentLink({id,name,url,nodeId,network}){
  const link=new URL(location.pathname,location.origin);link.hash='nodes';link.search=new URLSearchParams({peer:url,pin:nodeId,manifest:id,name,network}).toString();return link.href;
 }
@@ -50,6 +54,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const config=window.CELLCLOUD_CONFIG,privatePreview=config?.privateLocalTestnetPreview===true,communityMode=config?.communityTestnet===true,publicMode=config?.publicTestnet===true;
  const [localApproved,setLocalApproved]=useState(false),[nodePin,setNodePin]=useState(()=>initialLink().pin);
  const [notice,setNotice]=useState('');
+ const [vaultFile,setVaultFile]=useState(null),[vaultName,setVaultName]=useState(''),[vaultPreparing,setVaultPreparing]=useState(false);
  const [uploadWallet,setUploadWallet]=useState(null);
  const [deployNodes,setDeployNodes]=useState([]);
  const [preferredNode,setPreferredNode]=useState(null),[privateOwner,setPrivateOwner]=useState(null);
@@ -82,7 +87,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();distributed.current.close();codec.current?.close();kaspa.current?.close();};},[]);
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&CHECKOUT_STAGES.includes(stage)&&checkoutWanted.current){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
- useEffect(()=>{onBusyChange?.(busy||Boolean(tracking.checking));},[busy,tracking.checking,onBusyChange]);
+ useEffect(()=>{onBusyChange?.(busy||vaultPreparing||Boolean(tracking.checking));},[busy,vaultPreparing,tracking.checking,onBusyChange]);
+ useEffect(()=>{setVaultFile(null);setVaultName('');},[page,destination,wallet?.publicKey]);
  useEffect(()=>{const timer=setInterval(()=>setCopyClock(Date.now()),10000);return()=>clearInterval(timer);},[]);
  useEffect(()=>{setVersions(null);setCopyReports({});},[wallet?.address,wallet?.network]);
  useEffect(()=>{const reload=()=>setRecords(readJournal(localStorage,network));window.addEventListener('storage',reload);return()=>window.removeEventListener('storage',reload);},[network]);
@@ -145,7 +151,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   uploadAccess.current.privateGrant(peer,account);
   setToken('');setUploadWallet({address:account.address});setAuthenticated(true);
   if(pendingResume){
-   onDeploy(recordKind(pendingResume)==='app'?'apps':'files');
+   onDeploy(recordDestination(pendingResume));
    await resume(pendingResume);
    setPendingResume(null);
   }
@@ -175,19 +181,19 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   if(!record.distributed||restored.state!=='STAGED')return restored;
   return recoverPlacementPayment(await distributed.current.targets(record,write),record,restored,walletRef.current);
  }
- async function deployPeer(sizeBytes){
+ async function deployPeer(sizeBytes,vault=false){
   const current=session.current;
-  const preferred=preferredNode?.owner===walletAddress?preferredNode:null;
-  const target=updateNode.current||preferred;
+  const preferred=!vault&&preferredNode?.owner===walletAddress?preferredNode:null;
+  const target=vault?null:updateNode.current||preferred;
   if(current?.trusted&&current.socket){
    if(target&&current.url===target.url&&current.hello.nodeId===target.nodeId)return current;
-   if(!target&&!privateOwner&&current.network==='testnet-10'&&current.hello.writesEnabled&&current.hello.publicUploads?.enabled&&sizeBytes<=current.hello.publicUploads.maxFileBytes)return current;
+   if(!target&&!privateOwner&&current.network==='testnet-10'&&current.hello.writesEnabled&&current.hello.publicUploads?.enabled&&sizeBytes<=current.hello.publicUploads.maxFileBytes&&(!vault||current.hello.vaultVersion===1))return current;
   }
-  if(updateNode.current)return connect(updateNode.current,true);
+  if(!vault&&updateNode.current)return connect(updateNode.current,true);
   if(preferred)return connect({...preferred,network:'testnet-10'},true);
   const candidates=[...deployNodes,...known.filter(peer=>!deployNodes.some(p=>p.nodeId===peer.nodeId))]
    .filter(peer=>publicPeerRecord({...peer,network:'testnet-10'}));
-  const peer=await connectDeployNode({candidates,sizeBytes,connect:record=>connect({...record,network:'testnet-10'},false,8000)});
+  const peer=await connectDeployNode({candidates,sizeBytes,vault,connect:record=>connect({...record,network:'testnet-10'},false,8000)});
   rememberPeer(localStorage,network,{url:peer.url,nodeId:peer.hello.nodeId});setKnown(savedPeers(localStorage,network));return peer;
  }
  function remember(update={}){
@@ -238,21 +244,25 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   verifyRecoveredReceipt(restored,item,wallet);setRecords(writeJournal(localStorage,item.network,item));
   setVersions({...value,record:item,resolved,head,review:null,done:true});
  }
- async function prepare(){
+ async function prepare(vault){
   requirePublicationMode(config);
-  if(!file||!name.trim())throw Error(t('Escolhe o ficheiro e dá um nome à publicação.','Choose a file and name your publication.'));
+  const selected=vault?.file||file;
+  if(!selected||!vault&&!name.trim())throw Error(t('Escolhe o ficheiro e dá um nome à publicação.','Choose a file and name your publication.'));
+  if(Boolean(vault)!==(destination==='vaults')||vault&&(!publicMode||selected.name!==VAULT_FILE))throw Error('INVALID_VAULT_DESTINATION');
   const packageResult=inspected;
-  if(!packageCanPublish(packageResult,destination,inspectionAccepted))throw Error(t('Conclui a inspeção e revê o destino antes de publicar.','Complete inspection and review the destination before publishing.'));
+  if(!vault&&!packageCanPublish(packageResult,destination,inspectionAccepted))throw Error(t('Conclui a inspeção e revê o destino antes de publicar.','Complete inspection and review the destination before publishing.'));
   const account=await connection.current?.current();if(account?.network!=='testnet-10'||!account.publicKey)throw Error(t('Liga a carteira em Testnet-10 no botão do topo.','Connect your Testnet-10 wallet using the top button.'));
+  if(vault&&vault.owner!==account.publicKey)throw Error('VAULT_WALLET_CHANGED');
+  const kind=vault?'vault':packageResult.kind==='app'?'app':'files';
   setNotice(t('A ligar ao armazenamento disponível…','Connecting to available storage…'));
-  let peer=await deployPeer(file.size);
+  let peer=await deployPeer(selected.size,Boolean(vault));
   checkoutWanted.current=true;setTracking({});setPayment(null);setReceipt(null);setSendApproved(false);signed.current=null;setStage('analyse');
-  const result=await coder().call('analyse',{files:[file],author:account.publicKey},setProgress);setPublication(result);
-  const context=updateTarget?updateIntent({...updateTarget,operation:'UPDATE',previousManifestId:updateTarget.manifestId,revision:updateTarget.revision+1}):null;
+  const result=await coder().call('analyse',{files:[selected],author:account.publicKey,mode:vault?'vault':'drive'},setProgress);setPublication(result);
+  const context=!vault&&updateTarget?updateIntent({...updateTarget,operation:'UPDATE',previousManifestId:updateTarget.manifestId,revision:updateTarget.revision+1}):null;
   const existing=readJournal(localStorage,network).find(item=>item.id===result.id&&item.address===account.address&&(item.distributed||item.nodeId===peer.hello.nodeId));
-  const pinned=existing?.distributed?existing:updateNode.current?.distributed?updateNode.current:null;
+  const pinned=!vault&&(existing?.distributed?existing:updateNode.current?.distributed?updateNode.current:null);
   if(pinned&&peer.hello.nodeId!==pinned.nodeId)peer=await connect(pinned,true);
-  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume({...existing,kind:packageResult.kind==='app'?'app':'files'});return;}
+  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume({...existing,kind});return;}
   if(existing?.distributed){
    await ensureUploadAccess(peer);
    const previous=await write('resume',{manifestId:existing.id}).catch(error=>{
@@ -261,15 +271,17 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    });
    if(previous&&(await recoverPayment(existing,previous)).state!=='STAGED'){await resume(existing);return;}
   }
-  if(updateTarget){const fresh=await session.current.request('resolve',{rootManifestId:updateTarget.rootManifestId}),current=verifyResolvedHead(fresh,{rootManifestId:updateTarget.rootManifestId,author:account.publicKey});if(current.proof!==updateTarget.proof)throw Error('VERSION_CONSISTENCY_ERROR');}
-  const placement=pinned?.peers||(!context&&!existing&&publicMode?await distributed.current.choose(deployNodes,file.size):null);
+  if(!vault&&updateTarget){const fresh=await session.current.request('resolve',{rootManifestId:updateTarget.rootManifestId}),current=verifyResolvedHead(fresh,{rootManifestId:updateTarget.rootManifestId,author:account.publicKey});if(current.proof!==updateTarget.proof)throw Error('VERSION_CONSISTENCY_ERROR');}
+  const placement=pinned?.peers||(!vault&&!context&&!existing&&publicMode?await distributed.current.choose(deployNodes,selected.size):null);
   if(placement&&peer.hello.nodeId!==placement[0].nodeId)peer=await connect(placement[0],true,8000);
-  if(peer.hello.publicUploads?.enabled&&file.size>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
+  if(peer.hello.publicUploads?.enabled&&selected.size>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
   await ensureUploadAccess(peer);
-  const record={id:result.id,name:existing?.name||updateTarget?.name||name.trim(),address:account.address,author:account.publicKey,fileName:file.name,sizeBytes:file.size,kind:packageResult.kind==='app'?'app':'files',url:peer.url,nodeId:peer.hello.nodeId,peers:placement||publicationPeers({url:peer.url,nodeId:peer.hello.nodeId},peer.hello),network,state:'STAGED',submitted:false,createdAt:existing?.createdAt||Date.now(),...(placement?{distributed:true}:{}),...(context?{update:context}:{})};
+  if(vault)setName('Private vault');
+  const record={id:result.id,name:vault?'Private vault':existing?.name||updateTarget?.name||name.trim(),address:account.address,author:account.publicKey,fileName:selected.name,sizeBytes:selected.size,kind,url:peer.url,nodeId:peer.hello.nodeId,peers:vault?[{url:peer.url,nodeId:peer.hello.nodeId}]:placement||publicationPeers({url:peer.url,nodeId:peer.hello.nodeId},peer.hello),network,state:'STAGED',submitted:false,createdAt:existing?.createdAt||Date.now(),...(placement?{distributed:true}:{}),...(context?{update:context}:{})};
   journal.current=record;remember();
+  if(vault)rememberVaultName(localStorage,account.publicKey,record.id,vault.privateName);
   const placements=await distributed.current.targets(record,write);
-  setStage('transfer');await transferFile({peer:{request:write},placements,worker:coder(),file,publication:result,name:record.name,address:account.address,update:context,progress:setProgress});
+  setStage('transfer');await transferFile({peer:{request:write},placements,worker:coder(),file:selected,publication:result,name:record.name,address:account.address,update:context,progress:setProgress});
   // Prepare only after durable cell acknowledgements, so a large transfer cannot
   // exhaust the wallet review's two-minute validity window.
   const current=await connection.current.current();if(current.address!==account.address||current.network!==network)throw Error('WALLET_CHANGED');
@@ -333,7 +345,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    setReceipt({...result,state});remember({state,transactionId:result.transactionId});
    setTracking({checking:false,lastCheckedAt:Date.now()});
    if(confirmed){
-    setLink(contentLink(journal.current));setOpenId(id);setHeadReview(null);setStage(journal.current.application?'done':'paid');
+    if(record.kind!=='vault'){setLink(contentLink(record));setOpenId(id);}setHeadReview(null);setStage(record.kind==='vault'||record.application?'done':'paid');
    }else setStage('pending');
    return state;
   }catch(error){if(current())setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:!peer.socket||error.message==='PLACEMENT_RECONNECT_REQUIRED'}));throw error;}
@@ -357,14 +369,15 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   setHeadReview(null);setUpdateTarget(restored.update?verifyHeadChain(restored.updateChain):null);
   setName(restored.name);setPublication({id:record.id,manifest:restored.manifest,...metadata});setReceipt(restored);setPayment(restored.plan?{plan:restored.plan,expected}:null);signed.current=restored.signedJson;
   if(restored.recoveryReadOnly)setNotice(t('Este nó foi restaurado de um backup. Só verifica pagamentos existentes; não inicia novos envios.','This node was restored from a backup. It only checks existing payments; it cannot initiate new sends.'));
-  remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,peers:record.distributed?record.peers:publicationPeers({url:session.current.url,nodeId:session.current.hello.nodeId},session.current.hello),...(application?{application}:{}),state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
-  if(restored.state==='STAGED'){setStage('idle');setFile(null);setNotice(t('Seleciona o mesmo ficheiro para retomar o upload guardado. Não houve pagamento.','Select the same file to resume the saved upload. No payment was made.'));}
+  remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,peers:record.kind==='vault'||record.distributed?record.peers:publicationPeers({url:session.current.url,nodeId:session.current.hello.nodeId},session.current.hello),...(application?{application}:{}),state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
+  if(restored.state==='STAGED'&&record.kind==='vault'){setStage('idle');await reviewPublication({id:record.id,...metadata},record.address);}
+  else if(restored.state==='STAGED'){setStage('idle');setFile(null);setNotice(t('Seleciona o mesmo ficheiro para retomar o upload guardado. Não houve pagamento.','Select the same file to resume the saved upload. No payment was made.'));}
   else if(restored.state==='SIGNED'&&!restored.submissionIntentAt&&!restored.recoveryReadOnly){setSendApproved(false);setStage('signed');}
   else {setStage('pending');await check(restored.plan);}
  }
  async function openRecord(record){
   if(record.address!==wallet?.address||record.network!==wallet?.network)throw Error('WALLET_CHANGED');
-  onDeploy(recordKind(record)==='app'?'apps':'files');
+  onDeploy(recordDestination(record));
   if(record.network!==network)selectNetwork(record.network);
   if(!session.current?.trusted||!session.current.socket||session.current.hello.nodeId!==record.nodeId||session.current.url!==record.url){setUrl(record.url);await connect(record);}
   if(new URL(record.url).protocol==='ws:'&&!session.current.hello.publicUploads?.enabled&&!uploadAccess.current.valid(session.current,wallet)){
@@ -404,7 +417,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   if(head.author_pubkey!==wallet.publicKey)throw Error('ORIGINAL_AUTHOR_REQUIRED');
   startNew(recordKind(record)==='app'?'apps':'files');updateNode.current=record;setName(head.name);setUpdateTarget(head);
  }
- async function inspect(){const result=await session.current.request('manifest',{manifestId:openId.trim()});validateManifest(result.manifest,openId.trim());setListing(result);}
+ async function inspect(){const result=await session.current.request('manifest',{manifestId:openId.trim()});validateManifest(result.manifest,openId.trim());if(result.manifest.mode==='vault')throw Error('PRIVATE_CONTENT_NOT_ALLOWED_IN_PUBLIC_VIEWER');setListing(result);}
  async function download(entry,index){
   let target;
   // Open the native save picker directly from the click before any network wait.
@@ -419,7 +432,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const disabled=busy||network!=='testnet-10',summary=publication&&validateManifest(publication.manifest,publication.id);
  let websiteLink='',listingLink='',viewerError='';
  function viewerFor(item){return viewerLink({base:config?.viewerBase,kind:item.kind||journal.current?.kind||'files',privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:item.peers||publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
- try{if(receipt?.state==='CONFIRMED'&&publication)websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application,peers:journal.current?.peers});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
+ try{if(receipt?.state==='CONFIRMED'&&publication&&publication.manifest.mode!=='vault')websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application,peers:journal.current?.peers});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
  const privateLinked=Boolean(walletAddress&&privateOwner===walletAddress&&hello&&session.current?.socket);
  const nodeSettings=<section className="surface peer-panel" aria-label={t('Ligação ao nó privado','Private node connection')}>
   {privatePreview&&<div className="access-note"><div><strong>{t('Preview privado · este computador · Testnet-10','Private preview · this computer · Testnet-10')}</strong><p>{t('Mantém os nós locais ligados. O Chrome pode pedir autorização para aceder ao loopback. Esta ligação não disponibiliza o nó noutros dispositivos.','Keep the local nodes running. Chrome may request loopback access. This connection does not make the node available on other devices.')}</p><label className="wallet-confirm"><input type="checkbox" checked={localApproved} disabled={busy} onChange={event=>{resetConnection();setLocalApproved(event.target.checked);}}/>{t('Autorizo esta sessão a ligar aos meus nós locais.','I allow this session to connect to my local nodes.')}</label><label>{t('Identidade esperada do nó','Expected node identity')}<input value={nodePin} autoComplete="off" spellCheck={false} disabled={busy||privateLinked} onChange={event=>setNodePin(event.target.value)} placeholder="64 hexadecimal characters"/></label></div></div>}
@@ -446,11 +459,47 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   {listing&&hello&&<PeerCopyStatus report={copyReports[hello.nodeId+listing.id]} now={copyClock} busy={busy} onCheck={()=>run(()=>checkCopies({id:listing.id,nodeId:hello.nodeId,url:session.current.url,network,transactionId:listing.transactionId}))}/>}
  </section>;
  const scopedRecords=walletRecords(wallet?.network&&wallet.network!==network?readJournal(localStorage,wallet.network):records,wallet).filter(record=>!publicMode||publicPeerRecord(record));
- const latest=latestRecords(scopedRecords),appRecords=latest.filter(record=>recordKind(record)==='app'),fileRecords=latest.filter(record=>recordKind(record)!=='app');
+ const latest=latestRecords(scopedRecords),appRecords=latest.filter(record=>recordKind(record)==='app'),fileRecords=latest.filter(record=>recordKind(record)==='files');
+ const vaultRecords=scopedRecords.filter(record=>record.kind==='vault'&&record.author===wallet?.publicKey);
+ async function fetchPeerVault(id,signal){
+  const record=vaultRecords.find(item=>item.id===id&&item.state==='CONFIRMED');
+  if(!record)throw Error('VAULT_RECORD_NOT_FOUND');
+  return readPeerRecord(record,async peer=>{
+   let bundle,offset=0;
+   signal.throwIfAborted();
+   const cancel=()=>peer.close();
+   signal.addEventListener('abort',cancel,{once:true});
+   try{
+    await retrieveFile({peers:[peer],worker:coder(),id,signal,
+     onManifest:manifest=>{
+      if(manifest.mode!=='vault'||manifest.author_pubkey!==record.author)throw Error('INVALID_VAULT_MANIFEST');
+      bundle=new Uint8Array(manifest.files[0].length);
+     },
+     write:bytes=>{bundle.set(bytes,offset);offset+=bytes.length;}});
+    return bundle;
+   }finally{signal.removeEventListener('abort',cancel);}
+  });
+ }
+ async function prepareVault(file,owner,privateName){
+  if(operation.current)throw Error('OPERATION_IN_PROGRESS');
+  operation.current=true;setBusy(true);setMessage('');
+  try{await prepare({file,owner,privateName});setVaultFile(null);}
+  catch(error){throw Error(peerError(error.message,t));}
+  finally{operation.current=false;setBusy(false);}
+ }
  useEffect(()=>{window.dispatchEvent(new CustomEvent('cellcloud:peer-count',{detail:{apps:appRecords.length,files:fileRecords.length,stable:latest.filter(record=>Boolean(record.application)).length}}));},[appRecords.length,fileRecords.length,wallet?.address,wallet?.network]);
  const selectedPlan=file?recommendedTier(file.size):null;
  const feedback=<>{message&&<p role="alert" className="operation-error">{message}</p>}{notice&&<p role="status">{notice}</p>}{busy&&!progress&&<p role="status">{t('A concluir este passo…','Completing this step…')}</p>}</>;
- const deploy=<div className="peer-deploy">
+ const deploy=destination==='vaults'?<section className="surface peer-panel">
+  <h2>{t('Guardar num cofre','Save to a vault')}</h2>
+  <p>{t('Piloto Testnet-10. Usa um ficheiro de teste. O nó guarda apenas o envelope cifrado.','Testnet-10 pilot. Use a test file. The node stores only the encrypted envelope.')}</p>
+  <label>{t('Nome privado','Private name')}<input value={vaultName} maxLength={80} disabled={disabled||vaultPreparing} onChange={event=>setVaultName(event.target.value)}/></label>
+  <label>{t('Ficheiro ou ZIP','File or ZIP')}<input type="file" disabled={disabled||vaultPreparing} onChange={event=>{setVaultFile(event.target.files?.[0]||null);event.target.value='';}}/></label>
+  {vaultFile&&<p>{vaultFile.name}</p>}
+  <VaultPanel createOnly peerCreation wallet={wallet} connection={connection} creationFile={vaultFile} creationName={vaultName} canPublish={!disabled&&!tracking.checking} onPublish={prepareVault} onBusyChange={setVaultPreparing}/>
+  {accountMatches&&CHECKOUT_STAGES.includes(stage)&&<button type="button" disabled={busy} onClick={()=>{checkoutWanted.current=true;modal.current.showModal();}}>{t('Continuar este deploy','Continue this deploy')}</button>}
+  {feedback}
+ </section>:<div className="peer-deploy">
   {preferredNode?.owner===walletAddress&&preferredNode&&!updateTarget&&<div className="access-note"><div><strong>{t('Destino nesta sessão','Destination for this session')} · {preferredNode.name}</strong><p>{t('Os novos deploys usam este nó. Se estiver indisponível, a app espera que escolhas outro.','New deployments use this node. If it is unavailable, choose another node to continue.')}</p></div><button type="button" disabled={busy||Boolean(journal.current)} onClick={()=>{setPreferredNode(null);resetConnection(true);}}>{t('Usar seleção automática','Use automatic selection')}</button></div>}
   <div className="deploy-storage-status" role="status"><div><strong>{authenticated?t('Armazenamento pronto','Storage ready'):t('O armazenamento liga-se no Deploy','Storage connects during Deploy')}</strong><p>{authenticated?t('A sessão é reutilizada enquanto estiver válida.','Your session is reused while valid.'):t('Escolhe o ficheiro e continua. Ligamos um nó disponível e a carteira só pede autorização de armazenamento se faltar. Essa mensagem não é um pagamento.','Choose your file and continue. We connect an available node, and your wallet only requests storage authorization if needed. That message is not a payment.')}</p></div><button type="button" disabled={busy} onClick={()=>window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:'nodes'}}))}>{t('Ver nós','View nodes')} →</button></div>
   <section className="surface peer-panel"><span className="status-badge">Testnet-10 · P2P</span><h2>{t('Do ficheiro ao teu link.','From your file to your link.')}</h2><p>{t('O browser prepara as células e envia-as diretamente ao nó. Revês, assinas e confirmas o pagamento aqui; depois abres o conteúdo.','Your browser prepares cells and sends them directly to the node. Review, sign and confirm payment here, then open the content.')}</p>
@@ -466,11 +515,11 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   <button type="button" disabled={disabled||!file||!selectedPlan||!name.trim()||!packageCanPublish(inspected,destination,inspectionAccepted)||wallet?.network!=='testnet-10'||!wallet?.signingSupported} onClick={()=>run(prepare)}>{updateTarget?t('Preparar UPDATE e rever pagamento','Prepare UPDATE and review payment'):destination==='apps'?t('Preparar app e rever pagamento','Prepare app and review payment'):t('Preparar deploy e rever pagamento','Prepare deploy and review payment')}</button>
   {progress&&<div role="status"><progress value={progress.done} max={Math.max(1,progress.total)}/><span>{Math.floor(100*progress.done/Math.max(1,progress.total))}% · {progress.phase}</span></div>}
   {accountMatches&&CHECKOUT_STAGES.includes(stage)&&<button type="button" disabled={busy} onClick={()=>{checkoutWanted.current=true;modal.current.showModal();}}>{t('Continuar este deploy','Continue this deploy')}</button>}
-  </div><details><summary>{t('Sites, versões e limites','Websites, versions and limits')}</summary><p>{t('ZIP com index.html na raiz abre como site; outros ficheiros abrem no explorador. Visualização: até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. O backend não é executado. Depois do pagamento, autoriza o link estável para gerir UPDATEs na lista. Os endereços antigos e Cofres mantêm o percurso anterior.','A ZIP with a root index.html opens as a website; other files open in the explorer. Viewing: up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Backends are not executed. After payment, authorize the stable link to manage UPDATEs from the list. Legacy addresses and Vaults keep their existing path.')}</p></details>{feedback}
+  </div><details><summary>{t('Sites, versões e limites','Websites, versions and limits')}</summary><p>{t('ZIP com index.html na raiz abre como site; outros ficheiros abrem no explorador. Visualização: até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. O backend não é executado. Depois do pagamento, autoriza o link estável para gerir UPDATEs na lista. Usa a opção Cofres para guardar ficheiros cifrados.','A ZIP with a root index.html opens as a website; other files open in the explorer. Viewing: up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Backends are not executed. After payment, authorize the stable link to manage UPDATEs from the list. Use the Vaults option for encrypted files.')}</p></details>{feedback}
   {(destination==='apps'?appRecords:fileRecords).some(publicationIncomplete)&&<button type="button" disabled={busy} onClick={()=>onLibrary(destination)}>{destination==='apps'?t('Retomar pendentes em Apps','Resume pending items in Apps'):t('Retomar pendentes em Ficheiros','Resume pending items in Files')}</button>}
   </section></div>;
  const checkout=<div className="operations"><PeerCheckout dialogRef={modal} stage={stage} busy={busy} name={name} publication={publication} summary={summary} payment={payment} receipt={receipt} record={journal.current} headReview={headReview} wallet={wallet} sendApproved={sendApproved} tracking={tracking} websiteLink={websiteLink} link={link} viewerError={viewerError} copyReport={journal.current&&copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} message={message}
-  onClose={()=>{checkoutWanted.current=false;modal.current.close();}} onLater={()=>{checkoutWanted.current=false;modal.current.close();onLibrary(recordKind(journal.current||{})==='app'?'apps':'files');}}
+  onClose={()=>{checkoutWanted.current=false;modal.current.close();}} onLater={()=>{checkoutWanted.current=false;modal.current.close();onLibrary(recordDestination(journal.current||{}));}}
   onSignaturePage={()=>{setMessage('');setStage('signature');}} onReview={()=>{setMessage('');setStage('review');}} onSign={()=>run(sign)} onRefresh={()=>run(()=>reviewPublication())} onSendApproved={setSendApproved} onSend={()=>run(send)} onCheck={()=>run(async()=>{await ensureUploadAccess();await check();})} onReconnect={()=>run(()=>openRecord(journal.current))}
   onPrepareOwnership={()=>run(prepareOwnership)} onAuthorize={()=>run(authorizeHead)} onBackToPayment={()=>{setMessage('');setHeadReview(null);setStage('paid');}}
   onCopy={value=>run(()=>navigator.clipboard.writeText(typeof value==='string'?value:JSON.stringify({name,manifestId:publication.id,merkleRoot:summary.merkleRoot,transactionId:receipt?.transactionId,treasury:payment.plan.treasuryAddress,pool:payment.plan.poolAddress},null,2)))} onCopies={()=>run(()=>checkCopies(journal.current))}/></div>;
@@ -488,5 +537,5 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    {diagnostics}
    {privateLinked&&nodeTools}
   </NodeCard>
- </div>,document.getElementById('operations-peer-nodes'))}{createPortal(page==='receipts'?<div className="operations"><PeerHistory records={scopedRecords} wallet={wallet} busy={busy||Boolean(tracking.checking)} onResume={record=>run(()=>openRecord(record))}/></div>:null,document.getElementById('operations-peer-history'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} records={fileRecords} onNew={()=>startNew('files')}/></div>,document.getElementById('operations-peer-library'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} kind="app" records={appRecords} onNew={()=>startNew('apps')}/></div>,document.getElementById('operations-peer-apps'))}{createPortal(<>{checkout}<PeerVersions value={versions} busy={busy} message={message} onClose={()=>setVersions(null)} onBack={()=>setVersions({...versions,review:null})} onPrepare={target=>run(()=>prepareRollback(target))} onSign={()=>run(signRollback)}/></>,document.getElementById('operations-peer-dialog'))}</>;
+ </div>,document.getElementById('operations-peer-nodes'))}{createPortal(page==='receipts'?<div className="operations"><PeerHistory records={scopedRecords.filter(record=>record.kind!=='vault')} wallet={wallet} busy={busy||Boolean(tracking.checking)} onResume={record=>run(()=>openRecord(record))}/></div>:null,document.getElementById('operations-peer-history'))}{createPortal(deployVisible?<div className="operations">{deploy}</div>:null,document.getElementById('operations-peer-deploy'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} records={fileRecords} onNew={()=>startNew('files')}/></div>,document.getElementById('operations-peer-library'))}{createPortal(<div className="operations"><PeerLibrary {...libraryProps} kind="app" records={appRecords} onNew={()=>startNew('apps')}/></div>,document.getElementById('operations-peer-apps'))}{publicMode&&page==='vaults'&&createPortal(<div className="operations"><button type="button" disabled={busy} onClick={()=>startNew('vaults')}>{t('Criar cofre','Create vault')}</button><VaultPanel wallet={wallet} connection={connection} peerVaults={vaultRecords.filter(record=>record.state==='CONFIRMED').map(record=>({...record,mode:'vault',author_pubkey:record.author}))} pendingDrafts={vaultRecords.filter(publicationIncomplete)} onResume={record=>run(()=>openRecord(record))} fetchBytes={fetchPeerVault}/></div>,document.getElementById('operations-vaults'))}{createPortal(<>{checkout}<PeerVersions value={versions} busy={busy} message={message} onClose={()=>setVersions(null)} onBack={()=>setVersions({...versions,review:null})} onPrepare={target=>run(()=>prepareRollback(target))} onSign={()=>run(signRollback)}/></>,document.getElementById('operations-peer-dialog'))}</>;
 }

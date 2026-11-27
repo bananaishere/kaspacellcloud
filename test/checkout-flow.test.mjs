@@ -35,6 +35,9 @@ test('each checkout screen has one job, exact totals and accessible bilingual pa
  const disconnected=render('pending',{tracking:{error:'PEER_CLOSED',needsConnection:true}});assert.match(disconnected,/Reconnect node/);assert.doesNotMatch(disconnected,/Verification retries automatically/);
  const paid=render('paid');assert.match(paid,/Activate your link/);assert.match(paid,/Review authorship authorization/);assert.doesNotMatch(paid,/Publication complete|Stable link active|href="http/);
  const complete=render('done',{record:{...props.record,application:{}},websiteLink:'https://viewer.example.com/'});assert.match(complete,/Publication complete/);assert.match(complete,/Open publication/);assert.doesNotMatch(complete,/Review authorship authorization/);
+ const vault=render('done',{record:{kind:'vault',fileName:'content.ccvault'},websiteLink:'https://viewer.example.com/'});
+ assert.match(vault,/Vault saved/);assert.match(vault,/Open Vaults/);assert.doesNotMatch(vault,/viewer\.example\.com|Review authorship authorization/);
+ assert.equal(publicationIncomplete({kind:'vault',state:'CONFIRMED'}),false);
  assert.equal(testMoney('100000001'),'1.00000001 tKAS');assert.equal(testMoney(5000421000n),'50.00421 tKAS');
  const history=renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:'en'},React.createElement(PeerHistory,{wallet:props.wallet,records:[{id:'a',nodeId:'n',name:'<script>My update</script>',transactionId:'existing-tx',state:'CONFIRMED',update:{}},{id:'b',nodeId:'n',name:'Not yet signed',state:'STAGED'}]})));
  assert.match(history,/&lt;script&gt;My update&lt;\/script&gt;/);assert.match(history,/existing-tx/);assert.match(history,/UPDATE/);assert.match(history,/>Continue</);assert.doesNotMatch(history,/Not yet signed|>Submit test payment<|>Sign in wallet</);

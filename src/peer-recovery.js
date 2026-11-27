@@ -8,6 +8,7 @@ import {canonicalJson} from '../protocol/integrity.js';
 
 export function verifyRecoveredReceipt(restored,record,wallet){
  const metadata=validateManifest(restored.manifest,record.id);
+ if((restored.manifest.mode==='vault')!==(record.kind==='vault'))throw Error('INVALID_RECOVERED_STATE');
  if(restored.address!==record.address||record.address!==wallet?.address||record.network!==wallet?.network||restored.manifest.author_pubkey!==wallet?.publicKey)throw Error('WALLET_CHANGED');
  if(!['STAGED','SIGNED','CONFIRMED'].includes(restored.state))throw Error('INVALID_RECOVERED_STATE');
  if(canonicalJson(restored.placement||null)!==canonicalJson(record.distributed?record.peers.map(peer=>peer.nodeId):null))throw Error('CELL_PLACEMENT_CHANGED');

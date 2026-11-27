@@ -6,4 +6,4 @@ export function checkoutStep(stage,application){
  if(stage==='paid'||stage==='ownership'||stage==='done'&&!application)return 4;
  return 5;
 }
-export const publicationIncomplete=record=>record.state!=='CONFIRMED'||!record.application;
+export const publicationIncomplete=record=>record.state!=='CONFIRMED'||record.kind!=='vault'&&!record.application;

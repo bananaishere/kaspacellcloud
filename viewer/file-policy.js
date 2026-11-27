@@ -20,6 +20,7 @@ export function parseFileViewerLink(location){
  return value;
 }
 export function publicationLink(args){
+ if(args.kind==='vault')throw Error('PRIVATE_CONTENT_NOT_ALLOWED_IN_PUBLIC_VIEWER');
  try{return viewerLink(args);}catch(error){
   // A same-origin file explorer never executes uploaded HTML or JavaScript.
   // Web apps still require the isolated per-publication viewer origin.

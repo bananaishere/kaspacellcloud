@@ -5,7 +5,7 @@ self.onmessage=async({data})=>{
  try{
   let result,transfer=[];
   if(operation==='inspect')result=await inspectPublicPackage(args.file,{progress:progress=>self.postMessage({id,progress})});
-  else if(operation==='analyse')result=await analyseFiles(args.files,{author:args.author,progress:progress=>self.postMessage({id,progress})});
+  else if(operation==='analyse')result=await analyseFiles(args.files,{author:args.author,mode:args.mode,progress:progress=>self.postMessage({id,progress})});
   else if(operation==='encode'){
    result=await encodeStripeSlice(args.file,args.entry,args.index);transfer=result.map(cell=>cell.bytes.buffer);
   }else if(operation==='decode'){

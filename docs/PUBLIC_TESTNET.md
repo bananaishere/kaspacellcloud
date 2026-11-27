@@ -163,12 +163,27 @@ A node can be active for reads without accepting writes.
 
 Deploy can distribute cells directly when at least two public upload nodes
 advertise support and can accept the file. Update a Windows operator to
-`windows-testnet.14` or update the terminal node from its corresponding release.
+`windows-testnet.15` or update the terminal node from its corresponding release.
 Keep the existing data directory, public identity and upload setting. No peer
 pairing is required for this upload path. The review shows the actual number of
 participants, or that the initial upload went to one node. Wallet storage
 permissions are scoped to each participant. The publication still uses one
 Testnet payment and one link.
+
+### Test an encrypted vault
+
+Use KasWare on Testnet-10. In Deploy choose **Save to a vault**, enter a
+private name and password, and select a test file. The browser encrypts
+the file and its metadata before upload. A compatible public node stores
+the encrypted envelope. The wallet identity and envelope size are visible
+to the operator.
+
+After payment confirmation, open **Vaults** in the same browser and unlock
+with the original wallet and password. The receipt stays in this browser.
+The pilot uses one compatible node per vault, without a public explorer
+link. Use Windows `windows-testnet.15` or the updated terminal node to
+accept new encrypted vaults. Existing local vaults use their original
+storage and opening flow.
 
 ### Troubleshoot your registration
 

@@ -72,7 +72,7 @@ export const landingSections=`
 
   <article class="surface landing-vaults" aria-labelledby="landing-vaults-title">
     <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span>
-    <div><h2 id="landing-vaults-title" data-en="Vaults">Cofres</h2><p data-en="Encrypted personal files. The public P2P flow is in development.">Ficheiros pessoais cifrados. O percurso P2P público está em preparação.</p></div>
+    <div><h2 id="landing-vaults-title" data-en="Vaults">Cofres</h2><p data-en="Test encrypted storage with KasWare and a password on Testnet-10.">Testa o armazenamento cifrado com KasWare e palavra-passe na Testnet-10.</p></div>
     <button class="secondary" type="button" data-go="vaults" data-en="See Vaults">Conhecer os Cofres</button>
   </article>
 </div>`;

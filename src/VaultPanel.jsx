@@ -8,12 +8,12 @@ import {LEGACY_UPLOAD_LIMIT as PILOT_UPLOAD_LIMIT} from '../lab/lib/large-policy
 import {vaultMasterKey,encryptVault,decryptVault,decryptVaultMetadata} from './vault-crypto.js';
 import {PrivateDrive} from './PrivateDrive.jsx';
 import {readVaultNames,rememberVaultName} from './vault-names.js';
-import {VAULT_FILE} from '../lab/lib/vault-format.mjs';
+import {readVaultHeader,VAULT_FILE} from '../lab/lib/vault-format.mjs';
 import {vaultWalletIssue} from './vault-compatibility.js';
 
 const loadHeader=id=>request('vault/header?id='+encodeURIComponent(id));
 const safeURL=value=>{try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:undefined;}catch{return undefined;}};
-export function VaultPanel({visible=true,wallet,connection,service,onPublish,requiredOwner,pendingDrafts=[],onResume,createOnly=false,creationFile,creationName='',canPublish=true,onBusyChange,fetchHeader=loadHeader,fetchBytes=readVaultBytes}){
+export function VaultPanel({visible=true,wallet,connection,service,peerVaults,onPublish,requiredOwner,pendingDrafts=[],onResume,createOnly=false,peerCreation=false,creationFile,creationName='',canPublish=true,onBusyChange,fetchHeader=loadHeader,fetchBytes=readVaultBytes}){
  const language=useContext(LanguageContext);
  const walletIssue=vaultWalletIssue(wallet);
  const [password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[unlocked,setUnlocked]=useState(false),[items,setItems]=useState([]),[opened,setOpened]=useState(null),[message,setMessage]=useState('');
@@ -24,13 +24,13 @@ export function VaultPanel({visible=true,wallet,connection,service,onPublish,req
  const lock=useCallback(()=>{generation.current++;session.current=null;abort.current?.abort();clearBytes.current?.fill(0);clearBytes.current=null;for(const url of urls.current)URL.revokeObjectURL(url);urls.current=[];setOpened(null);setItems([]);setUnlocked(false);setPassword('');setConfirm('');setConsent(false);},[]);
  useEffect(()=>{if(!visible||walletIssue||wallet?.network!=='testnet-10'||session.current&&session.current.owner!==wallet?.publicKey)lock();},[visible,walletIssue,wallet?.publicKey,wallet?.network,lock]);
  useEffect(()=>{const hide=()=>{if(document.hidden)lock();};let timer;const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,120000);};document.addEventListener('visibilitychange',hide);window.addEventListener('pointerdown',reset);window.addEventListener('keydown',reset);reset();return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pointerdown',reset);window.removeEventListener('keydown',reset);session.current=null;clearBytes.current?.fill(0);urls.current.forEach(url=>URL.revokeObjectURL(url));abort.current?.abort();};},[lock]);
- const vaults=(service?.deployments||[]).filter(item=>item.mode==='vault'&&item.author_pubkey===wallet?.publicKey&&(requiredOwner||service?.apps?.some(app=>app.ownershipVerified&&app.history.some(version=>version.deploymentId===item.id))));
+ const vaults=(peerVaults||service?.deployments||[]).filter(item=>item.mode==='vault'&&item.author_pubkey===wallet?.publicKey&&(peerVaults||requiredOwner||service?.apps?.some(app=>app.ownershipVerified&&app.history.some(version=>version.deploymentId===item.id))));
  const checkEpoch=epoch=>{if(epoch!==generation.current)throw Error('O cofre foi bloqueado. Volta a desbloquear.');};
  async function list(key,epoch){
    const next=[];for(const publication of vaults.filter(p=>p.id===selectedVaultId)){checkEpoch(epoch);try{const {header}=await fetchHeader(publication.id);if(header.owner!==wallet.publicKey)continue;const info=await decryptVaultMetadata(header,key);checkEpoch(epoch);rememberVaultName(localStorage,wallet.publicKey,publication.id,info.name);setLocalNames(readVaultNames(localStorage,wallet.publicKey));next.push({publication,header,info});}catch(error){checkEpoch(epoch);if(error.source==='storage'||error instanceof TypeError)throw error;}}
    return next;
  }
- useEffect(()=>{if(!unlocked||!session.current||!visible)return;const active=session.current,epoch=generation.current;let live=true;list(active.key,epoch).then(next=>{if(live&&epoch===generation.current)setItems(next);}).catch(()=>{});return()=>{live=false;};},[service,unlocked,visible,wallet?.publicKey]);
+ useEffect(()=>{if(peerVaults||!unlocked||!session.current||!visible)return;const active=session.current,epoch=generation.current;let live=true;list(active.key,epoch).then(next=>{if(live&&epoch===generation.current)setItems(next);}).catch(()=>{});return()=>{live=false;};},[service,peerVaults,unlocked,visible,wallet?.publicKey]);
  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');try{await action();}catch(error){setMessage(error.code===4001?'Pedido recusado na carteira.':error.message||'Não foi possível abrir o cofre.');}finally{operation.current=false;setBusy(false);}}
  async function getKey({creating=false}={}){
    if(!consent)throw Error('Confirma primeiro os requisitos do cofre.');
@@ -49,7 +49,21 @@ export function VaultPanel({visible=true,wallet,connection,service,onPublish,req
  }
  async function unlock(){
    if(!selectedVaultId)throw Error('Escolhe primeiro um cofre.');
-   const {key,owner,epoch}=await getKey(),next=await list(key,epoch);checkEpoch(epoch);
+   const {key,owner,epoch}=await getKey();checkEpoch(epoch);
+   if(peerVaults){
+     const publication=vaults.find(item=>item.id===selectedVaultId);
+     if(!publication)throw Error('Escolhe primeiro um cofre.');
+     const item={publication};
+     session.current={key,owner};
+     try{
+       const info=await open(item);checkEpoch(epoch);
+       rememberVaultName(localStorage,owner,publication.id,info.name);
+       setLocalNames(readVaultNames(localStorage,owner));
+       setItems([{publication,info}]);setUnlocked(true);
+     }catch(error){lock();throw error;}
+     return;
+   }
+   const next=await list(key,epoch);checkEpoch(epoch);
    if(!next.length)throw Error('Não foi possível desbloquear cofres com esta carteira e palavra-passe.');
    session.current={key,owner};setItems(next);setUnlocked(true);setMessage('Cofre desbloqueado apenas nesta sessão.');await open(next[0]);
  }
@@ -59,32 +73,36 @@ export function VaultPanel({visible=true,wallet,connection,service,onPublish,req
    if(!canPublish)throw Error('Atualiza a ligação ao armazenamento antes de continuar.');
    if(chosen.size>PILOT_UPLOAD_LIMIT-8192-16)throw Error('O limite de 500 MiB inclui a cifragem. Reduz ligeiramente o original.');
    const {key,owner,epoch}=await getKey({creating:true});
-   let bytes;
+   let bytes,sealed;
    try{
      bytes=new Uint8Array(await chosen.arrayBuffer());checkEpoch(epoch);setMessage('A cifrar no browser. Só os bytes cifrados serão enviados.');
-     const sealed=await encryptVault(bytes,{name:privateName,fileName:chosen.name,type:chosen.type||'application/octet-stream'},key,owner);checkEpoch(epoch);
+     sealed=await encryptVault(bytes,{name:privateName,fileName:chosen.name,type:chosen.type||'application/octet-stream'},key,owner);checkEpoch(epoch);
      const reopened=await decryptVaultMetadata(sealed.header,key);if(reopened.name!==privateName)throw Error('VAULT_LOCAL_CHECK_FAILED');
      setConsent(false);
-     await onPublish(new File([sealed.bytes],VAULT_FILE,{type:'application/octet-stream'}),owner,privateName);sealed.bytes.fill(0);
-     setMessage('Cofre cifrado guardado. Conclui o pagamento e a autoria no resumo.');
-   }finally{bytes?.fill(0);}
+     const encryptedFile=new File([sealed.bytes],VAULT_FILE,{type:'application/octet-stream'});
+     bytes.fill(0);sealed.bytes.fill(0);
+     await onPublish(encryptedFile,owner,privateName);
+     setMessage(peerCreation?'Cofre cifrado guardado. Revê e confirma o pagamento Testnet.':'Cofre cifrado guardado. Conclui o pagamento e a autoria no resumo.');
+   }finally{bytes?.fill(0);sealed?.bytes.fill(0);}
  }
  async function open(item){
    const active=session.current;if(!active||active.owner!==wallet?.publicKey)throw Error('Desbloqueia o cofre novamente.');
    const epoch=generation.current;abort.current=new AbortController();setMessage('A reconstruir e decifrar apenas neste browser.');
-   const bundle=await fetchBytes(item.publication.id,abort.current.signal);checkEpoch(epoch);const result=await decryptVault(bundle,active.key);if(epoch!==generation.current){result.bytes.fill(0);checkEpoch(epoch);}
+   const bundle=await fetchBytes(item.publication.id,abort.current.signal);checkEpoch(epoch);
+   if(readVaultHeader(bundle).header.owner!==active.owner)throw Error('Liga a carteira original deste cofre.');
+   const result=await decryptVault(bundle,active.key);if(epoch!==generation.current){result.bytes.fill(0);checkEpoch(epoch);}
    if(clearBytes.current)clearBytes.current.fill(0);urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current=[];clearBytes.current=result.bytes;
-   setOpened({info:result.info});setMessage('Ficheiro decifrado em memória.');
+   setOpened({info:result.info});setMessage('Ficheiro decifrado em memória.');return result.info;
  }
  if(createOnly&&walletIssue)return <section className="surface vault-form"><h3>Proteção do Cofre privado</h3><p role="status">{walletIssue}</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Escolher KasWare</button></section>;
- if(createOnly)return <section className="surface vault-form"><h3>Proteção do Cofre privado</h3><p>O nome e o ficheiro ficam cifrados antes do envio. Conclui a cifragem, o pagamento e a autoria aqui em Deploy.</p><label>Palavra-passe do cofre<input type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={1024} disabled={busy}/></label><label>Confirmar palavra-passe<input type="password" autoComplete="off" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></label><label className="wallet-confirm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Compreendo que a assinatura da chave do cofre é secreta: não a devo copiar, publicar ou assinar noutros sites.</label><p>A criação pede duas assinaturas da chave, sem pagamento. Depois aparece a transação testnet para rever e assinar.</p><button type="button" disabled={busy||!canPublish||!consent||!creationFile||!creationName.trim()||password.length<12||confirm!==password||wallet?.network!=='testnet-10'} onClick={()=>run(create)}>{busy?'A cifrar e preparar…':'Deploy privado · cifrar e assinar'}</button><p role="status" aria-live="polite">{message}</p></section>;
+ if(createOnly)return <section className="surface vault-form"><h3>Proteção do Cofre privado</h3><p>{peerCreation?'O nome e o ficheiro ficam cifrados antes do envio. Conclui o pagamento Testnet aqui em Deploy.':'O nome e o ficheiro ficam cifrados antes do envio. Conclui a cifragem, o pagamento e a autoria aqui em Deploy.'}</p><label>Palavra-passe do cofre<input type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={1024} disabled={busy}/></label><label>Confirmar palavra-passe<input type="password" autoComplete="off" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></label><label className="wallet-confirm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Compreendo que a assinatura da chave do cofre é secreta: não a devo copiar, publicar ou assinar noutros sites.</label><p>A criação pede duas assinaturas da chave, sem pagamento. Depois aparece a transação testnet para rever e assinar.</p><button type="button" disabled={busy||!canPublish||!consent||!creationFile||!creationName.trim()||password.length<12||confirm!==password||wallet?.network!=='testnet-10'} onClick={()=>run(create)}>{busy?'A cifrar e preparar…':'Deploy privado · cifrar e assinar'}</button><p role="status" aria-live="polite">{message}</p></section>;
  return <section className="vault-workspace">
    <aside className="surface vault-compatibility" role="note"><Info size={20} aria-hidden="true"/><div><strong>Compatibilidade de carteiras</strong><p>Os Cofres privados usam a KasWare validada. A Kastle e a Kaspire estão disponíveis para publicação pública na Testnet-10.</p></div></aside>
    {!requiredOwner&&<p>Os conteúdos privados concluídos em Deploy ficam aqui. Para criar um novo, abre Deploy e escolhe Privado · Cofres.</p>}
    {!requiredOwner&&<section className="vault-catalog"><h2>Cofres <span>({vaults.length})</span></h2><p>Os nomes ficam guardados apenas neste navegador. Cada cofre exige o seu próprio desbloqueio.</p><div className="vault-catalog-grid">{vaults.map(vault=><article className="surface" key={vault.id}><h3>{localNames[vault.id]||'Cofre '+vault.id.slice(0,8)}</h3><p>{formatBytes(vault.sizeBytes)} · <span>cifrado</span></p><button type="button" disabled={busy} aria-pressed={selectedVaultId===vault.id} onClick={()=>{lock();setSelectedVaultId(vault.id);}}>Selecionar cofre</button></article>)}</div></section>}
    {pendingDrafts.length>0&&<section className="draft-shelf"><h3>Deploys privados por concluir</h3><p>Retoma o resumo na fase em falta. O ficheiro cifrado e os recibos são reutilizados.</p>{pendingDrafts.map(draft=><button type="button" key={draft.id} onClick={()=>onResume(draft)}>Retomar Deploy privado</button>)}</section>}
    <p className="vault-experiment">Cofre experimental · testnet-10. Usa apenas ficheiros de teste. A carteira e a palavra-passe são necessárias; não há recuperação sem elas.</p>
-   {walletIssue?<article className="surface vault-form"><h2>Cofre bloqueado</h2><p role="status">{walletIssue}</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Escolher KasWare</button></article>:unlocked?<><div className="publication-actions"><strong>Cofre desbloqueado</strong><button type="button" onClick={lock}>Bloquear agora</button></div><p>Usa Abrir aqui para consultar os ficheiros nesta sessão sem voltar a assinar. Ao sair deste separador ou após dois minutos de inatividade, o cofre bloqueia.</p><div className="vault-list">{items.map(item=><article className="surface" key={item.publication.id}><h3>{item.info.name}</h3><p>{item.info.fileName} · {(item.info.size/1048576).toFixed(2)} MiB</p><button type="button" disabled={busy} onClick={()=>run(()=>open(item))}>Abrir aqui</button><details className="technical-details"><summary>Abrir num separador separado</summary><p>O gateway tem uma sessão independente. Vai pedir novamente a carteira e a palavra-passe.</p><a className="app-link" href={safeURL(gatewayLanguageUrl(item.publication.url,item.publication,language))} target="_blank" rel="noopener noreferrer">Abrir gateway e desbloquear novamente <LinkIcon size={14} aria-hidden="true"/></a></details></article>)}</div>{opened&&<PrivateDrive bytes={clearBytes.current} info={opened.info}/>}<button type="button" disabled={busy} onClick={lock}>Fechar e bloquear</button></>:<article className="surface vault-form"><h2>{localNames[selectedVaultId]||'Cofre bloqueado'}</h2><p>Nomes, ficheiros e pré-visualizações só aparecem depois de validar os dois fatores.</p>{wallet?.network!=='testnet-10'&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira testnet</button>}<label>Palavra-passe do cofre<input type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={1024} disabled={busy}/></label><label className="wallet-confirm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Compreendo que a assinatura da chave do cofre é secreta: não a devo copiar, publicar ou assinar noutros sites.</label><button type="button" disabled={Boolean(walletIssue)||busy||!selectedVaultId||!consent||password.length<12||wallet?.network!=='testnet-10'} onClick={()=>run(unlock)}>Desbloquear com carteira + palavra-passe</button>
+   {walletIssue?<article className="surface vault-form"><h2>Cofre bloqueado</h2><p role="status">{walletIssue}</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Escolher KasWare</button></article>:unlocked?<><div className="publication-actions"><strong>Cofre desbloqueado</strong><button type="button" onClick={lock}>Bloquear agora</button></div><p>Usa Abrir aqui para consultar os ficheiros nesta sessão sem voltar a assinar. Ao sair deste separador ou após dois minutos de inatividade, o cofre bloqueia.</p><div className="vault-list">{items.map(item=><article className="surface" key={item.publication.id}><h3>{item.info.name}</h3><p>{item.info.fileName} · {(item.info.size/1048576).toFixed(2)} MiB</p><button type="button" disabled={busy} onClick={()=>run(()=>open(item))}>Abrir aqui</button>{!peerVaults&&<details className="technical-details"><summary>Abrir num separador separado</summary><p>O gateway tem uma sessão independente. Vai pedir novamente a carteira e a palavra-passe.</p><a className="app-link" href={safeURL(gatewayLanguageUrl(item.publication.url,item.publication,language))} target="_blank" rel="noopener noreferrer">Abrir gateway e desbloquear novamente <LinkIcon size={14} aria-hidden="true"/></a></details>}</article>)}</div>{opened&&<PrivateDrive bytes={clearBytes.current} info={opened.info}/>}<button type="button" disabled={busy} onClick={lock}>Fechar e bloquear</button></>:<article className="surface vault-form"><h2>{localNames[selectedVaultId]||'Cofre bloqueado'}</h2><p>Nomes, ficheiros e pré-visualizações só aparecem depois de validar os dois fatores.</p>{wallet?.network!=='testnet-10'&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira testnet</button>}<label>Palavra-passe do cofre<input type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={1024} disabled={busy}/></label><label className="wallet-confirm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/>Compreendo que a assinatura da chave do cofre é secreta: não a devo copiar, publicar ou assinar noutros sites.</label><button type="button" disabled={Boolean(walletIssue)||busy||!selectedVaultId||!consent||password.length<12||wallet?.network!=='testnet-10'} onClick={()=>run(unlock)}>Desbloquear com carteira + palavra-passe</button>
    </article>}
    <p role="status" aria-live="polite">{busy?'A processar… ':''}{message}</p>
  </section>;
