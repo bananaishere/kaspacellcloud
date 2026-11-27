@@ -3,8 +3,8 @@ import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PublicEndpointHelp,PublicHostnameSteps} from './PublicEndpointHelp.jsx';
 
 const releases='https://github.com/bananaishere/kaspa-cellcloud-node/releases';
-const release='windows-testnet.10';
-const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.10-Windows-x64.exe';
+const release='windows-testnet.11';
+const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.11-Windows-x64.exe';
 
 export function OperatorWindowsSteps({privateMode=false,embedded=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
@@ -14,7 +14,7 @@ export function OperatorWindowsSteps({privateMode=false,embedded=false}){
    <a href={releases+'/tag/'+release} target="_blank" rel="noopener noreferrer">{t('Versão de teste e SHA-256','Test release and SHA-256')} ↗</a>
   </div>
   <ol>
-   <li>{t('Executa o instalador e abre CellCloud Node. Já traz Node.js e Caddy. Para atualizar, fecha o programa e conserva a pasta de dados.','Run the installer and open CellCloud Node. Node.js and Caddy are included. To update, close the program and keep your data folder.')}</li>
+   <li>{t('Executa o instalador e abre CellCloud Node. Já traz Node.js e Caddy. Para atualizar, para o nó, sai do programa e conserva a pasta de dados.','Run the installer and open CellCloud Node. Node.js and Caddy are included. To update, stop the node, exit the app and keep your data folder.')}</li>
    {privateMode?<><li>{t('Escolhe Privado neste computador, indica o espaço e carrega em Iniciar → Verificar ligação.','Select Private on this computer, set the storage limit, then choose Start → Check connection.')}</li>
     <li>{t('Na app local, liga a carteira Testnet-10 e usa o endereço e o Node ID mostrados. Autoriza uploads com o token da pasta do nó. Guarda o token contigo.','In the local app, connect your Testnet-10 wallet and use the displayed address and Node ID. Authorize uploads with the token in the node folder. Keep it private.')}</li></>:<>
     <li><PublicHostnameSteps/></li>
