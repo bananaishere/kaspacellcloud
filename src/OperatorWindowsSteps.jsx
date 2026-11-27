@@ -3,8 +3,8 @@ import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PublicEndpointHelp,PublicHostnameSteps} from './PublicEndpointHelp.jsx';
 
 const releases='https://github.com/bananaishere/kaspa-cellcloud-node/releases';
-const release='windows-testnet.12';
-const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.12-Windows-x64.exe';
+const release='windows-testnet.13';
+const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.13-Windows-x64.exe';
 
 export function OperatorWindowsSteps({privateMode=false,embedded=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
