@@ -1,43 +1,25 @@
 import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto';
+import { createMailRegistrationCache, currentMailOrigin, requestPublicHello } from '../scripts/mail-operator-registry.mjs';
 
 const previousOrigin = 'https://kasmail-cellcloud-nodes-bananalab360.vercel.app';
-const currentOrigin = 'https://kasmail.ramalholab.workers.dev';
 
-// Reviewed public operator profiles from issues #2, #4, #6 and #13 in kaspa-cellcloud-node.
-const operators = [
-  { name: 'Banana', host: 'cellcloud-banana.duckdns.org', origin: currentOrigin, publicKey: 'MCowBQYDK2VwAyEAz9HFN5elc0tehd1JN/sNxewxIuJB/F8rIfzEd99IhF4=' },
+// Reviewed profiles for showing compatibility with the previous frontend.
+const legacyOperators = [
   { name: 'Kakaroto', host: 'kaspanode.duckdns.org', publicKey: 'MCowBQYDK2VwAyEA7GLdQWdC6EM2Jx9F/j5+eHU+ocgNo2Y/U8z2NjE6GY0=' },
   { name: 'Blockzero', host: 'node.kaspacamp.org', publicKey: 'MCowBQYDK2VwAyEA5aLjvcrg0OBZY8GmKT7Lpqb5r60gWjIBjFYCyDED2XM=' },
   { name: 'Banana', host: 'cellcloud-banana.duckdns.org', publicKey: 'MCowBQYDK2VwAyEAwy3u0Yb99/OyklD/vFV1CktLkvmB47hQcWMQKO/6ksI=' },
 ];
+const bootstrap = [
+  { name:'Banana',alias:'banana',host:'cellcloud-banana.duckdns.org',url:'https://cellcloud-banana.duckdns.org/kasmail/v1/',
+    id:'106089e229c6ac505e95312390dd873dd8622f5ae81316d8197ec8bad707bfc9',
+    publicKey:'MCowBQYDK2VwAyEAz9HFN5elc0tehd1JN/sNxewxIuJB/F8rIfzEd99IhF4=' },
+];
 
-async function checkOperator({ name, host, origin = previousOrigin, publicKey }) {
+export async function checkOperator({ host, publicKey },origin,hello=requestPublicHello) {
   const nonce = randomUUID();
   const url = new URL('https://' + host + '/kasmail/v1/hello');
   url.searchParams.set('nonce', nonce);
-  const response = await fetch(url, {
-    headers: { Origin: origin },
-    redirect: 'error',
-    signal: AbortSignal.timeout(4500),
-  });
-  if (!response.ok || response.headers.get('Access-Control-Allow-Origin') !== origin || !response.body) {
-    await response.body?.cancel();
-    return null;
-  }
-  const reader = response.body.getReader();
-  const parts = [];
-  let size = 0;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > 8192) {
-      await reader.cancel();
-      return null;
-    }
-    parts.push(value);
-  }
-  const { data, signature } = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  const {data,signature}=await hello(url,origin)||{};
   const nodeId = createHash('sha256').update('Kasmail node identity\n' + publicKey).digest('hex');
   if (data?.nodeId !== nodeId || data.protocol !== 'kasmail-node-v1' || data.kind !== 'public-mail' ||
       data.network !== 'testnet-10' || data.origin !== origin || data.nonce !== nonce ||
@@ -47,28 +29,53 @@ async function checkOperator({ name, host, origin = previousOrigin, publicKey })
   if (keys.join(',') !== 'issuedAt,kind,network,nodeId,nonce,origin,protocol') return null;
   const signedData = JSON.stringify(Object.fromEntries(keys.map(key => [key, data[key]])));
   const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
-  return verify(null, Buffer.from(signedData), key, Buffer.from(signature, 'base64')) ? { name, host } : null;
+  return verify(null, Buffer.from(signedData), key, Buffer.from(signature, 'base64'));
 }
+
+export function createMailStatus({load=createMailRegistrationCache(),check=checkOperator,now=Date.now,seeds=bootstrap}={}) {
+  const remembered=new Map();
+  let cached,expiresAt=0,inflight;
+  return async function status(){
+    if(cached&&now()<expiresAt)return cached;
+    if(!inflight)inflight=(async()=>{
+      const {profiles,fresh}=await load();
+      if(fresh){
+        const eligible=new Set(profiles.map(({id,url})=>id+'|'+url));
+        for(const [id,profile] of remembered)if(!eligible.has(id+'|'+profile.url))remembered.delete(id);
+      }
+      const current=new Map([...profiles,...remembered.values(),...seeds].map(profile=>[profile.id,profile]));
+      const [checks,previous]=await Promise.all([
+        Promise.allSettled([...current.values()].map(async profile=>({profile,verified:await check(profile,currentMailOrigin)}))),
+        Promise.allSettled(legacyOperators.map(async profile=>({profile,verified:await check(profile,previousOrigin)}))),
+      ]);
+      const live=checks.flatMap(result=>result.status==='fulfilled'&&result.value.verified?[result.value.profile]:[]);
+      const currentHosts=new Set(live.map(profile=>profile.host));
+      for(const profile of live)if(remembered.size<32||remembered.has(profile.id))remembered.set(profile.id,profile);
+      const legacy=previous.flatMap(result=>result.status==='fulfilled'&&result.value.verified?[result.value.profile]:[]);
+      const verified=new Map([...legacy,...live].map(profile=>[profile.host,profile.name]));
+      const operators=[...new Map([...remembered.values(),...seeds].map(profile=>[profile.id,profile])).values()]
+        .map(({name,id,url,publicKey,alias})=>({name,id,url,publicKey,...(alias?{alias}:{})}));
+      cached={network:'testnet-10',origin:currentMailOrigin,operators,
+        currentVerifiedHosts:[...currentHosts],verified:[...verified.values()],verifiedHosts:[...verified.keys()],
+        registryFresh:fresh,announced:profiles.map(({id,url})=>({id,url}))};
+      expiresAt=now()+25000;
+      return cached;
+    })().finally(()=>{inflight=null;});
+    return inflight;
+  };
+}
+
+const status=createMailStatus();
 
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Access-Control-Allow-Origin',currentMailOrigin);
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     res.statusCode = 405;
     return res.end('{}');
   }
-  const checked = await Promise.allSettled(operators.map(checkOperator));
-  const operatorsOnline = new Map();
-  for (const result of checked) {
-    if (result.status === 'fulfilled' && result.value && !operatorsOnline.has(result.value.host)) {
-      operatorsOnline.set(result.value.host, result.value.name);
-    }
-  }
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=25');
-  return res.end(JSON.stringify({
-    network: 'testnet-10',
-    verified: [...operatorsOnline.values()],
-    verifiedHosts: [...operatorsOnline.keys()],
-  }));
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=25, stale-while-revalidate=120');
+  return res.end(JSON.stringify(await status()));
 }

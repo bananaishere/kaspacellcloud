@@ -341,3 +341,16 @@ review if they fill the allowance. There is no automatic deletion of payment
 receipts. Do not expose unlimited storage or promise permanent availability.
 Mainnet payments remain disabled. The operator must activate this feature on
 their own node; updating the Vercel frontend alone cannot enable a remote node.
+## Optional k@sMail discovery
+
+Enable **Accept k@sMail** in the Windows app, or enable the Testnet-10 mail
+service in your terminal configuration. Use the public domain of your CellCloud
+node with the mail endpoint `https://HOST/kasmail/v1/` and configure the service
+for `https://kasmail.ramalholab.workers.dev`.
+
+Verify the mail service and submit its exported profile as an open
+`[Testnet mail]` issue using the same GitHub account that published the
+`[Testnet node]` issue for that domain. Leave both issues open. CellCloud
+discovers matching registrations automatically. Its mail counter reflects signed
+checks for the current k@sMail origin. The k@sMail app checks the signature
+again before offering the node for a new mailbox.
