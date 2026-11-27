@@ -163,7 +163,7 @@ A node can be active for reads without accepting writes.
 
 Deploy can distribute cells directly when at least two public upload nodes
 advertise support and can accept the file. Update a Windows operator to
-`windows-testnet.11` or update the terminal node from its corresponding release.
+`windows-testnet.12` or update the terminal node from its corresponding release.
 Keep the existing data directory, public identity and upload setting. No peer
 pairing is required for this upload path. The review shows the actual number of
 participants, or that the initial upload went to one node. Wallet storage
