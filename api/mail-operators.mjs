@@ -1,15 +1,17 @@
 import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto';
 
-const origin = 'https://kasmail-cellcloud-nodes-bananalab360.vercel.app';
+const previousOrigin = 'https://kasmail-cellcloud-nodes-bananalab360.vercel.app';
+const currentOrigin = 'https://kasmail.ramalholab.workers.dev';
 
-// Reviewed public operator profiles from issues #2, #4 and #6 in kaspa-cellcloud-node.
+// Reviewed public operator profiles from issues #2, #4, #6 and #13 in kaspa-cellcloud-node.
 const operators = [
+  { name: 'Banana', host: 'cellcloud-banana.duckdns.org', origin: currentOrigin, publicKey: 'MCowBQYDK2VwAyEAz9HFN5elc0tehd1JN/sNxewxIuJB/F8rIfzEd99IhF4=' },
   { name: 'Kakaroto', host: 'kaspanode.duckdns.org', publicKey: 'MCowBQYDK2VwAyEA7GLdQWdC6EM2Jx9F/j5+eHU+ocgNo2Y/U8z2NjE6GY0=' },
   { name: 'Blockzero', host: 'node.kaspacamp.org', publicKey: 'MCowBQYDK2VwAyEA5aLjvcrg0OBZY8GmKT7Lpqb5r60gWjIBjFYCyDED2XM=' },
   { name: 'Banana', host: 'cellcloud-banana.duckdns.org', publicKey: 'MCowBQYDK2VwAyEAwy3u0Yb99/OyklD/vFV1CktLkvmB47hQcWMQKO/6ksI=' },
 ];
 
-async function checkOperator({ name, host, publicKey }) {
+async function checkOperator({ name, host, origin = previousOrigin, publicKey }) {
   const nonce = randomUUID();
   const url = new URL('https://' + host + '/kasmail/v1/hello');
   url.searchParams.set('nonce', nonce);
@@ -56,12 +58,17 @@ export default async function handler(req, res) {
     return res.end('{}');
   }
   const checked = await Promise.allSettled(operators.map(checkOperator));
-  const operatorsOnline = checked.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
+  const operatorsOnline = new Map();
+  for (const result of checked) {
+    if (result.status === 'fulfilled' && result.value && !operatorsOnline.has(result.value.host)) {
+      operatorsOnline.set(result.value.host, result.value.name);
+    }
+  }
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=25');
   return res.end(JSON.stringify({
     network: 'testnet-10',
-    verified: operatorsOnline.map(operator => operator.name),
-    verifiedHosts: operatorsOnline.map(operator => operator.host),
+    verified: [...operatorsOnline.values()],
+    verifiedHosts: [...operatorsOnline.keys()],
   }));
 }
