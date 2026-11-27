@@ -9,7 +9,7 @@ import {createRegistrationFeed} from './node-registrations.js';
 import {scanNodeTopology} from './node-topology.js';
 import {nodeProfile,nodeDirectory,storedNodeProfiles,storeNodeProfiles,parseNodeProfile,nodeSubmissionUrl,checkCommunityNode,DIRECTORY_LIMIT,STATUS_MAX_AGE} from './community-nodes.js';
 
-export function CommunityNodes({onProfiles,busy=false,children}){
+export function CommunityNodes({onProfiles,busy=false,children,showMailAvailability=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [published,setPublished]=useState([]),[local,setLocal]=useState(()=>storedNodeProfiles(localStorage)),[discovered,setDiscovered]=useState([]),[scanNotice,setScanNotice]=useState(''),[reports,setReports]=useState({}),[clock,setClock]=useState(Date.now()),[checking,setChecking]=useState(false),[monitor,setMonitor]=useState(()=>{try{return localStorage.getItem('cellcloud-node-monitor')!=='off';}catch{return true;}}),[message,setMessage]=useState(''),[directoryError,setDirectoryError]=useState(false),[directoryRevision,setDirectoryRevision]=useState(0);
  const [name,setName]=useState(''),[url,setUrl]=useState(''),[nodeId,setNodeId]=useState(''),[importText,setImportText]=useState(''),[publicApproved,setPublicApproved]=useState(false),[candidate,setCandidate]=useState(null);
@@ -17,6 +17,7 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const [operatorLink]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('operator-guide')==='1');
  const [guideOpen,setGuideOpen]=useState(false),[showOtherNodes,setShowOtherNodes]=useState(false);
  const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(false);
+ const [verifiedMailCount,setVerifiedMailCount]=useState(null);
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
  const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
@@ -27,6 +28,24 @@ export function CommunityNodes({onProfiles,busy=false,children}){
  const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
  useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
+ useEffect(()=>{
+  if(!showMailAvailability)return;
+  const controller=new AbortController();
+  async function refreshMailAvailability(){
+   try{
+    const response=await fetch('/api/mail-operators',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});
+    if(!response.ok)throw Error('MAIL_OPERATORS_UNAVAILABLE');
+    const {network,verifiedHosts}=await response.json();
+    if(network!=='testnet-10'||!Array.isArray(verifiedHosts)||!verifiedHosts.every(host=>typeof host==='string'&&host.length))throw Error('INVALID_MAIL_STATUS');
+    if(!controller.signal.aborted)setVerifiedMailCount(new Set(verifiedHosts).size);
+   }catch{
+    if(!controller.signal.aborted)setVerifiedMailCount(null);
+   }
+  }
+  refreshMailAvailability();
+  const interval=monitor?setInterval(()=>{if(!document.hidden)refreshMailAvailability();},30000):null;
+  return()=>{controller.abort();clearInterval(interval);};
+ },[showMailAvailability,directoryRevision,monitor]);
  const storageAmount=new Intl.NumberFormat(language==='en'?'en-GB':'pt-PT',{maximumFractionDigits:1});
  const current=(report,profile)=>report&&report.url===profile.url&&clock-report.checkedAt<=STATUS_MAX_AGE;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);
@@ -77,8 +96,9 @@ export function CommunityNodes({onProfiles,busy=false,children}){
     <h2 id="community-nodes-heading">{t('Disponibilidade da rede','Network availability')}</h2>
     <span className="status-badge">Testnet-10</span>
    </div>
-   <div className="node-metrics">
+   <div className={'node-metrics'+(showMailAvailability?' node-metrics-with-mail':'')}>
     {metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+    {showMailAvailability&&<div className="mail-operator-metric"><strong aria-live="polite">{verifiedMailCount??'—'}</strong><span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span></div>}
    </div>
    <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
    <details className="node-directory">

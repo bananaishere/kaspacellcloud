@@ -11,13 +11,15 @@ test('operator entry is bilingual, distinguishes local profiles from public admi
  const directory=await fs.mkdtemp(path.resolve('.local/community-render-')),file=path.join(directory,'view.mjs');
  await build({stdin:{contents:"export {CommunityNodes} from './src/CommunityNodes.jsx';export {PrivateNodeCard} from './src/NodeCard.jsx';export {PeerOperatorTools} from './src/PeerOperatorTools.jsx';export {LanguageContext} from './src/ui-language.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:file,banner:{js:'const testStorage={getItem(){return null}};'},define:{localStorage:'testStorage','location.origin':'"https://operators.example.com"','window.CELLCLOUD_CONFIG':'{"communityTestnet":true}'}});
  const {CommunityNodes,PrivateNodeCard,PeerOperatorTools,LanguageContext}=await import(pathToFileURL(file).href);
- const render=(language,wallet)=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(React.Fragment,null,
-  React.createElement(CommunityNodes,null,React.createElement(PrivateNodeCard,{local:true,wallet},'Private connection form')),
+ const render=(language,wallet,showMailAvailability=false)=>renderToStaticMarkup(React.createElement(LanguageContext.Provider,{value:language},React.createElement(React.Fragment,null,
+  React.createElement(CommunityNodes,{showMailAvailability},React.createElement(PrivateNodeCard,{local:true,wallet},'Private connection form')),
   React.createElement(PeerOperatorTools,{}))));
  const pt=render('pt'),en=render('en');
  assert.match(pt,/Disponibilidade da rede.*Ligar um nó público.*O meu nó privado/);
  assert.match(en,/Network availability.*Connect a public node.*My private node/);
  assert.doesNotMatch(pt+en,/k@sMail|Manual file replication|Replicação manual de ficheiros/);
+ assert.match(render('pt',null,true),/mail-operator-metric"><strong aria-live="polite">—<\/strong><span>Nós k@sMail verificados/);
+ assert.match(render('en',null,true),/Verified k@sMail nodes/);
  assert.match(pt,/Ainda não há nós externos/);assert.match(en,/No external nodes/);assert.match(en,/Check nodes/);assert.match(en,/does not enrol/);assert.match(en,/Auto-refresh · 30 s/);assert.doesNotMatch(pt,/Descarregar configuração local/);assert.match(pt,/bin\/cellcloud-node.mjs/);assert.match(pt,/issues\?q=/);assert.match(pt,/sem credenciais|sem token/);
  assert.doesNotMatch(en,/Use this node|Private connection form/);
  assert.doesNotMatch(render('en',{network:'mainnet'}),/Private connection form/);

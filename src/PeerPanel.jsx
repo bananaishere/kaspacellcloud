@@ -411,7 +411,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   onCopy={value=>run(()=>navigator.clipboard.writeText(typeof value==='string'?value:JSON.stringify({name,manifestId:publication.id,merkleRoot:summary.merkleRoot,transactionId:receipt?.transactionId,treasury:payment.plan.treasuryAddress,pool:payment.plan.poolAddress},null,2)))} onCopies={()=>run(()=>checkCopies(journal.current))}/></div>;
  const libraryProps={wallet,busy:busy||Boolean(tracking.checking),copyReports,now:copyClock,onResume:record=>run(()=>openRecord(record)),onUpdate:record=>run(()=>startUpdate(record)),onVersions:record=>run(()=>openVersions(record)),onCopies:record=>run(()=>checkCopies(record))};
  return <>{createPortal(<div className="operations">
-  <CommunityNodes busy={busy} onProfiles={setDeployNodes}>
+  <CommunityNodes busy={busy} onProfiles={setDeployNodes} showMailAvailability={publicMode&&page==='nodes'}>
    <PrivateNodeCard local={!publicMode} wallet={wallet} connected={privateLinked&&trusted&&authenticated} resumePending={pendingResume?.address===walletAddress}>
     {nodeSettings}
    </PrivateNodeCard>
