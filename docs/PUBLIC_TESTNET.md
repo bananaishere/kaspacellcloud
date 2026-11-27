@@ -157,9 +157,18 @@ or a detour through Nodes. The session is wallet/socket-bound, kept in memory an
 expires after one hour; a reload or reconnection needs a fresh message. Pending
 publications resume on their original node without repeating payment. Private
 nodes retain their separate operator-token access; never publish that token.
-The public Nodes directory shows currently verified online nodes by default. Use the checkbox beneath the directory to see unchecked or unavailable entries. A node can be active for reads without accepting writes. Existing replication
-still requires operator-configured peers; discovery does not enroll a node into
-automatic storage replication.
+The public Nodes directory shows currently verified online nodes by default.
+Use the checkbox beneath the directory to see unchecked or unavailable entries.
+A node can be active for reads without accepting writes.
+
+Deploy can distribute cells directly when at least two public upload nodes
+advertise support and can accept the file. Update a Windows operator to
+`windows-testnet.10` or update the terminal node from its corresponding release.
+Keep the existing data directory, public identity and upload setting. No peer
+pairing is required for this upload path. The review shows the actual number of
+participants, or that the initial upload went to one node. Wallet storage
+permissions are scoped to each participant. The publication still uses one
+Testnet payment and one link.
 
 ### Troubleshoot your registration
 

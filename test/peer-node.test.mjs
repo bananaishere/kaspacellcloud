@@ -13,6 +13,10 @@ import {analyseFiles,encodeFileStripe,reconstructStripe} from '../protocol/manif
 import {hash} from '../protocol/integrity.js';
 import {pack,unpack,peerUrl} from '../protocol/wire.js';
 import {CELL,N} from '../protocol/codec.js';
+import {createDistributedDeploy,placementEvidence,recoverPlacementPayment} from '../src/distributed-deploy.js';
+import {transferFile} from '../src/peer-transfer.js';
+import {readPublicFiles} from '../viewer/file-retrieval.js';
+import {fileViewerLink,parseFileViewerLink} from '../viewer/file-policy.js';
 
 // Public, unfunded test key. RPC responses below are deterministic test doubles.
 const key=new k.PrivateKey('01'.repeat(32)),publicKey=key.toPublicKey().toString().slice(-64),address=key.toPublicKey().toAddress('testnet').toString();
@@ -93,4 +97,70 @@ test('peer quota and network/payment policies fail closed before writing content
  const mainnet=await new PeerStore({directory,network:'mainnet',rpc,quotaBytes:CELL*N}).init();t.after(()=>mainnet.close());
  await assert.rejects(()=>mainnet.open({}),/MAINNET_PAYMENTS_NOT_ENABLED/);assert.equal(mainnet.jobs.size,0);
  const noRpc=await new PeerStore({directory:directory+'-offline',quotaBytes:CELL*N}).init();t.after(async()=>{noRpc.close();await fs.rm(directory+'-offline',{recursive:true,force:true});});assert.equal(noRpc.hello('ab'.repeat(32)).body.writesEnabled,false);await assert.rejects(()=>noRpc.open({}),/RPC_REQUIRED/);
+});
+
+test('browser distributes a deploy, keeps one payment and opens the same link from the surviving operator',async t=>{
+ const dir=await temp(t),{rpc,state}=rpcFixture();
+ const origin='https://cellcloud.example.com',servers=[],profiles=[];
+ let primary,distribution;
+ t.after(async()=>{primary?.close();distribution?.close();await Promise.all(servers.map(server=>server?.close()));await rpc.close();});
+ for(let index=0;index<2;index++){
+  const store=await new PeerStore({directory:path.join(dir,String(index)),rpc,quotaBytes:64*1024**2,publicUploads:{enabled:true},distributedUploads:true}).init();
+  const server=await startPeerServer({store,origins:[origin]});servers.push(server);
+  profiles.push({url:'wss://operator'+index+'.example.com/peer',network:'testnet-10',nodeId:store.nodeId,cellPlacementVersion:1});
+ }
+ const makePeer=options=>new PeerClient({...options,timeoutMs:1000,socketFactory:()=>{
+  const index=profiles.findIndex(profile=>profile.url===options.url);
+  return new WebSocket('ws://127.0.0.1:'+servers[index]?.port+'/peer',{headers:{Origin:origin}});
+ }});
+ primary=makePeer({...profiles[0],pin:profiles[0].nodeId});
+ await primary.connect();
+ const wallet={address,publicKey,network:'testnet-10',messageSigningSupported:true};
+ const connectionRef={current:{current:async()=>wallet,signPeerUpload:async challenge=>({
+  body:challenge.body,signature:k.signMessage({message:challenge.message,privateKey:key})
+ })}};
+ const challenge=await primary.request('uploadChallenge',{address,author_pubkey:publicKey});
+ await primary.request('uploadAuth',await connectionRef.current.signPeerUpload(challenge));
+ const write=(...args)=>primary.request(...args);
+ distribution=createDistributedDeploy({connectionRef,origin,primary:()=>primary,makePeer});
+ const input=new Uint8Array(CELL*10+43).map((_,index)=>index%251);
+ const file=new File([input],'test.png'),publication=await analyseFiles([file],{author:publicKey});
+ const id=publication.id,peers=await distribution.choose(profiles,file.size);
+ assert.equal(await distribution.choose(profiles.slice(0,1),file.size),null);
+ assert.equal(peers.length,2);
+ const item={id,address,network:'testnet-10',...peers[0],peers,sizeBytes:file.size,distributed:true};
+ const worker={call(method,args){
+  if(method==='encode')return encodeFileStripe(args.file,publication.manifest.files[0],args.index);
+  if(method==='decode')return reconstructStripe(args.stripe,args.available);
+  throw Error('UNEXPECTED_WORKER_OPERATION');
+ }};
+ await transferFile({peer:{request:write},placements:await distribution.targets(item,write),worker,file,publication,name:'Public image',address});
+ const targets=await distribution.targets(item,write),evidence=await placementEvidence(targets,item);
+ const {plan,expected}=await rpc.prepare({address,manifestId:id,sizeBytes:file.size});
+ for(const target of targets)await target.request('review',{id,plan,expected,...evidence});
+ const unsigned=k.Transaction.deserializeFromSafeJSON(plan.unsignedJson),signed=k.signTransaction(unsigned,[key],true),signedJson=signed.serializeToSafeJSON();
+ signed.free();unsigned.free();
+ const secondary=await targets[1].request('authorize',{id,plan,expected,signedJson,...evidence});
+ assert.equal(secondary.transactionId,plan.transactionId);
+ const staged=await write('resume',{manifestId:id});
+ assert.equal(staged.state,'STAGED');
+ const recovered=await recoverPlacementPayment(targets,item,staged,wallet);
+ assert.equal(recovered.transactionId,plan.transactionId);
+ assert.equal(recovered.signedJson,signedJson);
+ await write('beginSend',{manifestId:id});
+ state.transactionId=plan.transactionId;state.accepted=true;
+ for(const target of targets)assert.equal((await target.request('confirm',{manifestId:id})).state,'CONFIRMED');
+ const review=await write('headChallenge',{manifestId:id});
+ const record={body:review.body,signature:k.signMessage({message:review.message,privateKey:key})};
+ const {placementWitness}=await write('headAuthorize',{record});
+ await targets[1].request('headAuthorize',{record,placementWitness});
+ const link=fileViewerLink({appOrigin:origin,network:'testnet-10',id,name:'Public image',peers,application:{rootManifestId:id,author:publicKey}});
+ primary.close();await servers[0].close();servers[0]=null;
+ const result=await readPublicFiles(parseFileViewerLink(new URL(link)),{worker,makePeer,targetFactory:async()=>{
+  const parts=[];
+  return {write:async part=>parts.push(part),finish:async()=>new Blob(parts),abort:async()=>{},dispose:async()=>{}};
+ }});
+ try{assert.equal(hash(new Uint8Array(await result.record.files[0].blob.arrayBuffer())),hash(input));}
+ finally{await result.dispose();}
+ assert.equal(state.submissions,0);
 });

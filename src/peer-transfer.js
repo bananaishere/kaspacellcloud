@@ -12,16 +12,26 @@ export async function checkBrowserCodec(worker){
  return {bytes:source.length,parityRecovery:true};
 }
 
-export async function transferFile({peer,worker,file,publication,name,address,update,progress=()=>{}}){
+export async function transferFile({peer,placements=[],worker,file,publication,name,address,update,progress=()=>{}}){
  validateManifest(publication.manifest,publication.id);
- const opened=await peer.request('open',{id:publication.id,manifestText:JSON.stringify(publication.manifest),address,name,...(update?{update}:{})});
+ const targets=placements.length?placements:[peer];
+ const placement=placements.map(target=>target.nodeId);
+ const options={id:publication.id,manifestText:JSON.stringify(publication.manifest),address,name,...(update?{update}:{}),...(placement.length?{placement}:{})};
+ const opened=await peer.request('open',options);
  if(opened.state!=='STAGED')return opened;
+ if(placement.length){
+  if(opened.placement?.join(',')!==placement.join(','))throw Error('CELL_PLACEMENT_CHANGED');
+  for(const target of targets.slice(1)){
+   const staged=await target.request('open',options);
+   if(staged.state!=='STAGED'||staged.placement?.join(',')!==placement.join(','))throw Error('CELL_PLACEMENT_CHANGED');
+  }
+ }
  if(publication.manifest.files.length!==1||file.name!==publication.manifest.files[0].name)throw Error('FILE_SELECTION_CHANGED');
  const entry=publication.manifest.files[0];let done=0,total=entry.stripes.length*N;
  for(let stripe=0;stripe<entry.stripes.length;stripe++){
   const cells=await worker.call('encode',{file,entry:{name:entry.name,length:entry.length,stripe:entry.stripes[stripe]},index:stripe});
   for(const cell of cells){
-   await peer.request('put',{id:publication.id,file:0,stripe,shard:cell.shard,proof:cell.proof},cell.bytes);
+   await targets[cell.shard%targets.length].request('put',{id:publication.id,file:0,stripe,shard:cell.shard,proof:cell.proof},cell.bytes);
    done++;progress({phase:'transfer',done,total});
   }
  }

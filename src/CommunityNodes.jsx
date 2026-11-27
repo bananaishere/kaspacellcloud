@@ -25,8 +25,6 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
  const contacts=[...baseline,...additions].slice(0,DIRECTORY_LIMIT);
  const profiles=[...contacts,...discovered.filter(profile=>!contacts.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const seedKey=JSON.stringify(contacts);
- const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>profile));
- useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{if(!publicMode)return;const abort=new AbortController();feed.current.load({signal:abort.signal}).then(value=>{if(!abort.signal.aborted){setRegistered(value.profiles);setRegistrationError(Boolean(value.error));}}).catch(()=>{});return()=>abort.abort();},[publicMode,directoryRevision]);
  useEffect(()=>{
   if(!showMailAvailability)return;
@@ -48,6 +46,11 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
  },[showMailAvailability,directoryRevision,monitor]);
  const storageAmount=new Intl.NumberFormat(language==='en'?'en-GB':'pt-PT',{maximumFractionDigits:1});
  const current=(report,profile)=>report&&report.url===profile.url&&clock-report.checkedAt<=STATUS_MAX_AGE;
+ const profileKey=JSON.stringify(profiles.map(({discoveredFrom,...profile})=>{
+  const report=reports[profile.nodeId];
+  return {...profile,...(current(report,profile)&&report.online&&report.writesEnabled&&report.publicUploads&&report.cellPlacementVersion===1?{cellPlacementVersion:1}:{})};
+ }));
+ useEffect(()=>{onProfiles?.(JSON.parse(profileKey));},[onProfiles,profileKey]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);
  useEffect(()=>{const abort=new AbortController();setDirectoryError(false);fetch('/testnet-peers.json',{signal:abort.signal,cache:'no-store'}).then(async response=>{if(!response.ok)throw Error('DIRECTORY_UNAVAILABLE');const text=await response.text();if(text.length>32768)throw Error('DIRECTORY_LIMIT');const peers=nodeDirectory(JSON.parse(text));if(mounted.current&&!abort.signal.aborted)setPublished(peers);}).catch(error=>{if(error.name!=='AbortError'&&mounted.current&&!abort.signal.aborted)setDirectoryError(true);});return()=>abort.abort();},[directoryRevision]);
  useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),10000);return()=>clearInterval(timer);},[]);
@@ -81,6 +84,10 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
   const report=reports[profile.nodeId];
   return current(report,profile)&&report.online&&report.publicUploads&&report.writesEnabled&&report.freeBytes>0;
  }).length;
+ const placementHosts=new Set(profiles.filter(profile=>{
+  const report=reports[profile.nodeId];
+  return current(report,profile)&&report.online&&report.publicUploads&&report.writesEnabled&&report.freeBytes>0&&report.cellPlacementVersion===1;
+ }).map(profile=>new URL(profile.url).hostname));
  useEffect(()=>{
   if(!publicMode)return;
   window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,ready,checking,feedError:registrationError||directoryError,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));
@@ -100,7 +107,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
     {metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
     {showMailAvailability&&<div className="mail-operator-metric"><strong aria-live="polite">{verifiedMailHosts?.size??'—'}</strong><span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span></div>}
    </div>
-   <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
+   <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):placementHosts.size>=2?t('O Deploy pode repartir células entre nós compatíveis.','Deploy can distribute cells across compatible nodes.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
    <details className="node-directory">
     <summary>{t('Consultar nós da comunidade','Browse community nodes')}</summary>
     <div className="node-directory-body">
@@ -114,6 +121,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
      return <article className="peer-library-card" key={profile.nodeId}><div className="surface-title"><h3>{profile.name}</h3><span className="status-badge">{!fresh?t('Por verificar','Not checked'):report.online?t('Ligado · identidade verificada','Online · identity verified'):t('Indisponível nesta verificação','Unavailable at this check')}</span></div>
       <dl className="node-capabilities">
        <div><dt>Deploy</dt><dd>{hasStorage?(acceptsDeploys?t('Aceita uploads','Accepts uploads'):t('Só leitura','Read only')):t('Indisponível','Unavailable')}</dd></div>
+       {acceptsDeploys&&report.cellPlacementVersion===1&&<div><dt>{t('Distribuição','Distribution')}</dt><dd>{t('Aceita células repartidas','Accepts distributed cells')}</dd></div>}
        {acceptsMail&&<div><dt>k@sMail</dt><dd className="node-mail-verified">{t('Aceita correio','Accepts mail')}</dd></div>}
        <div><dt>{t('Espaço livre','Free space')}</dt><dd>{hasStorage?storageAmount.format(report.freeBytes/1048576)+' / '+storageAmount.format(report.quotaBytes/1048576)+' MiB':'—'}</dd></div>
       </dl>

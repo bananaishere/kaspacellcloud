@@ -17,6 +17,10 @@ function clean(record,network){
  if(states.has(record.state))result.state=record.state;
  if(['app','files'].includes(record.kind))result.kind=record.kind;
  if(record.peers)try{if(!Array.isArray(record.peers)||record.peers.length<1||record.peers[0].url!==url||record.peers[0].nodeId!==record.nodeId)return null;result.peers=[{url,nodeId:record.nodeId},...replicaPeers(record.peers.slice(1),record.nodeId)];}catch{return null;}
+ if(record.distributed===true){
+  if(network!=='testnet-10'||!result.peers||result.peers.length<2||result.peers.length>3||result.peers.some(peer=>new URL(peer.url).protocol!=='wss:'))return null;
+  result.distributed=true;
+ }
  if(record.application&&isDigest(record.application.rootManifestId)&&isDigest(record.application.author)&&Number.isSafeInteger(record.application.revision)&&record.application.revision>=1&&record.application.revision<=128&&isDigest(record.application.proof))result.application={rootManifestId:record.application.rootManifestId,author:record.application.author,revision:record.application.revision,proof:record.application.proof};
  if(record.update)try{result.update=updateIntent(record.update);}catch{return null;}
  return result;

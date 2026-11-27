@@ -1,6 +1,7 @@
 import {UploadAccess} from './UploadAccess.jsx';
 import {createUploadAccess} from './upload-access-client.js';
 import {connectDeployNode} from './deploy-node.js';
+import {checkPlacementResult,createDistributedDeploy,placementEvidence,recoverPlacementPayment} from './distributed-deploy.js';
 import {publicPeerRecord} from './public-testnet.js';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -60,6 +61,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[rpcStatus,setRpcStatus]=useState(null),[rpcUrl,setRpcUrl]=useState(''),[progress,setProgress]=useState(null),[name,setName]=useState(''),[file,setFile]=useState(null),[publication,setPublication]=useState(null),[payment,setPayment]=useState(null),[stage,setStage]=useState('idle'),[sendApproved,setSendApproved]=useState(false),[receipt,setReceipt]=useState(null),[records,setRecords]=useState(()=>readJournal(localStorage,initial.network)),[openId,setOpenId]=useState(initial.manifest),[listing,setListing]=useState(null),[link,setLink]=useState(''),[pendingResume,setPendingResume]=useState(null);
  const session=useRef(null),codec=useRef(null),kaspa=useRef(null),operation=useRef(false),signed=useRef(null),journal=useRef(null),modal=useRef(null),mounted=useRef(true),trackingCheck=useRef(null),walletRef=useRef(wallet),checkoutWanted=useRef(true),updateNode=useRef(null);
  const uploadAccess=useRef(null);if(!uploadAccess.current)uploadAccess.current=createUploadAccess({connectionRef:connection,origin:location.origin,isCurrent:peer=>session.current===peer&&mounted.current});
+ const distributed=useRef(null);if(!distributed.current)distributed.current=createDistributedDeploy({connectionRef:connection,origin:location.origin,primary:()=>session.current});
  const walletAddress=wallet?.network==='testnet-10'?wallet.address:null;
  walletRef.current=wallet;
  useEffect(()=>{
@@ -77,7 +79,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const {result:inspected,error:inspectionError,accepted:inspectionAccepted,setAccepted:setInspectionAccepted}=usePublicPackage(file);
  const coder=()=>{if(!codec.current||codec.current.closed)codec.current=new WorkerClient('/peer-worker.js');return codec.current;};
  const rpc=(operation,args=[])=>{if(!kaspa.current||kaspa.current.closed)kaspa.current=new BrowserKaspaClient();return kaspa.current.call(operation,{network,url:rpcUrl,args});};
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();codec.current?.close();kaspa.current?.close();};},[]);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();distributed.current.close();codec.current?.close();kaspa.current?.close();};},[]);
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&CHECKOUT_STAGES.includes(stage)&&checkoutWanted.current){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
  useEffect(()=>{onBusyChange?.(busy||Boolean(tracking.checking));},[busy,tracking.checking,onBusyChange]);
@@ -98,7 +100,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
     if(error.message==='UPLOAD_SESSION_EXPIRED'){setAuthenticated(false);setNotice(t('Usa Continuar ou Voltar a ligar para retomar com a mesma carteira, sem repetir o pagamento.','Use Continue or Reconnect to resume with the same wallet without paying again.'));}
     const needsConnection=!session.current?.socket;
     if(needsConnection){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}
-    setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:needsConnection||error.message==='UPLOAD_SESSION_EXPIRED',fatal:['TRANSACTION_ID_CHANGED','WALLET_CHANGED'].includes(error.message)}));
+    setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:needsConnection||['UPLOAD_SESSION_EXPIRED','PLACEMENT_RECONNECT_REQUIRED'].includes(error.message),fatal:['TRANSACTION_ID_CHANGED','WALLET_CHANGED'].includes(error.message)}));
    }
   });
   const wake=()=>{if(document.visibilityState!=='hidden')tracker.wake();};
@@ -106,7 +108,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   return()=>{tracker.stop();document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);window.removeEventListener('focus',wake);};
  },[stage,accountMatches,authenticated,activeReceipt,activeTransaction]);
  async function run(action){if(operation.current)return;operation.current=true;setBusy(true);setMessage('');setNotice('');try{await action();}catch(error){if(mounted.current){setNotice('');if(error.message==='UPLOAD_SESSION_EXPIRED')setAuthenticated(false);if(session.current&&!session.current.socket){setAuthenticated(false);setHello(null);setTrusted(false);setToken('');}setMessage(error.code===4001?t('Pedido recusado. Nenhum envio foi iniciado.','Request declined. Nothing was submitted.'):(previewError(error.message,t)||peerError(error.message||String(error),t)));}}finally{operation.current=false;if(mounted.current)setBusy(false);}}
- function resetConnection(preservePublication=false){setPrivateOwner(null);setUploadWallet(null);uploadAccess.current.invalidate(session.current);session.current?.close();session.current=null;setHello(null);setTrusted(false);setAuthenticated(false);setToken('');setReplication(null);if(preservePublication)return;setPublication(null);setPayment(null);setReceipt(null);setTracking({});setListing(null);setLink('');setStage('idle');setPendingResume(null);setUpdateTarget(null);updateNode.current=null;setHeadReview(null);signed.current=null;journal.current=null;}
+ function resetConnection(preservePublication=false){setPrivateOwner(null);setUploadWallet(null);uploadAccess.current.invalidate(session.current);session.current?.close();distributed.current.close();session.current=null;setHello(null);setTrusted(false);setAuthenticated(false);setToken('');setReplication(null);if(preservePublication)return;setPublication(null);setPayment(null);setReceipt(null);setTracking({});setListing(null);setLink('');setStage('idle');setPendingResume(null);setUpdateTarget(null);updateNode.current=null;setHeadReview(null);signed.current=null;journal.current=null;}
  function selectNetwork(value){if((privatePreview||communityMode||publicMode)&&value!=='testnet-10')return;resetConnection();kaspa.current?.close();kaspa.current=null;setRpcStatus(null);setNetwork(value);setKnown(savedPeers(localStorage,value));setRecords(readJournal(localStorage,value));setProgress(null);}
  async function connect(record,preservePublication=false,timeoutMs=privatePreview?20000:120000){
   const endpoint=record?.url||url,saved=known.find(p=>p.url===endpoint),pin=record?.nodeId||saved?.nodeId||nodePin.trim();
@@ -157,6 +159,22 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const account=await uploadAccess.current.ensure(peer);setUploadWallet({address:account.address});setAuthenticated(true);setNotice('');return account;
  }
  const write=(operation,args,bytes)=>uploadAccess.current.request(session.current,operation,args,bytes);
+ async function syncDistributedHead(record,result){
+  if(!record.distributed)return;
+  const head=verifyResolvedHead(result,{rootManifestId:result.records[0].body.rootManifestId,author:record.author});
+  const signedHead=result.records.at(-1);
+  if(head.manifestId!==record.id||!result.placementWitness)throw Error('VERSION_CONSISTENCY_ERROR');
+  const targets=await distributed.current.targets(record,write);
+  for(const target of targets.slice(1)){
+   const response=await target.request('headAuthorize',{record:signedHead,placementWitness:result.placementWitness});
+   const other=verifyResolvedHead(response,{rootManifestId:head.rootManifestId,author:head.author_pubkey});
+   if(other.proof!==head.proof)throw Error('VERSION_CONSISTENCY_ERROR');
+  }
+ }
+ async function recoverPayment(record,restored){
+  if(!record.distributed||restored.state!=='STAGED')return restored;
+  return recoverPlacementPayment(await distributed.current.targets(record,write),record,restored,walletRef.current);
+ }
  async function deployPeer(sizeBytes){
   const current=session.current;
   const preferred=preferredNode?.owner===walletAddress?preferredNode:null;
@@ -181,6 +199,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   try{const info=await client.connect();return await action(client,info);}finally{client.close();}
  }
  async function checkCopies(record){
+  if(record.distributed)return;
   const report=await readPeerRecord(record,async(client,info)=>{
    const publication=await client.request('manifest',{manifestId:record.id}),metadata=validateManifest(publication.manifest,record.id);
    if(publication.transactionId!==record.transactionId||publication.state!=='CONFIRMED')throw Error('TRANSACTION_ID_CHANGED');
@@ -213,8 +232,9 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   await ensureUploadAccess();
   const record=await connection.current.signPeerHead(review.challenge,review.expected,{approved:true}),resolved=await write('headAuthorize',{record}),head=verifyResolvedHead(resolved,value.record.application,{minimum:{rootManifestId:value.head.rootManifestId,author:value.head.author_pubkey,revision:value.head.revision,proof:value.head.proof}});
   if(head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
+  await syncDistributedHead({...value.record,id:head.manifestId},resolved);
   const restored=await write('resume',{manifestId:head.manifestId}),metadata=validateManifest(restored.manifest,head.manifestId);
-  const item={...value.record,id:head.manifestId,transactionId:head.transactionId,state:restored.state,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,update:restored.update||undefined,peers:publicationPeers({url:session.current.url,nodeId:value.record.nodeId},session.current.hello),application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}};
+  const item={...value.record,id:head.manifestId,transactionId:head.transactionId,state:restored.state,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,update:restored.update||undefined,peers:value.record.distributed?value.record.peers:publicationPeers({url:session.current.url,nodeId:value.record.nodeId},session.current.hello),application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}};
   verifyRecoveredReceipt(restored,item,wallet);setRecords(writeJournal(localStorage,item.network,item));
   setVersions({...value,record:item,resolved,head,review:null,done:true});
  }
@@ -224,18 +244,32 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const packageResult=inspected;
   if(!packageCanPublish(packageResult,destination,inspectionAccepted))throw Error(t('Conclui a inspeção e revê o destino antes de publicar.','Complete inspection and review the destination before publishing.'));
   const account=await connection.current?.current();if(account?.network!=='testnet-10'||!account.publicKey)throw Error(t('Liga a carteira em Testnet-10 no botão do topo.','Connect your Testnet-10 wallet using the top button.'));
-  setNotice(t('A ligar ao armazenamento disponível…','Connecting to available storage…'));const peer=await deployPeer(file.size);
-  if(peer.hello.publicUploads?.enabled&&file.size>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
-  await ensureUploadAccess(peer);
+  setNotice(t('A ligar ao armazenamento disponível…','Connecting to available storage…'));
+  let peer=await deployPeer(file.size);
   checkoutWanted.current=true;setTracking({});setPayment(null);setReceipt(null);setSendApproved(false);signed.current=null;setStage('analyse');
   const result=await coder().call('analyse',{files:[file],author:account.publicKey},setProgress);setPublication(result);
   const context=updateTarget?updateIntent({...updateTarget,operation:'UPDATE',previousManifestId:updateTarget.manifestId,revision:updateTarget.revision+1}):null;
+  const existing=readJournal(localStorage,network).find(item=>item.id===result.id&&item.address===account.address&&(item.distributed||item.nodeId===peer.hello.nodeId));
+  const pinned=existing?.distributed?existing:updateNode.current?.distributed?updateNode.current:null;
+  if(pinned&&peer.hello.nodeId!==pinned.nodeId)peer=await connect(pinned,true);
+  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume({...existing,kind:packageResult.kind==='app'?'app':'files'});return;}
+  if(existing?.distributed){
+   await ensureUploadAccess(peer);
+   const previous=await write('resume',{manifestId:existing.id}).catch(error=>{
+    if(error.message==='PUBLICATION_NOT_FOUND')return null;
+    throw error;
+   });
+   if(previous&&(await recoverPayment(existing,previous)).state!=='STAGED'){await resume(existing);return;}
+  }
   if(updateTarget){const fresh=await session.current.request('resolve',{rootManifestId:updateTarget.rootManifestId}),current=verifyResolvedHead(fresh,{rootManifestId:updateTarget.rootManifestId,author:account.publicKey});if(current.proof!==updateTarget.proof)throw Error('VERSION_CONSISTENCY_ERROR');}
-  const record={id:result.id,name:updateTarget?.name||name.trim(),address:account.address,author:account.publicKey,fileName:file.name,sizeBytes:file.size,kind:packageResult.kind==='app'?'app':'files',url:peer.url,nodeId:peer.hello.nodeId,peers:publicationPeers({url:peer.url,nodeId:peer.hello.nodeId},peer.hello),network,state:'STAGED',submitted:false,createdAt:Date.now(),...(context?{update:context}:{})};
-  const existing=readJournal(localStorage,network).find(item=>item.id===record.id&&item.nodeId===record.nodeId);
-  if(existing&&(existing.transactionId||existing.submitted||existing.state==='CONFIRMED')){await resume({...existing,kind:record.kind});return;}
+  const placement=pinned?.peers||(!context&&!existing&&publicMode?await distributed.current.choose(deployNodes,file.size):null);
+  if(placement&&peer.hello.nodeId!==placement[0].nodeId)peer=await connect(placement[0],true,8000);
+  if(peer.hello.publicUploads?.enabled&&file.size>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
+  await ensureUploadAccess(peer);
+  const record={id:result.id,name:existing?.name||updateTarget?.name||name.trim(),address:account.address,author:account.publicKey,fileName:file.name,sizeBytes:file.size,kind:packageResult.kind==='app'?'app':'files',url:peer.url,nodeId:peer.hello.nodeId,peers:placement||publicationPeers({url:peer.url,nodeId:peer.hello.nodeId},peer.hello),network,state:'STAGED',submitted:false,createdAt:existing?.createdAt||Date.now(),...(placement?{distributed:true}:{}),...(context?{update:context}:{})};
   journal.current=record;remember();
-  setStage('transfer');await transferFile({peer:{request:write},worker:coder(),file,publication:result,name:record.name,address:account.address,update:context,progress:setProgress});
+  const placements=await distributed.current.targets(record,write);
+  setStage('transfer');await transferFile({peer:{request:write},placements,worker:coder(),file,publication:result,name:record.name,address:account.address,update:context,progress:setProgress});
   // Prepare only after durable cell acknowledgements, so a large transfer cannot
   // exhaust the wallet review's two-minute validity window.
   const current=await connection.current.current();if(current.address!==account.address||current.network!==network)throw Error('WALLET_CHANGED');
@@ -246,7 +280,10 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   await ensureUploadAccess();
   const current=await connection.current.current();if(current.address!==address||current.network!==network)throw Error('WALLET_CHANGED');
   const review=await rpc('prepare',[{address,manifestId:result.id,sizeBytes:result.sizeBytes,update:journal.current?.update}]);verifyPaymentReview(review.plan,review.expected);
-  await write('review',{id:result.id,...review});setPayment(review);setStage('review');
+  const record=journal.current,targets=await distributed.current.targets(record,write);
+  const evidence=await placementEvidence(targets,record);
+  for(const target of targets.length?targets:[{request:write}])await target.request('review',{id:result.id,...review,...evidence});
+  setPayment(review);setStage('review');
  }
  async function sign(){
   requirePublicationMode(config);
@@ -254,8 +291,12 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   verifyPaymentReview(payment.plan,payment.expected);
   const result=signed.current?{signedJson:signed.current}:await connection.current.signReview(payment.plan,payment.expected,{approved:true});signed.current=result.signedJson;
   await rpc('validate',[payment.plan,payment.expected,result.signedJson]);
-  const authorization=await write('authorize',{id:publication.id,...payment,signedJson:result.signedJson});
-  if(authorization.id!==publication.id||authorization.transactionId!==payment.plan.transactionId)throw Error('TRANSACTION_ID_CHANGED');
+  const record=journal.current,targets=await distributed.current.targets(record,write),evidence=await placementEvidence(targets,record);
+  let authorization;
+  for(const target of targets.length?[...targets].reverse():[{request:write}]){
+   authorization=checkPlacementResult(await target.request('authorize',{id:publication.id,...payment,signedJson:result.signedJson,...evidence}),record);
+   if(authorization.id!==publication.id||authorization.transactionId!==payment.plan.transactionId)throw Error('TRANSACTION_ID_CHANGED');
+  }
   remember({state:'SIGNED',transactionId:authorization.transactionId});setReceipt(authorization);setSendApproved(false);setStage('signed');
  }
  async function send(){
@@ -275,16 +316,27 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const current=()=>isCurrent()&&mounted.current&&journal.current===record&&session.current===peer&&walletRef.current?.address===record.address&&walletRef.current?.network===record.network;
   setTracking(previous=>({...previous,checking:true}));
   try{
-   const result=await peer.request('confirm',{manifestId:id});
+   const result=checkPlacementResult(await peer.request('confirm',{manifestId:id}),record);
    if(!current())return;
    if(result.id!==id||result.transactionId!==plan?.transactionId)throw Error('TRANSACTION_ID_CHANGED');
-   setReceipt(result);remember({state:result.state,transactionId:result.transactionId});
+   let confirmed=result.state==='CONFIRMED';
+   if(confirmed&&record.distributed){
+    const targets=await distributed.current.targets(record,write,{prompt:false});
+    for(const target of targets.slice(1)){
+     const other=checkPlacementResult(await target.request('confirm',{manifestId:id}),record);
+     if(other.id!==id||other.transactionId!==result.transactionId)throw Error('TRANSACTION_ID_CHANGED');
+     confirmed&&=other.state==='CONFIRMED';
+    }
+   }
+   if(!current())return;
+   const state=confirmed?'CONFIRMED':'SIGNED';
+   setReceipt({...result,state});remember({state,transactionId:result.transactionId});
    setTracking({checking:false,lastCheckedAt:Date.now()});
-   if(result.state==='CONFIRMED'){
+   if(confirmed){
     setLink(contentLink(journal.current));setOpenId(id);setHeadReview(null);setStage(journal.current.application?'done':'paid');
    }else setStage('pending');
-   return result.state;
-  }catch(error){if(current())setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:!peer.socket}));throw error;}
+   return state;
+  }catch(error){if(current())setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:!peer.socket||error.message==='PLACEMENT_RECONNECT_REQUIRED'}));throw error;}
   finally{if(mounted.current&&!current())setTracking(previous=>previous.checking?{...previous,checking:false}:previous);}
  }
  async function resume(record){
@@ -292,13 +344,20 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   if(session.current?.hello?.nodeId!==record.nodeId||session.current.network!==record.network||session.current.url!==record.url)throw Error('UPLOAD_NODE_CONNECTION_REQUIRED');
   await ensureUploadAccess();
   checkoutWanted.current=true;setTracking({});setStage('resuming');
-  const restored=await write('resume',{manifestId:record.id}),{metadata,expected,application}=verifyRecoveredReceipt(restored,record,wallet);
+  const restored=await recoverPayment(record,await write('resume',{manifestId:record.id})),{metadata,expected,application}=verifyRecoveredReceipt(restored,record,wallet);
+  if(record.distributed&&restored.state!=='STAGED'){
+   await distributed.current.targets(record,write);
+   if(application){
+    const resolved=await session.current.request('resolve',{rootManifestId:application.rootManifestId});
+    if(resolved.publication?.id===record.id)await syncDistributedHead(record,resolved);
+   }
+  }
   journal.current=record;
-  updateNode.current=restored.update?record:null;
+  updateNode.current=restored.update||record.distributed?record:null;
   setHeadReview(null);setUpdateTarget(restored.update?verifyHeadChain(restored.updateChain):null);
   setName(restored.name);setPublication({id:record.id,manifest:restored.manifest,...metadata});setReceipt(restored);setPayment(restored.plan?{plan:restored.plan,expected}:null);signed.current=restored.signedJson;
   if(restored.recoveryReadOnly)setNotice(t('Este nó foi restaurado de um backup. Só verifica pagamentos existentes; não inicia novos envios.','This node was restored from a backup. It only checks existing payments; it cannot initiate new sends.'));
-  remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,peers:publicationPeers({url:session.current.url,nodeId:session.current.hello.nodeId},session.current.hello),...(application?{application}:{}),state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
+  remember({author:wallet.publicKey,fileName:metadata.entries[0]?.name,sizeBytes:metadata.sizeBytes,peers:record.distributed?record.peers:publicationPeers({url:session.current.url,nodeId:session.current.hello.nodeId},session.current.hello),...(application?{application}:{}),state:restored.submissionIntentAt&&restored.state!=='CONFIRMED'?'SUBMITTED':restored.state,...(restored.transactionId?{transactionId:restored.transactionId}:{}),submitted:Boolean(restored.submissionIntentAt)});
   if(restored.state==='STAGED'){setStage('idle');setFile(null);setNotice(t('Seleciona o mesmo ficheiro para retomar o upload guardado. Não houve pagamento.','Select the same file to resume the saved upload. No payment was made.'));}
   else if(restored.state==='SIGNED'&&!restored.submissionIntentAt&&!restored.recoveryReadOnly){setSendApproved(false);setStage('signed');}
   else {setStage('pending');await check(restored.plan);}
@@ -315,7 +374,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   }
   await resume(record);setPendingResume(null);
  }
- function startNew(kind='files'){if(busy||tracking.checking)return;updateNode.current=null;setUpdateTarget(null);setHeadReview(null);setFile(null);setName('');setPublication(null);setPayment(null);setReceipt(null);setTracking({});setStage('idle');setProgress(null);setMessage('');setNotice('');setPendingResume(null);signed.current=null;journal.current=null;onDeploy(kind);}
+ function startNew(kind='files'){if(busy||tracking.checking)return;distributed.current.close();updateNode.current=null;setUpdateTarget(null);setHeadReview(null);setFile(null);setName('');setPublication(null);setPayment(null);setReceipt(null);setTracking({});setStage('idle');setProgress(null);setMessage('');setNotice('');setPendingResume(null);signed.current=null;journal.current=null;onDeploy(kind);}
  async function prepareOwnership(){
   requirePublicationMode(config);
   await ensureUploadAccess();
@@ -327,9 +386,15 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function authorizeHead(){
   requirePublicationMode(config);
   await ensureUploadAccess();
-  const record=await connection.current.signPeerHead(headReview.challenge,headReview.expected,{approved:true}),result=await write('headAuthorize',{record});
+  let record=headReview.signedRecord;
+  if(!record){
+   record=await connection.current.signPeerHead(headReview.challenge,headReview.expected,{approved:true});
+   setHeadReview({...headReview,signedRecord:record});
+  }
+  const result=await write('headAuthorize',{record});
   const head=verifyResolvedHead(result,{rootManifestId:record.body.rootManifestId,author:wallet.publicKey});
   if(head.manifestId!==publication.id||head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
+  await syncDistributedHead(journal.current,result);
   remember({application:{rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof}});setStage('done');setHeadReview(null);
  }
  async function startUpdate(record){
@@ -353,8 +418,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  }
  const disabled=busy||network!=='testnet-10',summary=publication&&validateManifest(publication.manifest,publication.id);
  let websiteLink='',listingLink='',viewerError='';
- function viewerFor(item){return viewerLink({base:config?.viewerBase,kind:item.kind||journal.current?.kind||'files',privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
- try{if(receipt?.state==='CONFIRMED'&&publication)websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
+ function viewerFor(item){return viewerLink({base:config?.viewerBase,kind:item.kind||journal.current?.kind||'files',privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:item.peers||publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
+ try{if(receipt?.state==='CONFIRMED'&&publication)websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application,peers:journal.current?.peers});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
  const privateLinked=Boolean(walletAddress&&privateOwner===walletAddress&&hello&&session.current?.socket);
  const nodeSettings=<section className="surface peer-panel" aria-label={t('Ligação ao nó privado','Private node connection')}>
   {privatePreview&&<div className="access-note"><div><strong>{t('Preview privado · este computador · Testnet-10','Private preview · this computer · Testnet-10')}</strong><p>{t('Mantém os nós locais ligados. O Chrome pode pedir autorização para aceder ao loopback. Esta ligação não disponibiliza o nó noutros dispositivos.','Keep the local nodes running. Chrome may request loopback access. This connection does not make the node available on other devices.')}</p><label className="wallet-confirm"><input type="checkbox" checked={localApproved} disabled={busy} onChange={event=>{resetConnection();setLocalApproved(event.target.checked);}}/>{t('Autorizo esta sessão a ligar aos meus nós locais.','I allow this session to connect to my local nodes.')}</label><label>{t('Identidade esperada do nó','Expected node identity')}<input value={nodePin} autoComplete="off" spellCheck={false} disabled={busy||privateLinked} onChange={event=>setNodePin(event.target.value)} placeholder="64 hexadecimal characters"/></label></div></div>}
