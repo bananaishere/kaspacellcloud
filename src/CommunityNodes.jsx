@@ -17,7 +17,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
  const [operatorLink]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('operator-guide')==='1');
  const [guideOpen,setGuideOpen]=useState(false),[showOtherNodes,setShowOtherNodes]=useState(false);
  const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(false);
- const [verifiedMailCount,setVerifiedMailCount]=useState(null);
+ const [verifiedMailHosts,setVerifiedMailHosts]=useState(null);
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
  const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
@@ -37,9 +37,9 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
     if(!response.ok)throw Error('MAIL_OPERATORS_UNAVAILABLE');
     const {network,verifiedHosts}=await response.json();
     if(network!=='testnet-10'||!Array.isArray(verifiedHosts)||!verifiedHosts.every(host=>typeof host==='string'&&host.length))throw Error('INVALID_MAIL_STATUS');
-    if(!controller.signal.aborted)setVerifiedMailCount(new Set(verifiedHosts).size);
+    if(!controller.signal.aborted)setVerifiedMailHosts(new Set(verifiedHosts));
    }catch{
-    if(!controller.signal.aborted)setVerifiedMailCount(null);
+    if(!controller.signal.aborted)setVerifiedMailHosts(null);
    }
   }
   refreshMailAvailability();
@@ -98,7 +98,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
    </div>
    <div className={'node-metrics'+(showMailAvailability?' node-metrics-with-mail':'')}>
     {metrics.map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
-    {showMailAvailability&&<div className="mail-operator-metric"><strong aria-live="polite">{verifiedMailCount??'—'}</strong><span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span></div>}
+    {showMailAvailability&&<div className="mail-operator-metric"><strong aria-live="polite">{verifiedMailHosts?.size??'—'}</strong><span>{t('Nós k@sMail verificados','Verified k@sMail nodes')}</span></div>}
    </div>
    <p role="status">{checking?t('A verificar a rede…','Checking the network…'):!profiles.length?t('Ainda não há nós externos conhecidos.','No external nodes are known yet.'):!ready?t('Nenhum nó verificado aceita novos deploys neste momento.','No verified node is accepting new deployments right now.'):t('O Deploy escolhe automaticamente um nó público compatível.','Deploy automatically selects a compatible public node.')}</p>
    <details className="node-directory">
@@ -110,9 +110,11 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
     {scanNotice&&<p role="note">{scanNotice==='conflict'?t('Um anúncio conflituoso de endereço ou identidade foi ignorado. Os contactos conhecidos não foram substituídos.','A conflicting endpoint or identity announcement was ignored. Known contacts were not replaced.'):t('Foram ignorados contactos locais/incompatíveis ou acima do limite de 16 nós por consulta.','Local/incompatible contacts or contacts beyond the 16-node scan limit were skipped.')}</p>}<div className="node-detail-grid">{visibleProfiles.map(profile=>{const report=reports[profile.nodeId],fresh=current(report,profile),approved=published.some(p=>p.nodeId===profile.nodeId);
      const hasStorage=fresh&&report.online;
      const acceptsDeploys=hasStorage&&report.publicUploads&&report.writesEnabled&&report.freeBytes>0;
+     const acceptsMail=showMailAvailability&&verifiedMailHosts?.has(new URL(profile.url).hostname);
      return <article className="peer-library-card" key={profile.nodeId}><div className="surface-title"><h3>{profile.name}</h3><span className="status-badge">{!fresh?t('Por verificar','Not checked'):report.online?t('Ligado · identidade verificada','Online · identity verified'):t('Indisponível nesta verificação','Unavailable at this check')}</span></div>
       <dl className="node-capabilities">
        <div><dt>Deploy</dt><dd>{hasStorage?(acceptsDeploys?t('Aceita uploads','Accepts uploads'):t('Só leitura','Read only')):t('Indisponível','Unavailable')}</dd></div>
+       {acceptsMail&&<div><dt>k@sMail</dt><dd className="node-mail-verified">{t('Aceita correio','Accepts mail')}</dd></div>}
        <div><dt>{t('Espaço livre','Free space')}</dt><dd>{hasStorage?storageAmount.format(report.freeBytes/1048576)+' / '+storageAmount.format(report.quotaBytes/1048576)+' MiB':'—'}</dd></div>
       </dl>
       <details><summary>{t('Detalhes do nó','Node details')}</summary><p>{profile.url}</p><p className="muted">{approved?t('Diretório revisto','Reviewed directory'):registered.some(p=>p.nodeId===profile.nodeId)?t('Registado no GitHub · anúncio do operador','Registered on GitHub · operator announcement'):profile.discoveredFrom?t('Descoberto por um nó da rede · identidade verificada separadamente','Discovered through a network node · identity checked separately'):t('Perfil local · não publicado','Local profile · not published')}</p>{report&&<p>{t('Última verificação','Last check')}: {new Date(report.checkedAt).toLocaleString(language)}{!fresh?' · '+t('Estado desatualizado','Stale status'):''}</p>}{fresh&&report.online&&<p>{report.writesEnabled&&report.freeBytes>0?report.publicUploads?t('Uploads públicos por carteira disponíveis · sem token do operador.','Public wallet uploads available · no operator token.'):t('Apenas upload privado. O operador ainda não ativou o acesso por carteira.','Private uploads only. The operator has not enabled wallet access yet.'):t('Ligado para leitura; uploads indisponíveis ou sem espaço livre.','Online for reads; uploads unavailable or no free space.')}</p>}{fresh&&!report.online&&<p>{t('Confirma endpoint WSS, certificado, origem autorizada e identidade.','Check the WSS endpoint, certificate, allowed origin and identity.')} <code>{report.error}</code></p>}<details><summary>{t('Identidade pública','Public identity')}</summary><code>{profile.nodeId}</code></details></details><details><summary>{t('Partilhar ou gerir perfil','Share or manage profile')}</summary><div className="publication-actions"><button type="button" onClick={()=>copyProfile(profile)}>{t('Copiar perfil','Copy profile')}</button>{local.some(p=>p.nodeId===profile.nodeId)&&!approved&&<button type="button" disabled={checking} onClick={()=>{try{setLocal(storeNodeProfiles(localStorage,local.filter(p=>p.nodeId!==profile.nodeId)));}catch(error){setMessage(error.message);}}}>{t('Remover desta lista local','Remove from local list')}</button>}</div></details></article>;})}</div>

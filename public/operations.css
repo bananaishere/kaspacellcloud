@@ -152,6 +152,7 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .node-capabilities>div{display:flex;justify-content:space-between;gap:10px}
 .node-capabilities dt{color:var(--muted)}
 .node-capabilities dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.node-capabilities .node-mail-verified{font-weight:700}
 .node-card.surface{padding:0;overflow:hidden}
 .node-card>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 24px;list-style:none;cursor:pointer}
 .node-card>summary::-webkit-details-marker{display:none}
