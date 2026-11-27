@@ -16,11 +16,16 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
  const registrationEntry=useRef(null);
  const [operatorLink]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('operator-guide')==='1');
  const [guideOpen,setGuideOpen]=useState(false),[showOtherNodes,setShowOtherNodes]=useState(false);
- const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(false);
+ const [entryOpen,setEntryOpen]=useState(false),[registered,setRegistered]=useState([]),[registrationError,setRegistrationError]=useState(null);
  const [verifiedMailHosts,setVerifiedMailHosts]=useState(null);
  const publicMode=typeof window!=='undefined'&&(window.CELLCLOUD_CONFIG?.publicTestnet===true||window.CELLCLOUD_CONFIG?.communityTestnet===true),feed=useRef(null);if(!feed.current)feed.current=createRegistrationFeed();
  const running=useRef(false),controller=useRef(null),mounted=useRef(true),checkNow=useRef(null);
- const seeds=[...published,...local.filter(profile=>!published.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
+ // The reviewed directory bootstraps discovery during a GitHub outage. A
+ // successful GitHub snapshot supersedes it so operators can rotate identities.
+ const directory=publicMode
+  ? registrationError===false?[]:published.filter(profile=>!registered.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))
+  : published;
+ const seeds=[...directory,...local.filter(profile=>!directory.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
  const baseline=seeds;const additions=registered.filter(profile=>!baseline.some(p=>p.nodeId===profile.nodeId||p.url===profile.url));
  const contacts=[...baseline,...additions].slice(0,DIRECTORY_LIMIT);
  const profiles=[...contacts,...discovered.filter(profile=>!contacts.some(p=>p.nodeId===profile.nodeId||p.url===profile.url))].slice(0,DIRECTORY_LIMIT);
@@ -70,7 +75,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);controller.current?.abort();};
  },[monitor,seedKey]);
  function save(profile){
-  const same=published.find(p=>p.nodeId===profile.nodeId||p.url===profile.url);if(same&&(same.nodeId!==profile.nodeId||same.url!==profile.url))throw Error('DIRECTORY_IDENTITY_CONFLICT');
+  const same=directory.find(p=>p.nodeId===profile.nodeId||p.url===profile.url);if(same&&(same.nodeId!==profile.nodeId||same.url!==profile.url))throw Error('DIRECTORY_IDENTITY_CONFLICT');
   const next=[profile,...local.filter(p=>p.nodeId!==profile.nodeId&&p.url!==profile.url)];if(next.length>DIRECTORY_LIMIT)throw Error('DIRECTORY_LIMIT');setLocal(storeNodeProfiles(localStorage,next));setCandidate(profile);setPublicApproved(false);setEntryOpen(true);setMessage(t('Perfil guardado neste navegador. Para aparecer automaticamente aos outros utilizadores, publica o registo no GitHub abaixo.','Profile saved in this browser. To appear automatically for other users, publish the GitHub registration below.'));
  }
  function explain(error){return ({PUBLIC_PROFILE_FIELDS_ONLY:t('O perfil só pode conter nome, endpoint, nodeId, versão do formato e rede. Remove tokens, chaves e outros campos.','A profile may contain only name, endpoint, nodeId, format version and network. Remove tokens, keys and other fields.'),NODE_NAME_AND_ID_REQUIRED:t('Indica um nome e o nodeId público de 64 caracteres hexadecimais mostrado pelo nó.','Enter a name and the 64-character hexadecimal public nodeId shown by the node.'),PUBLIC_WSS_HOSTNAME_REQUIRED:t('A candidatura exige um hostname público WSS com certificado válido. Localhost e endereços de rede privada não são nós públicos.','An application requires a public WSS hostname with a valid certificate. Localhost and private network addresses are not public nodes.'),PEER_REQUIRES_WSS_OR_LOCAL_WS:t('Usa um endereço wss://…/peer, sem credenciais, parâmetros ou fragmentos.','Use a wss://…/peer endpoint without credentials, query parameters or fragments.'),INVALID_PUBLIC_PROFILE_JSON:t('O perfil não é JSON válido. Não coles tokens, chaves ou seeds.','The profile is not valid JSON. Do not paste tokens, keys or seeds.'),TESTNET_PROFILE_REQUIRED:t('Esta entrada aceita apenas perfis Testnet-10 no formato versão 1.','This entry accepts only Testnet-10 profiles in format version 1.'),DIRECTORY_IDENTITY_CONFLICT:t('Esse endereço ou identidade já pertence a outro perfil aprovado.','That endpoint or identity belongs to another reviewed profile.')})[error.message]||error.message;}
