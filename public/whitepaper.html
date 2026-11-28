@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="pt" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaspa CellCloud · Whitepaper</title>
+<meta name="description" content="Kaspa CellCloud whitepaper: verificable storage, publication protocol, authorship, payments, security and limits. Testnet-10, version 1.0.">
+<link rel="icon" href="/logo-color.png">
+<link rel="stylesheet" href="/whitepaper.css">
+</head>
+<body>
+<header class="wp-header">
+  <a class="wp-brand" href="/" aria-label="Kaspa CellCloud">
+    <img src="/brand/cellcloud-nova-symbol-flat.png" alt="">
+    <span><strong>Kaspa CellCloud</strong><span>WHITEPAPER · V1.0 · NOV 2026</span></span>
+  </a>
+  <span class="wp-header-spacer"></span>
+  <div class="wp-actions" role="group" aria-label="Language">
+    <button class="wp-action" type="button" data-lang="pt" aria-pressed="true">PT</button>
+    <button class="wp-action" type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="wp-actions">
+    <button class="wp-action" type="button" id="wp-theme" aria-label="Toggle theme">◐</button>
+    <button class="wp-action" type="button" onclick="window.print()">Imprimir / PDF</button>
+    <a class="wp-action" href="/#documentation">Documentação ↗</a>
+  </div>
+</header>
+
+<div class="wp-layout">
+  <aside class="wp-toc" aria-label="Índice">
+    <span>Índice / Contents</span>
+    <nav id="wp-toc-list"></nav>
+  </aside>
+
+  <main class="wp-paper">
+    <article class="wp-article" data-lang="pt" lang="pt">
+      <span class="wp-kicker">KASPA CELLCLOUD · DOCUMENTO TÉCNICO</span>
+      <h1 class="wp-title">Armazenamento verificável com liquidação na Kaspa.</h1>
+      <p class="wp-subtitle">Publicação, recuperação e autoria de conteúdo digital sem confiar o ficheiro à blockchain.</p>
+      <div class="wp-meta"><span>Versão 1.0</span><span>Novembro de 2026</span><span>Testnet-10</span><span>Piloto · Mainnet desativada</span></div>
+
+      <div class="wp-abstract"><strong>Resumo</strong><p>A Kaspa CellCloud é um protocolo experimental para publicar, versionar e recuperar conteúdo digital de forma verificável. O browser divide cada ficheiro em células de 128 KiB, codifica-as com Reed–Solomon 10+20 e distribui-as por nós de armazenamento independentes. Um manifesto SHA-256 liga nomes, tamanhos, hashes e provas Merkle. A rede Kaspa Testnet-10 regista o pagamento e o compromisso do manifesto, mas não armazena os bytes. Uma cadeia de mensagens KIP-5 assinada pelo autor resolve um link estável para a revisão ativa e autoriza UPDATE e ROLLBACK. O desenho separa assinatura, envio e confirmação, isola cada publicação numa origem própria e mantém o utilizador no controlo das chaves. Mainnet, retenção garantida, Proof of Retrievability e recompensas automáticas para operadores permanecem fora do âmbito desta versão.</p></div>
+
+      <h2 id="pt-problem">1. O problema</h2>
+      <p>A publicação na web depende hoje de servidores cuja disponibilidade, integridade e longevidade não são verificáveis pelo leitor. Um link pode deixar de responder porque o fornecedor encerrou, porque o domínio expirou ou porque o conteúdo foi alterado sem qualquer prova pública. As blockchains resolvem parte do problema de compromisso, mas não são um meio eficiente de guardar ficheiros: o custo, o tamanho dos blocos e a permanência do estado não foram desenhados para armazenamento de dados arbitrários.</p>
+      <p>A CellCloud separa duas funções que costumam estar juntas: <strong>guardar bytes</strong> e <strong>registar compromissos</strong>. Os bytes ficam em nós de armazenamento; a Kaspa regista o pagamento e o compromisso criptográfico do manifesto. O leitor pode reconstruir o conteúdo e compará-lo com o compromisso sem confiar no operador do nó.</p>
+
+      <h2 id="pt-principles">2. Princípios de desenho</h2>
+      <ul>
+        <li><strong>Verificar cada byte.</strong> Cada célula, faixa e ficheiro tem hashes próprios. A reconstrução termina com SHA-256 antes de o conteúdo ser apresentado ou guardado.</li>
+        <li><strong>Não confiar no servidor.</strong> O browser calcula o manifesto, verifica as provas e valida a transação. O nó não decide o que é conteúdo válido.</li>
+        <li><strong>Separar responsabilidades.</strong> A carteira assina, a Kaspa liquida, o nó guarda e o visualizador apresenta. Nenhuma peça recebe mais autoridade do que precisa.</li>
+        <li><strong>Público por omissão, privado por cifra.</strong> Uma publicação pública é pública. A privacidade dos Cofres vem de cifra no browser, não de uma promessa de acesso.</li>
+        <li><strong>Limites explícitos.</strong> O protocolo distingue o que está implementado do que é experimental. A documentação faz parte do produto.</li>
+      </ul>
+
+      <h2 id="pt-architecture">3. Arquitetura do sistema</h2>
+      <p>O fluxo de uma publicação atravessa quatro fronteiras: o browser, o codificador, os nós CellCloud e a rede Kaspa. Cada fronteira tem uma responsabilidade e um conjunto de provas.</p>
+      <figure class="wp-figure">
+        <div class="wp-flow">
+          <div><strong>BROWSER</strong><span>Lê o ficheiro, inspeciona o ZIP, calcula hashes e prepara a transação.</span></div>
+          <div><strong>CODIFICADOR</strong><span>Divide em faixas de 1,25 MiB e produz 30 células de 128 KiB por faixa.</span></div>
+          <div><strong>NÓS CELLCLOUD</strong><span>Guardam células, manifestos e recibos; confirmam tamanho e SHA-256.</span></div>
+          <div><strong>KASPA</strong><span>Confirma o pagamento e o compromisso do manifesto; não guarda o ficheiro.</span></div>
+        </div>
+        <figcaption>Figura 1 — Percurso de uma publicação. Os bytes nunca entram na blockchain.</figcaption>
+      </figure>
+      <p>O browser comunica com os nós por WebSocket seguro (WSS) e com a Kaspa por wRPC. A identidade do nó é uma chave Ed25519 separada da carteira do utilizador. A carteira nunca exporta a seed ou a chave privada para a aplicação; a assinatura acontece na extensão.</p>
+
+      <h2 id="pt-content">4. Modelo de conteúdo e verificação</h2>
+      <p>O ficheiro é processado em faixas de até 1,25 MiB. Cada faixa é dividida em dez partes de dados e codificada em trinta células de 128 KiB: dez de dados e vinte de paridade. Quaisquer dez posições válidas reconstroem a faixa. O manifesto guarda nomes, tamanhos, hashes, faixas e o modo de apresentação (site, ficheiros ou cofre). O identificador do manifesto é um SHA-256 de 256 bits.</p>
+      <div class="wp-params">
+        <div><strong>Célula</strong><span>128 KiB</span></div>
+        <div><strong>Faixa</strong><span>até 1,25 MiB</span></div>
+        <div><strong>Código</strong><span>Reed–Solomon 10+20</span></div>
+        <div><strong>Reconstrução</strong><span>quaisquer 10 posições válidas</span></div>
+        <div><strong>Manifesto</strong><span>SHA-256 de 256 bits</span></div>
+        <div><strong>Prova</strong><span>Merkle por faixa + raiz agregada</span></div>
+      </div>
+      <p>A verificação acontece em três níveis: célula, faixa e ficheiro. O nó confirma o tamanho e o hash de cada célula. O browser verifica a prova Merkle e reconstrói a faixa. No fim, o SHA-256 do ficheiro reconstruído é comparado com o manifesto. Se qualquer etapa falhar, o conteúdo não é apresentado como verificado.</p>
+      <div class="wp-note"><strong>O que o hash prova</strong><p>O hash prova que os bytes reconstruídos correspondem ao compromisso. Não prova quem publicou, se o nó vai guardar o conteúdo no futuro ou se existe uma cópia noutro local. Essas propriedades dependem da autoria, da replicação e das garantias operacionais descritas abaixo.</p></div>
+
+      <h2 id="pt-storage">5. Armazenamento, nós e replicação</h2>
+      <p>Os nós CellCloud são operados de forma independente. Guardam células endereçadas por conteúdo, manifestos e recibos. Cada nó tem uma identidade Ed25519, uma quota de disco e uma lista explícita de origens autorizadas. Um nó público exige um endpoint WSS com TLS válido. Um nó privado corre em loopback e usa um token de operador local.</p>
+      <p>A replicação é opcional e configurada entre pares. Um nó pode replicar cópias completas para até três peers, com identidades fixadas. A replicação é assíncrona: a confirmação de um upload não é um acknowledgement de quórum entre nós. O piloto não implementa consenso global, resolução de conflitos entre operadores, retenção contratual ou Proof of Retrievability.</p>
+      <div class="wp-note is-warning"><strong>Disponibilidade não é permanência</strong><p>Uma publicação abre enquanto existirem nós acessíveis com as células necessárias. A app verifica a disponibilidade, mas não promete retenção perpétua. O link estável e o manifesto continuam verificáveis; a sua abertura depende da rede de armazenamento.</p></div>
+
+      <h2 id="pt-protocol">6. Protocolo de publicação</h2>
+      <p>O protocolo é sequencial e cada passo tem uma consequência distinta:</p>
+      <ol>
+        <li><strong>Inspeção local.</strong> O browser lê o ficheiro e valida a estrutura do ZIP. Nada é enviado.</li>
+        <li><strong>Plano.</strong> O Deploy P2P calcula o plano pelo tamanho do ficheiro ou ZIP enviado. Nos Cofres, conta o envelope cifrado. Os limites de conteúdo expandido são verificados em separado. O preço, a taxa e a divisão 95/5 são apresentados.</li>
+        <li><strong>Codificação.</strong> O ficheiro é dividido e codificado em células. O manifesto e a raiz Merkle são calculados.</li>
+        <li><strong>Upload e verificação.</strong> O nó guarda as células, confirma tamanho e hash e devolve provas. O conteúdo fica staged, não público.</li>
+        <li><strong>Revisão e assinatura.</strong> O utilizador revê o plano e assina a transação na carteira. Assinar não envia.</li>
+        <li><strong>Envio explícito.</strong> A app regista a intenção de envio antes de submeter ao RPC. Pedidos repetidos são recusados.</li>
+        <li><strong>Confirmação.</strong> O ID tem de aparecer numa cadeia aceite e passarem pelo menos dez blocos.</li>
+        <li><strong>Autoria.</strong> Uma assinatura KIP-5 liga o autor, o manifesto e a revisão. Só então o link estável aponta para a nova versão.</li>
+      </ol>
+
+      <h2 id="pt-payments">7. Pagamentos e liquidação</h2>
+      <p>Os pagamentos usam tKAS de Testnet-10. A divisão é fixa: 95% para a pool, 5% para a tesouraria, mais a taxa de rede. O fee cap do piloto é 0,1 KAS. A transação inclui o compromisso do manifesto e é verificada independentemente pelo browser e pelo nó.</p>
+      <div class="wp-table-wrap"><table class="wp-table"><caption style="caption-side:top;text-align:left;padding:10px 12px;font:9px ui-monospace,monospace;color:var(--wp-muted);text-transform:uppercase;letter-spacing:1px">Planos de Deploy</caption><thead><tr><th>Plano</th><th>Limite</th><th>Preço</th></tr></thead><tbody><tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB</td></tr></tbody></table></div>
+      <p>O UPDATE tem preços próprios: 10 tKAS até 100 MiB, 50 até 500 MiB, 100 até 1 GiB, 150 até 2 GiB e +50 por GiB adicional. Um ROLLBACK não pede novo pagamento. A pool é um endereço de teste: não é um contrato de remuneração automática dos operadores.</p>
+
+      <h2 id="pt-authorship">8. Autoria, links estáveis e versões</h2>
+      <p>O formato <code>cellcloud-peer-head</code> é uma cadeia de mensagens KIP-5/Schnorr. Cada registo assina a rede, a operação, o nome, a raiz original, o manifesto, o autor, a revisão, a transação e o hash da prova anterior. CREATE começa na revisão 1. UPDATE exige o mesmo autor, nome, origem e revisão anterior. ROLLBACK acrescenta uma revisão que aponta para um manifesto já pago do mesmo histórico.</p>
+      <figure class="wp-figure">
+        <div class="wp-timeline">
+          <div><strong>CREATE · r1</strong><span>Primeiro manifesto e raiz original. O link estável fica associado ao autor.</span></div>
+          <div><strong>UPDATE · r2</strong><span>Novo upload e novo pagamento. A assinatura do autor ativa a revisão 2.</span></div>
+          <div><strong>ROLLBACK · r3</strong><span>Reaponta para a revisão 1. Sem novo pagamento; o histórico mantém-se.</span></div>
+          <div><strong>UPDATE · r4</strong><span>A próxima revisão continua a cadeia. A revisão mais alta válida ganha.</span></div>
+        </div>
+        <figcaption>Figura 2 — Revisões assinadas sobre a mesma raiz. O link estável não muda.</figcaption>
+      </figure>
+      <p>O link estável contém a raiz original, a chave pública do autor e os peers com identidade fixada. O visualizador verifica a cadeia completa antes de escolher o manifesto. Ramos divergentes são sinalizados e regressões silenciosas são recusadas com <code>VERSION_CONSISTENCY_ERROR</code>. O limite atual é de 128 revisões por aplicação e 128 aplicações por nó.</p>
+
+      <h2 id="pt-retrieval">9. Recuperação, explorador e visualizador</h2>
+      <p>O browser reconstrói cada faixa a partir de quaisquer dez posições válidas, verifica a prova Merkle e compara o SHA-256 final. Só depois entrega o conteúdo ao explorador ou ao visualizador. Descarregamentos acima de 64 MiB usam gravação direta para disco em Chrome/Edge; ficheiros menores podem usar Blob.</p>
+      <p>Um ZIP com <code>index.html</code> na raiz abre como site num visualizador isolado, numa origem própria por publicação. Um ZIP sem <code>index.html</code> abre no explorador de ficheiros, com lista pesquisável, pré-visualização de imagens, vídeo/áudio, texto UTF-8 e PDF, e download do ZIP original. HTML, JavaScript e SVG não são executados no explorador.</p>
+      <ul>
+        <li>O visualizador aplica CSP sandbox, <code>nosniff</code> e uma política de recursos restrita ao bundle verificado.</li>
+        <li>O código publicado não tem acesso à carteira, ao token do operador ou aos fatores dos Cofres.</li>
+        <li>APIs externas por CORS continuam disponíveis, mas não são verificadas pela Merkle root.</li>
+        <li>Limites: ZIP com 1.000 entradas, diretório central de 4 MiB, site expandido de 500 MiB e 64 MiB por recurso; PDF de 32 MiB, 1.000 páginas e 8 milhões de pixels por canvas.</li>
+      </ul>
+
+      <h2 id="pt-privacy">10. Privacidade e Cofres</h2>
+      <p>Os Cofres são um modo experimental para ficheiros privados. O conteúdo e os metadados são cifrados no browser com AES-256-GCM, tags de 128 bits, IVs aleatórios e cabeçalho autenticado. A chave combina PBKDF2-SHA-256 com 600.000 iterações, HKDF-SHA-256 e uma assinatura KIP-5 reproduzível. A palavra-passe tem pelo menos 12 caracteres e o limite é 500 MiB, incluindo o envelope cifrado.</p>
+      <p>O formato público expõe proprietário, salts, IVs, tamanho, identidade da carteira e existência do conteúdo. Nomes, tipo original e bytes em claro ficam cifrados. KasWare é o caminho validado nesta versão; Kastle é recusada antes de pedir o fator secreto e Kaspire ainda não tem derivação reproduzível validada. Não existe chave de recuperação que contorne os dois fatores.</p>
+      <div class="wp-note is-warning"><strong>Segredo de decifragem</strong><p>A assinatura KIP-5 usada nos Cofres é tratada como segredo. Não é uma autorização pública normal. Um frontend ou uma extensão comprometidos podem capturar os fatores durante o uso; o modo não protege contra malware, captura de ecrã ou aprovação num site malicioso.</p></div>
+
+      <h2 id="pt-security">11. Modelo de segurança</h2>
+      <div class="wp-table-wrap"><table class="wp-table"><thead><tr><th>Ativo</th><th>Proteção</th><th>Limite</th></tr></thead><tbody>
+        <tr><td>Chave privada da carteira</td><td>Permanece na extensão; a app só recebe assinaturas.</td><td>Extensão comprometida ou site malicioso podem enganar o utilizador.</td></tr>
+        <tr><td>Bytes públicos</td><td>Hash, Merkle e SHA-256 detetam corrupção.</td><td>Qualquer pessoa com o link pode descarregar o conteúdo.</td></tr>
+        <tr><td>Conteúdo dos Cofres</td><td>AES-256-GCM com dois fatores.</td><td>Metadados e existência são visíveis; não há recuperação sem fatores.</td></tr>
+        <tr><td>Identidade do nó</td><td>Ed25519, handshake assinado e pinning.</td><td>Não prova honestidade futura nem retenção.</td></tr>
+        <tr><td>Visualizador</td><td>Origem isolada, CSP sandbox e sem acesso à carteira.</td><td>APIs externas e código de terceiros não são auditados.</td></tr>
+        <tr><td>Pagamento</td><td>Revisão, SIGHASH_ALL, verificação nativa e 10 blocos.</td><td>10 blocos é política do piloto, não finalidade económica.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="pt-economics">12. Economia e incentivos</h2>
+      <p>O piloto tem preços por tamanho e uma divisão fixa 95/5, mas não tem ainda uma economia de armazenamento completa. Os 95% vão para um endereço de pool; não são distribuídos automaticamente pelos operadores. Não existe Proof of Retrievability, contrato de retenção, seguro, escrow ou mecanismo de penalização. A contribuição dos operadores é voluntária e a disponibilidade é observada, não garantida.</p>
+      <p>Uma economia completa exige responder a três perguntas: como provar que um nó ainda guarda o conteúdo, como remunerar esse serviço de forma verificável e como resolver conflitos sem um operador central. Estas questões estão identificadas no roteiro e não são apresentadas como resolvidas.</p>
+
+      <h2 id="pt-limits">13. Limitações e roteiro</h2>
+      <ul>
+        <li><strong>Mainnet desativada.</strong> Apenas Testnet-10; não há destinos mainnet auditados.</li>
+        <li><strong>Sem auditoria independente.</strong> O codec, o SDK, o protocolo de autoria e os Cofres não foram auditados por terceiros.</li>
+        <li><strong>Sem retenção garantida.</strong> Não há PoR, contrato de armazenamento ou recompensa automática.</li>
+        <li><strong>Sem validação WAN.</strong> Os testes principais correm em ambiente local; máquinas e redes independentes ainda não foram validadas.</li>
+        <li><strong>Sem consenso global.</strong> A réplica é assíncrona e não há resolução de conflitos entre operadores.</li>
+        <li><strong>Sem privacidade de metadados.</strong> Tamanho, carteira e existência do conteúdo são observáveis.</li>
+      </ul>
+      <p>O roteiro inclui auditoria, PoR, incentivos, retenção, resolução de conflitos, validação WAN, melhoria da experiência móvel e preparação de mainnet. Nenhum destes itens deve ser inferido como concluído a partir deste documento.</p>
+
+      <h2 id="pt-conclusion">14. Conclusão</h2>
+      <p>A CellCloud demonstra uma separação viável entre armazenamento verificável e liquidação na Kaspa. O ficheiro não precisa de entrar na blockchain para ser verificável; o compromisso e o pagamento podem estar on-chain, enquanto os bytes permanecem numa rede de nós. A autoria assinada acrescenta uma noção de continuidade: o mesmo link pode evoluir por revisões sem perder a raiz original.</p>
+      <p>O valor do piloto está tanto no que funciona como no que admite não estar resolvido. Retenção, incentivos, auditoria e mainnet são problemas abertos. A documentação e o próprio produto tratam essa distinção como requisito, não como nota de rodapé.</p>
+
+      <h2 id="pt-references">Referências</h2>
+      <ol class="wp-refs">
+        <li>Kaspa, rede e documentação oficial — <a href="https://kaspa.org" target="_blank" rel="noopener noreferrer">kaspa.org</a></li>
+        <li>Kaspa Rusty implementation — <a href="https://github.com/kaspanet/rusty-kaspa" target="_blank" rel="noopener noreferrer">github.com/kaspanet/rusty-kaspa</a></li>
+        <li>KIP-5, message signing — <a href="https://github.com/kaspanet/kips" target="_blank" rel="noopener noreferrer">github.com/kaspanet/kips</a></li>
+        <li>I. Reed e G. Solomon, “Polynomial Codes over Certain Finite Fields”, 1960.</li>
+        <li>Mozilla PDF.js — <a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">mozilla.github.io/pdf.js</a></li>
+        <li>W3C, Content Security Policy Level 3 — <a href="https://www.w3.org/TR/CSP3/" target="_blank" rel="noopener noreferrer">w3.org/TR/CSP3</a></li>
+        <li>Documentação operacional CellCloud — <a href="https://github.com/bananaishere/kaspacellcloud/tree/main/docs" target="_blank" rel="noopener noreferrer">github.com/bananaishere/kaspacellcloud/docs</a></li>
+      </ol>
+
+      <h2 id="pt-appendix">Apêndice · Parâmetros</h2>
+      <div class="wp-params">
+        <div><strong>Rede</strong><span>Kaspa Testnet-10</span></div>
+        <div><strong>Mainnet</strong><span>Desativada</span></div>
+        <div><strong>Célula</strong><span>128 KiB</span></div>
+        <div><strong>Faixa</strong><span>1,25 MiB</span></div>
+        <div><strong>Código</strong><span>Reed–Solomon 10+20</span></div>
+        <div><strong>Confirmações</strong><span>10 blocos</span></div>
+        <div><strong>Divisão</strong><span>95% pool · 5% tesouraria</span></div>
+        <div><strong>Fee cap</strong><span>0,1 KAS</span></div>
+        <div><strong>Upload</strong><span>5 GiB</span></div>
+        <div><strong>Cofres</strong><span>500 MiB</span></div>
+        <div><strong>Revisões</strong><span>128 por aplicação</span></div>
+        <div><strong>Replicação</strong><span>até 3 peers</span></div>
+      </div>
+      <p class="wp-end">Kaspa CellCloud · Whitepaper v1.0 · Novembro de 2026 · Documento de piloto. Este documento não constitui uma oferta financeira, garantia de armazenamento ou promessa de retorno.</p>
+    </article>
+
+    <article class="wp-article" data-lang="en" lang="en" hidden>
+      <span class="wp-kicker">KASPA CELLCLOUD · TECHNICAL PAPER</span>
+      <h1 class="wp-title">Verifiable storage settled on Kaspa.</h1>
+      <p class="wp-subtitle">Publishing, retrieving and authoring digital content without handing the file to a blockchain.</p>
+      <div class="wp-meta"><span>Version 1.0</span><span>November 2026</span><span>Testnet-10</span><span>Pilot · Mainnet disabled</span></div>
+
+      <div class="wp-abstract"><strong>Abstract</strong><p>Kaspa CellCloud is an experimental protocol for publishing, versioning and retrieving digital content verifiably. The browser splits each file into 128 KiB cells, encodes them with Reed–Solomon 10+20 and distributes them across independent storage nodes. A SHA-256 manifest binds names, sizes, hashes and Merkle proofs. The Kaspa Testnet-10 network records the payment and the manifest commitment, but does not store the bytes. A chain of KIP-5 messages signed by the author resolves a stable link to the active revision and authorises UPDATE and ROLLBACK. The design separates signature, submission and confirmation, isolates every publication on its own origin, and keeps the user in control of the keys. Mainnet, guaranteed retention, Proof of Retrievability and automatic operator rewards remain outside this version’s scope.</p></div>
+
+      <h2 id="en-problem">1. The problem</h2>
+      <p>Publishing on the web still depends on servers whose availability, integrity and longevity the reader cannot verify. A link may stop responding because the provider closed, the domain expired, or the content changed without any public proof. Blockchains solve part of the commitment problem, but they are not an efficient medium for storing files: cost, block size and state permanence were not designed for arbitrary data.</p>
+      <p>CellCloud separates two functions that are usually coupled: <strong>storing bytes</strong> and <strong>recording commitments</strong>. Bytes stay on storage nodes; Kaspa records the payment and the cryptographic commitment of the manifest. A reader can reconstruct the content and compare it with the commitment without trusting the node operator.</p>
+
+      <h2 id="en-principles">2. Design principles</h2>
+      <ul>
+        <li><strong>Verify every byte.</strong> Every cell, stripe and file has its own hashes. Reconstruction ends with SHA-256 before content is presented or saved.</li>
+        <li><strong>Do not trust the server.</strong> The browser computes the manifest, verifies proofs and validates the transaction. The node does not decide what valid content is.</li>
+        <li><strong>Separate responsibilities.</strong> The wallet signs, Kaspa settles, the node stores, and the viewer presents. No component receives more authority than it needs.</li>
+        <li><strong>Public by default, private by encryption.</strong> A public publication is public. Vault privacy comes from browser encryption, not from an access promise.</li>
+        <li><strong>Explicit limits.</strong> The protocol distinguishes what is implemented from what is experimental. Documentation is part of the product.</li>
+      </ul>
+
+      <h2 id="en-architecture">3. System architecture</h2>
+      <p>A publication crosses four boundaries: the browser, the encoder, the CellCloud nodes and the Kaspa network. Each boundary has a responsibility and a set of proofs.</p>
+      <figure class="wp-figure">
+        <div class="wp-flow">
+          <div><strong>BROWSER</strong><span>Reads the file, inspects the ZIP, computes hashes and prepares the transaction.</span></div>
+          <div><strong>ENCODER</strong><span>Splits into 1.25 MiB stripes and produces 30 cells of 128 KiB per stripe.</span></div>
+          <div><strong>CELLCLOUD NODES</strong><span>Store cells, manifests and receipts; confirm size and SHA-256.</span></div>
+          <div><strong>KASPA</strong><span>Confirms the payment and manifest commitment; does not store the file.</span></div>
+        </div>
+        <figcaption>Figure 1 — Publication path. Bytes never enter the blockchain.</figcaption>
+      </figure>
+      <p>The browser talks to nodes over secure WebSocket (WSS) and to Kaspa over wRPC. Node identity is an Ed25519 key separate from the user’s wallet. The wallet never exports its seed or private key to the application; signing happens inside the extension.</p>
+
+      <h2 id="en-content">4. Content model and verification</h2>
+      <p>A file is processed in stripes of up to 1.25 MiB. Each stripe is split into ten data parts and encoded into thirty cells of 128 KiB: ten data and twenty parity. Any ten valid positions reconstruct the stripe. The manifest stores names, sizes, hashes, stripes and presentation mode (site, files or vault). The manifest identifier is a 256-bit SHA-256.</p>
+      <div class="wp-params">
+        <div><strong>Cell</strong><span>128 KiB</span></div>
+        <div><strong>Stripe</strong><span>up to 1.25 MiB</span></div>
+        <div><strong>Code</strong><span>Reed–Solomon 10+20</span></div>
+        <div><strong>Reconstruction</strong><span>any 10 valid positions</span></div>
+        <div><strong>Manifest</strong><span>256-bit SHA-256</span></div>
+        <div><strong>Proof</strong><span>per-stripe Merkle + aggregate root</span></div>
+      </div>
+      <p>Verification happens at three levels: cell, stripe and file. The node confirms the size and hash of every cell. The browser verifies the Merkle proof and reconstructs the stripe. Finally, the SHA-256 of the reconstructed file is compared with the manifest. If any step fails, the content is not presented as verified.</p>
+      <div class="wp-note"><strong>What the hash proves</strong><p>The hash proves that the reconstructed bytes match the commitment. It does not prove who published them, whether a node will keep the content in the future, or whether another copy exists. Those properties depend on authorship, replication and the operational guarantees described below.</p></div>
+
+      <h2 id="en-storage">5. Storage, nodes and replication</h2>
+      <p>CellCloud nodes are independently operated. They store content-addressed cells, manifests and receipts. Each node has an Ed25519 identity, a disk quota and an explicit origin allowlist. A public node requires a WSS endpoint with a valid TLS certificate. A private node runs on loopback and uses a local operator token.</p>
+      <p>Replication is optional and configured between peers. A node can replicate full copies to up to three peers with pinned identities. Replication is asynchronous: an upload confirmation is not a quorum acknowledgement between nodes. The pilot has no global consensus, cross-operator conflict resolution, contractual retention or Proof of Retrievability.</p>
+      <div class="wp-note is-warning"><strong>Availability is not permanence</strong><p>A publication opens while reachable nodes hold the required cells. The app checks availability, but does not promise perpetual retention. The stable link and manifest remain verifiable; opening them depends on the storage network.</p></div>
+
+      <h2 id="en-protocol">6. Publication protocol</h2>
+      <p>The protocol is sequential and every step has a distinct consequence:</p>
+      <ol>
+        <li><strong>Local inspection.</strong> The browser reads the file and validates ZIP structure. Nothing is uploaded.</li>
+        <li><strong>Tier.</strong> P2P Deploy uses the uploaded file or ZIP size. Vaults use the encrypted envelope size. Expanded content limits are checked separately. Price, fee and the 95/5 split are shown.</li>
+        <li><strong>Encoding.</strong> The file is split and encoded into cells. The manifest and Merkle root are computed.</li>
+        <li><strong>Upload and verification.</strong> The node stores cells, confirms size and hash, and returns proofs. Content remains staged, not public.</li>
+        <li><strong>Review and signature.</strong> The user reviews the plan and signs the transaction in the wallet. Signing does not submit.</li>
+        <li><strong>Explicit submission.</strong> The app records submission intent before sending to RPC. Repeated requests are refused.</li>
+        <li><strong>Confirmation.</strong> The ID must appear in an accepted chain and at least ten blocks must follow.</li>
+        <li><strong>Authorship.</strong> A KIP-5 signature binds author, manifest and revision. Only then does the stable link point to the new version.</li>
+      </ol>
+
+      <h2 id="en-payments">7. Payments and settlement</h2>
+      <p>Payments use Testnet-10 tKAS. The split is fixed: 95% to the pool, 5% to the treasury, plus the network fee. The pilot fee cap is 0.1 KAS. The transaction includes the manifest commitment and is independently verified by the browser and the node.</p>
+      <div class="wp-table-wrap"><table class="wp-table"><caption style="caption-side:top;text-align:left;padding:10px 12px;font:9px ui-monospace,monospace;color:var(--wp-muted);text-transform:uppercase;letter-spacing:1px">Deploy tiers</caption><thead><tr><th>Tier</th><th>Limit</th><th>Price</th></tr></thead><tbody><tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB</td></tr></tbody></table></div>
+      <p>UPDATE has its own pricing: 10 tKAS up to 100 MiB, 50 up to 500 MiB, 100 up to 1 GiB, 150 up to 2 GiB and +50 per additional GiB. ROLLBACK requests no new payment. The pool is a test address: it is not an automatic operator-reward contract.</p>
+
+      <h2 id="en-authorship">8. Authorship, stable links and versions</h2>
+      <p>The <code>cellcloud-peer-head</code> format is a chain of KIP-5/Schnorr messages. Every record signs the network, operation, name, original root, manifest, author, revision, transaction and previous-proof hash. CREATE starts at revision 1. UPDATE requires the same author, name, origin and previous revision. ROLLBACK appends a revision pointing to an already paid manifest in the same history.</p>
+      <figure class="wp-figure">
+        <div class="wp-timeline">
+          <div><strong>CREATE · r1</strong><span>First manifest and original root. The stable link is bound to the author.</span></div>
+          <div><strong>UPDATE · r2</strong><span>New upload and new payment. The author signature activates revision 2.</span></div>
+          <div><strong>ROLLBACK · r3</strong><span>Points back to revision 1. No new payment; history is preserved.</span></div>
+          <div><strong>UPDATE · r4</strong><span>The next revision continues the chain. The highest valid revision wins.</span></div>
+        </div>
+        <figcaption>Figure 2 — Signed revisions over the same root. The stable link does not change.</figcaption>
+      </figure>
+      <p>The stable link contains the original root, the author’s public key and peers with pinned identities. The viewer verifies the full chain before selecting a manifest. Divergent branches are flagged and silent regressions are refused with <code>VERSION_CONSISTENCY_ERROR</code>. The current limit is 128 revisions per application and 128 applications per node.</p>
+
+      <h2 id="en-retrieval">9. Retrieval, explorer and viewer</h2>
+      <p>The browser reconstructs every stripe from any ten valid positions, verifies the Merkle proof and compares the final SHA-256. Only then does it hand content to the explorer or viewer. Downloads above 64 MiB use direct-to-disk saving in Chrome/Edge; smaller files may use Blob.</p>
+      <p>A ZIP with <code>index.html</code> at the root opens as a site in an isolated viewer on its own origin per publication. A ZIP without <code>index.html</code> opens in the file explorer with a searchable list, image/video/audio/text/PDF previews and download of the original ZIP. HTML, JavaScript and SVG are not executed in the explorer.</p>
+      <ul>
+        <li>The viewer applies CSP sandbox, <code>nosniff</code> and a resource policy restricted to the verified bundle.</li>
+        <li>Published code has no access to the wallet, the operator token or Vault factors.</li>
+        <li>External CORS APIs remain available but are not covered by the Merkle root.</li>
+        <li>Limits: 1,000 ZIP entries, 4 MiB central directory, 500 MiB expanded site and 64 MiB per resource; PDF 32 MiB, 1,000 pages and 8 million pixels per canvas.</li>
+      </ul>
+
+      <h2 id="en-privacy">10. Privacy and Vaults</h2>
+      <p>Vaults are an experimental mode for private files. Content and metadata are encrypted in the browser with AES-256-GCM, 128-bit tags, random IVs and an authenticated header. The key combines PBKDF2-SHA-256 with 600,000 iterations, HKDF-SHA-256 and a reproducible KIP-5 signature. Passwords have at least 12 characters and the limit is 500 MiB, including the encrypted envelope.</p>
+      <p>The public format exposes owner, salts, IVs, size, wallet identity and existence of the content. Names, original type and plaintext bytes remain encrypted. KasWare is the validated path in this version; Kastle is refused before requesting the secret factor and Kaspire does not yet have validated reproducible derivation. No recovery key bypasses both factors.</p>
+      <div class="wp-note is-warning"><strong>Decryption secret</strong><p>The KIP-5 signature used by Vaults is treated as a secret. It is not a normal public authorisation. A compromised frontend or extension can capture factors during use; this mode does not protect against malware, screen capture or approval on a malicious site.</p></div>
+
+      <h2 id="en-security">11. Security model</h2>
+      <div class="wp-table-wrap"><table class="wp-table"><thead><tr><th>Asset</th><th>Protection</th><th>Limit</th></tr></thead><tbody>
+        <tr><td>Wallet private key</td><td>Stays in the extension; the app only receives signatures.</td><td>A compromised extension or malicious site can mislead the user.</td></tr>
+        <tr><td>Public bytes</td><td>Hash, Merkle and SHA-256 detect corruption.</td><td>Anyone with the link can download the content.</td></tr>
+        <tr><td>Vault content</td><td>AES-256-GCM with two factors.</td><td>Metadata and existence are visible; no recovery without factors.</td></tr>
+        <tr><td>Node identity</td><td>Ed25519, signed handshake and pinning.</td><td>Does not prove future honesty or retention.</td></tr>
+        <tr><td>Viewer</td><td>Isolated origin, CSP sandbox and no wallet access.</td><td>External APIs and third-party code are not audited.</td></tr>
+        <tr><td>Payment</td><td>Review, SIGHASH_ALL, native verification and 10 blocks.</td><td>10 blocks is pilot policy, not economic finality.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="en-economics">12. Economics and incentives</h2>
+      <p>The pilot has size-based pricing and a fixed 95/5 split, but not a complete storage economy. The 95% go to a pool address; they are not automatically distributed to operators. There is no Proof of Retrievability, retention contract, insurance, escrow or penalty mechanism. Operator contribution is voluntary and availability is observed, not guaranteed.</p>
+      <p>A complete economy must answer three questions: how to prove that a node still holds the content, how to reward that service verifiably and how to resolve conflicts without a central operator. These questions are on the roadmap and are not presented as solved.</p>
+
+      <h2 id="en-limits">13. Limitations and roadmap</h2>
+      <ul>
+        <li><strong>Mainnet disabled.</strong> Testnet-10 only; there are no audited mainnet destinations.</li>
+        <li><strong>No independent audit.</strong> The codec, SDK, authorship protocol and Vaults have not been reviewed by third parties.</li>
+        <li><strong>No guaranteed retention.</strong> There is no PoR, storage contract or automatic reward.</li>
+        <li><strong>No WAN validation.</strong> Main tests run locally; independent machines and networks have not been validated.</li>
+        <li><strong>No global consensus.</strong> Replication is asynchronous and there is no cross-operator conflict resolution.</li>
+        <li><strong>No metadata privacy.</strong> Size, wallet and existence of content are observable.</li>
+      </ul>
+      <p>The roadmap includes audit, PoR, incentives, retention, conflict resolution, WAN validation, mobile improvements and mainnet preparation. None of these items should be inferred as complete from this document.</p>
+
+      <h2 id="en-conclusion">14. Conclusion</h2>
+      <p>CellCloud demonstrates a viable separation between verifiable storage and Kaspa settlement. A file does not need to enter the blockchain to be verifiable; the commitment and payment can be on-chain while bytes remain in a node network. Signed authorship adds a notion of continuity: the same link can evolve through revisions without losing the original root.</p>
+      <p>The pilot’s value lies as much in what works as in what it admits is unresolved. Retention, incentives, audit and mainnet are open problems. The documentation and the product treat that distinction as a requirement, not a footnote.</p>
+
+      <h2 id="en-references">References</h2>
+      <ol class="wp-refs">
+        <li>Kaspa network and official documentation — <a href="https://kaspa.org" target="_blank" rel="noopener noreferrer">kaspa.org</a></li>
+        <li>Kaspa Rusty implementation — <a href="https://github.com/kaspanet/rusty-kaspa" target="_blank" rel="noopener noreferrer">github.com/kaspanet/rusty-kaspa</a></li>
+        <li>KIP-5, message signing — <a href="https://github.com/kaspanet/kips" target="_blank" rel="noopener noreferrer">github.com/kaspanet/kips</a></li>
+        <li>I. Reed and G. Solomon, “Polynomial Codes over Certain Finite Fields”, 1960.</li>
+        <li>Mozilla PDF.js — <a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">mozilla.github.io/pdf.js</a></li>
+        <li>W3C, Content Security Policy Level 3 — <a href="https://www.w3.org/TR/CSP3/" target="_blank" rel="noopener noreferrer">w3.org/TR/CSP3</a></li>
+        <li>CellCloud operational documentation — <a href="https://github.com/bananaishere/kaspacellcloud/tree/main/docs" target="_blank" rel="noopener noreferrer">github.com/bananaishere/kaspacellcloud/docs</a></li>
+      </ol>
+
+      <h2 id="en-appendix">Appendix · Parameters</h2>
+      <div class="wp-params">
+        <div><strong>Network</strong><span>Kaspa Testnet-10</span></div>
+        <div><strong>Mainnet</strong><span>Disabled</span></div>
+        <div><strong>Cell</strong><span>128 KiB</span></div>
+        <div><strong>Stripe</strong><span>1.25 MiB</span></div>
+        <div><strong>Code</strong><span>Reed–Solomon 10+20</span></div>
+        <div><strong>Confirmations</strong><span>10 blocks</span></div>
+        <div><strong>Split</strong><span>95% pool · 5% treasury</span></div>
+        <div><strong>Fee cap</strong><span>0.1 KAS</span></div>
+        <div><strong>Upload</strong><span>5 GiB</span></div>
+        <div><strong>Vaults</strong><span>500 MiB</span></div>
+        <div><strong>Revisions</strong><span>128 per application</span></div>
+        <div><strong>Replication</strong><span>up to 3 peers</span></div>
+      </div>
+      <p class="wp-end">Kaspa CellCloud · Whitepaper v1.0 · November 2026 · Pilot document. This document is not a financial offer, a storage guarantee or a promise of return.</p>
+    </article>
+  </main>
+</div>
+
+<script>
+(() => {
+  const articles=[...document.querySelectorAll('.wp-article')];
+  const toc=document.getElementById('wp-toc-list');
+  const buttons=[...document.querySelectorAll('[data-lang]')];
+  const theme=document.getElementById('wp-theme');
+  const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}};
+  const save=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+  const queryLanguage=new URLSearchParams(location.search).get('lang');
+  let language=['pt','en'].includes(queryLanguage)?queryLanguage:read('cellcloud-whitepaper-language','pt');
+  if(!['pt','en'].includes(language))language='pt';
+  function buildToc(){
+    const active=articles.find(article=>!article.hidden);
+    if(!active)return;
+    toc.replaceChildren();
+    [...active.querySelectorAll('h2[id]')].forEach((heading,index)=>{
+      const link=document.createElement('a');
+      link.href='#'+heading.id;
+      link.textContent=heading.textContent;
+      if(index>0&&/^(\d+\.|Apêndice|Appendix)/.test(heading.textContent))link.className='';
+      toc.append(link);
+    });
+  }
+  function applyLanguage(next){
+    language=next;
+    document.documentElement.lang=next;
+    articles.forEach(article=>{article.hidden=article.dataset.lang!==next});
+    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===next)));
+    buildToc();save('cellcloud-whitepaper-language',next);
+    try{const url=new URL(location.href);if(next==='en')url.searchParams.set('lang','en');else url.searchParams.delete('lang');history.replaceState(null,'',url);}catch{}
+  }
+  function applyTheme(next){
+    document.documentElement.dataset.theme=next;
+    theme.textContent=next==='dark'?'☀':'◐';
+    save('cellcloud-whitepaper-theme',next);
+  }
+  buttons.forEach(button=>button.addEventListener('click',()=>applyLanguage(button.dataset.lang)));
+  theme.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+  applyTheme(read('cellcloud-whitepaper-theme','light'));
+  applyLanguage(language);
+})();
+</script>
+</body>
+</html>

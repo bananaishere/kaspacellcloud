@@ -2,6 +2,7 @@ import {useContext} from 'react';
 import {createPortal} from 'react-dom';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PAGE_HELP} from './page-help.js';
+import {GuidePage} from './GuidePage.jsx';
 
 const topics=[
  ['deploy','upload','Publicar','Publish'],
@@ -31,34 +32,7 @@ export function PageHelpContent({page}){
 }
 
 export function PageHelp({page}){
- const en=useContext(LanguageContext)==='en';
  const target=document.getElementById('page-help-guide');
  if(page!=='guide'||!target)return null;
- const operatorOnly=window.CELLCLOUD_CONFIG?.communityTestnet===true;
- const sections=operatorOnly?topics.filter(([id])=>id==='nodes'||id==='guide'):topics;
- const example=en?[
-  ['photo.jpg','Files'],['album.zip (photos)','Files → Explorer'],['website.zip with index.html','Apps']
- ]:[
-  ['foto.jpg','Ficheiros'],['album.zip (fotografias)','Ficheiros → Explorador'],['site.zip com index.html','Apps']
- ];
- return createPortal(<>
-  <div className="page-heading"><div><h1>{en?'How it works':'Como funciona'}</h1><p>{en?'Choose a topic to see the steps, examples and troubleshooting.':'Escolhe um tema para veres os passos, exemplos e soluções.'}</p></div></div>
-  {!operatorOnly&&<article className="surface guide-example">
-   <div><h2>{en?'Where does my file go?':'Onde fica o meu ficheiro?'}</h2><p>{en?'Choose the deployment type based on what people should see when they open your link.':'Escolhe o tipo de publicação consoante o que as pessoas devem ver ao abrir o teu link.'}</p></div>
-   <dl>{example.map(([file,destination])=><div key={file}><dt><code>{file}</code></dt><dd>{destination}</dd></div>)}</dl>
-  </article>}
-  <div className="guide-topics">
-   {sections.map(([id,icon,pt,title])=><details key={id} className="surface node-card guide-topic">
-    <summary>
-     <span className="node-setup-symbol"><svg aria-hidden="true"><use href={'#'+icon}/></svg></span>
-     <h2 id={'page-help-title-'+id}>{en?title:pt}</h2>
-     <span className="node-card-chevron" aria-hidden="true">⌄</span>
-    </summary>
-    <div className="node-card-body">
-     <PageHelpContent page={id}/>
-     {id!=='guide'&&<a className="secondary" href={'#'+id}>{en?'Open '+title:'Abrir '+pt}</a>}
-    </div>
-   </details>)}
-  </div>
- </>,target);
+ return createPortal(<GuidePage/>,target);
 }

@@ -3,7 +3,9 @@ import {parseFileViewerLink} from './file-policy.js';
 import {readPublicFiles} from './file-retrieval.js';
 import {prepareBundle} from './resources.js';
 import {renderDrive} from './drive.js';
+import {initViewerTheme} from './theme.js';
 
+initViewerTheme();
 const $=id=>document.getElementById(id);let busy=false,view,loaded,worker,config;
 const text=(pt,en)=>config?.language==='pt'?pt:en;
 async function targetFactory(length){
@@ -13,7 +15,25 @@ async function targetFactory(length){
  return {write:bytes=>writer.write(bytes),finish:async()=>{await writer.close();closed=true;return handle.getFile();},abort:async()=>{if(!closed)await writer.abort().catch(()=>{});await root.removeEntry(name).catch(()=>{});},dispose:()=>root.removeEntry(name).catch(()=>{})};
 }
 async function open(){
- if(busy)return;busy=true;view?.dispose();await loaded?.dispose();loaded=null;$('state').removeAttribute('data-status');$('error').hidden=true;$('retry').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
+ if(busy)return;
+ if(new URLSearchParams(location.search).has('demo')&&['127.0.0.1','localhost'].includes(location.hostname)){
+  busy=true;
+  try{
+   $('state').removeAttribute('data-status');$('error').hidden=true;$('retry').hidden=true;$('drive').hidden=true;$('progress').hidden=true;
+   document.documentElement.lang='pt';document.title='Explorador de demonstração · Kaspa CellCloud';
+   $('name').textContent='Explorador de demonstração';$('technical-label').textContent='Dados de demonstração';
+   const {buildDemoPrepared}=await import('./demo.js');
+   const prepared=await buildDemoPrepared('pt');
+   $('technical').textContent=JSON.stringify({demo:true,files:prepared.catalog.length,network:'testnet-10'},null,2);
+   $('drive').hidden=false;
+   view?.dispose();view=await renderDrive({prepared,root:$('drive'),language:'pt',onError:error=>{$('error').hidden=false;$('error').textContent=error.message;}});
+   $('state').textContent='Demonstração local · sem pagamentos';$('state').dataset.status='verified';
+   document.querySelector('.drive-file-select')?.click();
+  }catch(error){$('error').hidden=false;$('error').textContent='Não foi possível abrir a demonstração: '+error.message;$('state').textContent='Demonstração indisponível';}
+  finally{busy=false;}
+  return;
+ }
+ busy=true;view?.dispose();await loaded?.dispose();loaded=null;$('state').removeAttribute('data-status');$('error').hidden=true;$('retry').hidden=true;$('drive').hidden=true;$('progress').hidden=false;
  try{
   config=parseFileViewerLink(location);document.documentElement.lang=config.language;document.title=config.name+' · CellCloud';$('name').textContent=config.name;$('technical-label').textContent=text('Dados de verificação','Verification details');
   $('state').textContent=text('A reconstruir os ficheiros públicos e verificar os hashes…','Reconstructing public files and verifying hashes…');

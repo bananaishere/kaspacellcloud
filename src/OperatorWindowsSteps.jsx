@@ -13,6 +13,7 @@ export function OperatorWindowsSteps({privateMode=false,embedded=false}){
    <a className="app-link" href={download}>{t('Descarregar para Windows x64','Download for Windows x64')} ↓</a>
    <a href={releases+'/tag/'+release} target="_blank" rel="noopener noreferrer">{t('Versão de teste e SHA-256','Test release and SHA-256')} ↗</a>
   </div>
+  <p className="muted">{t('Esta versão de teste ainda não tem assinatura Authenticode. O Windows pode mostrar «Editor desconhecido». O SHA-256 na página da versão confirma a integridade do download.','This test release is not Authenticode-signed yet. Windows may show “Unknown publisher”. The SHA-256 on the release page verifies download integrity.')}</p>
   <ol>
    <li>{t('Executa o instalador e abre CellCloud Node. Já traz Node.js e Caddy. Para atualizar, para o nó, sai do programa e conserva a pasta de dados.','Run the installer and open CellCloud Node. Node.js and Caddy are included. To update, stop the node, exit the app and keep your data folder.')}</li>
    {privateMode?<><li>{t('Escolhe Privado neste computador, indica o espaço e carrega em Iniciar → Verificar ligação.','Select Private on this computer, set the storage limit, then choose Start → Check connection.')}</li>

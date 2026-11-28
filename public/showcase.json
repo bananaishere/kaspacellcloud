@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Explorador público",
+    "kind": "files",
+    "nameEn": "Public explorer",
+    "pt": "Uma publicação verificada na Testnet-10 que podes abrir agora.",
+    "en": "A verified Testnet-10 publication you can open right now.",
+    "url": "https://kaspacellcloud.vercel.app/files.html#Teste%20Banana%20Vercel~c1.EVtQBVnMjtjw2mx-DHsRMCK67POd9OoJR2OeUVeCHd3zB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMBFzxNU3sj8oExdC915aFqIM8UrEltT-7UYbWMx1aSM2QAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnepveGQ",
+    "tags": ["Ficheiros", "Testnet-10"],
+    "tagsEn": ["Files", "Testnet-10"],
+    "author": "CellCloud",
+    "example": false
+  },
+  {
+    "name": "App de notas",
+    "nameEn": "Notes app",
+    "pt": "Notas privadas com carteira e chave de recuperação. Em breve na Vitrine.",
+    "en": "Private notes unlocked with a wallet and recovery key. Coming soon to the Showcase.",
+    "tags": ["Notas", "KasOrbit"],
+    "tagsEn": ["Notes", "KasOrbit"],
+    "author": "CellCloud",
+    "example": true
+  },
+  {
+    "name": "k@sMail",
+    "pt": "Correio Testnet-10 com a identidade da tua carteira. Em breve na Vitrine.",
+    "en": "Testnet-10 mail with your wallet identity. Coming soon to the Showcase.",
+    "tags": ["Correio", "Testnet-10"],
+    "tagsEn": ["Mail", "Testnet-10"],
+    "author": "CellCloud",
+    "example": true
+  }
+]

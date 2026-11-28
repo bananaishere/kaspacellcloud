@@ -25,6 +25,8 @@ if(!runtimeConfig.communityTestnet){
  await fs.copyFile(out('peer-worker.js'),out('viewer/_viewer/peer-worker.js'));
  await fs.copyFile(path.join(root,'viewer/index.html'),out('viewer/_viewer/index.html'));
  await fs.copyFile(path.join(root,'viewer/style.css'),out('viewer/_viewer/style.css'));
+ await fs.copyFile(path.join(root,'public/brand/cellcloud-nova-symbol-flat.png'),out('viewer/_viewer/cellcloud-symbol.png'));
+ await fs.copyFile(path.join(root,'public/brand/cellcloud-nova-sidebar.jpg'),out('viewer/_viewer/cellcloud-logo.jpg'));
  for(const directory of [out('pdfjs'),out('viewer/_viewer/pdfjs')]){
   await fs.mkdir(directory,{recursive:true});
   for(const name of ['pdf.min.mjs','pdf.worker.min.mjs'])await fs.copyFile(path.join(root,'node_modules/pdfjs-dist/build',name),path.join(directory,name));
@@ -36,12 +38,12 @@ if(!runtimeConfig.communityTestnet){
 }
 const css = await postcss([tailwind({content:[path.join(root,'src/**/*.{jsx,js}')],theme:{extend:{colors:{cyan:teal,teal,slate,emerald:teal,purple:teal,violet:teal,gray:slate}}},plugins:[]})]).process(await fs.readFile(path.join(root,'src/theme.css'),'utf8'),{from:path.join(root,'src/theme.css')});
 await fs.writeFile(out('theme.css'),css.css);
-if(runtimeConfig.communityTestnet){for(const entry of ['concept.css','concept.js','operations.css','testnet-peers.json','logo-color.png','brand'])await fs.cp(path.join(root,'public',entry),out(entry),{recursive:true});}
+if(runtimeConfig.communityTestnet){for(const entry of ['concept.css','concept.js','operations.css','docs.css','testnet-peers.json','logo-color.png','brand'])await fs.cp(path.join(root,'public',entry),out(entry),{recursive:true});}
 else await fs.cp(path.join(root,'public'),out(''),{recursive:true});
 await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
 await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
 if(runtimeConfig.communityTestnet){
- const directory=out(''),allowed=new Set(['index.html','main.js','runtime.js','theme.css','concept.css','concept.js','operations.css','testnet-peers.json','logo-color.png','brand']);
+ const directory=out(''),allowed=new Set(['index.html','main.js','runtime.js','theme.css','concept.css','concept.js','operations.css','docs.css','testnet-peers.json','logo-color.png','brand']);
  if((await fs.lstat(directory)).isSymbolicLink())throw Error('COMMUNITY_OUTPUT_SYMLINK_REJECTED');
  for(const entry of await fs.readdir(directory))if(!allowed.has(entry))throw Error('COMMUNITY_OUTPUT_UNEXPECTED_FILE');
 }

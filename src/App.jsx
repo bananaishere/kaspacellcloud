@@ -193,11 +193,20 @@ export default function App({page,openRequest,onService,onWallet}) {
       {draftWarning&&<p role="alert">{draftWarning}</p>}
     </section>;
   return <>
-    {createPortal(<div className="operations">{!directPage&&!['apps','guide','home'].includes(page)&&(page==='overview'||!service||serviceError)&&<div className="service-banner" role="status">
-      <span>{serviceError||(service ? `Armazenamento ligado · ${online}/${service.nodes.length} nós online` : 'A contactar armazenamento…')}</span>
-      <button onClick={()=>refresh()} type="button">Atualizar ligação</button>
-      {privateAccess&&<form onSubmit={e=>{e.preventDefault();setAccessToken(accessCode);setAccessCode('');refresh();}}><label>Acesso ao serviço <input type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} autoComplete="off" required /></label><button type="submit">Ligar</button></form>}
-    </div>}</div>,document.getElementById('operations-status'))}
+    {createPortal(!directPage&&privateAccess&&!['home','guide','documentation','showcase'].includes(page)?<div className="operations">
+      <section className="service-banner" aria-label={t('Acesso ao armazenamento local','Local storage access')}>
+        <p role="status">{t('O serviço de armazenamento pede um código de acesso.','The storage service requires an access code.')}</p>
+        <form onSubmit={event=>{
+          event.preventDefault();
+          setAccessToken(accessCode);
+          setAccessCode('');
+          void refresh();
+        }}>
+          <label>{t('Código de acesso','Access code')}<input type="password" value={accessCode} onChange={event=>setAccessCode(event.target.value)} autoComplete="off" required/></label>
+          <button type="submit">{t('Ligar ao armazenamento','Connect to storage')}</button>
+        </form>
+      </section>
+    </div>:null,document.getElementById('operations-status'))}
     {createPortal(<div className="operations"><WalletPanel browserOnly={privatePreview} visible={page==='overview'} paymentVisible={!privatePreview&&page==='receipts'} deployVisible={!privatePreview&&page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onOriginalPayment={reviewOriginal} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
     {createPortal(page==='deploy'?<section className="operations deploy-destinations" aria-label={t('Tipo de publicação','Publication type')}><h2>{t('O que vais publicar?','What will you publish?')}</h2><div className="deploy-choice-grid">
       <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='files'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer')}><span className="node-setup-symbol"><FolderOpen size={20} aria-hidden="true"/></span><strong>{t('Publicar ficheiros','Publish files')}</strong><span>{t('Imagens, documentos e backups públicos.','Public images, documents and backups.')}</span></button>

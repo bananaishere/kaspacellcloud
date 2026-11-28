@@ -4,7 +4,7 @@ import {landingSections,PUBLIC_EXPLORER_EXAMPLE} from './landing-sections.mjs';
 export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
-  html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css">');
+  html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css"><link rel="stylesheet" href="/docs.css">');
   html=replaceOnce(html,'<body>','<body class="functional-app">');
   html=replaceOnce(html,'<strong>TESTNET-10</strong>','<strong>Kaspa Testnet-10</strong>');
   html=replaceOnce(html,'<button class="nav-item" data-page="deploy">','<button class="nav-item" data-page="vaults"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><span data-i18n="vaults">Cofres</span></button><button class="nav-item" data-page="deploy">');
@@ -12,7 +12,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   html=html.replace(/<article class="surface vault-locked">[\s\S]*?<\/article>/,'<div id="operations-vaults"></div><div id="operations-vault-payment"></div><div id="operations-vault-ownership"></div>');
   html=html.replace('CELLCLOUD / APPLICATIONS','CELLCLOUD / LIBRARY');
   html=replaceOnce(html,'<span class="preview-pill">DESIGN PREVIEW</span>','<span class="preview-pill">PILOT / TESTNET-10</span>');
-  html=replaceOnce(html,'<section class="page active" data-section="home">','<div class="pilot-network-notice" role="note">Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled</div><div id="operations-status"></div><section class="page active" data-section="home">');
+  html=replaceOnce(html,'<section class="page active" data-section="home">','<div id="operations-status"></div><section class="page active" data-section="home">');
   for(const [page,marker,mount] of [['deploy','<div class="deploy-grid">','operations-deploy'],['wallet','<div class="wallet-grid">','operations-wallet']]){
     const start=html.indexOf('<section class="page" data-section="'+page+'">'),end=html.indexOf('</section>',start),body=html.slice(start,end),offset=body.indexOf(marker);
     if(start<0||end<0||offset<0)throw Error('APP_SHELL_SECTION_CHANGED: '+page);
@@ -31,7 +31,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   // for its shared script; none can invoke wallet operations in the preview.
   html=html.replace('<script src="/runtime.js"></script>','<div id="operations-peer-dialog"></div><div id="root"></div><script src="/runtime.js"></script><script>window.CELLCLOUD_APP_MODE=true;</script>');
   html=html.replace('<script src="/concept.js" defer></script>','<script src="/concept.js" defer></script><script type="module" src="/main.js"></script>');
-  html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('applications','<button class="nav-item" data-page="applications"><svg><use href="#grid"/></svg><span>Apps</span><small id="nav-apps-count">0</small></button>');map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','nodes','deploy','applications','apps','vaults','receipts','guide'].map(key=>map.get(key)).join('')+'</nav>';});
+  html=html.replace(/<nav id="navigation">([\s\S]*?)<\/nav>/,(_,body)=>{const buttons=[...body.matchAll(/<button class="nav-item" data-page="([^"]+)"[\s\S]*?<\/button>/g)];const map=new Map(buttons.map(m=>[m[1],m[0]]));map.set('applications','<button class="nav-item" data-page="applications"><svg><use href="#grid"/></svg><span>Apps</span><small id="nav-apps-count">0</small></button>');map.set('nodes','<button class="nav-item" data-page="nodes"><svg><use href="#nodes"/></svg><span data-i18n="nodes">Nós</span></button>');return '<nav id="navigation">'+['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','guide'].map(key=>map.get(key)).join('')+'</nav>';});
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="applications"><div class="page-heading"><div><h1 data-i18n="applicationsTitle">As tuas apps, verificáveis.</h1><p data-i18n="applicationsDescription">Publica o frontend compilado e mantém os serviços externos de que a tua app precisa.</p></div></div><div id="operations-peer-apps"></div>'+(publicTestnet?'':'<p class="muted"><a href="#apps" data-i18n="existingVersions">Gerir endereços com versões existentes em Ficheiros →</a></p>')+'</section><section class="page" data-section="guide">');
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div><div id="operations-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
@@ -63,27 +63,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
       </div>
     </section>`;
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+orbitPage);
-    html=replaceOnce(html,orbitPage,orbitPage+`<section class="page" data-section="documentation">
-      <div class="page-heading"><div><h1 data-i18n="documentation">Documentação</h1>
-      <p data-en="Official Kaspa CellCloud guides for users and node operators.">Guias oficiais do Kaspa CellCloud para utilizadores e operadores de nós.</p></div></div>
-      <div class="node-install-options docs-options">
-        <article class="surface docs-card"><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#book"/></svg></span>
-          <h2 data-en="Using Testnet-10">Usar a Testnet-10</h2>
-          <ul>
-            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PUBLICATION_WORKFLOW.md" target="_blank" rel="noopener noreferrer" data-en="Publication workflow">Fluxo de publicação</a></li>
-            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PRIVATE_VAULTS.md" target="_blank" rel="noopener noreferrer" data-en="Private vaults">Cofres privados</a></li>
-          </ul>
-        </article>
-        <article class="surface docs-card"><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#nodes"/></svg></span>
-          <h2 data-en="Operating nodes">Operar nós</h2>
-          <ul>
-            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PUBLIC_TESTNET.md" target="_blank" rel="noopener noreferrer" data-en="Public Testnet guide">Guia da Testnet pública</a></li>
-            <li><a href="https://github.com/bananaishere/kaspa-cellcloud-node" target="_blank" rel="noopener noreferrer" data-en="CellCloud Node repository">Repositório CellCloud Node</a></li>
-          </ul>
-        </article>
-      </div>
-      <article class="surface docs-card"><h2>Whitepaper</h2><p data-en="It will be available here once the design is finalized.">Ficará disponível aqui quando estiver finalizado.</p></article>
-    </section>`);
+    html=replaceOnce(html,orbitPage,orbitPage+`<section class="page" data-section="documentation"><div id="documentation-root"></div></section>`);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
   }
   html=replaceOnce(html,html.match(/<section class="page" data-section="guide">[\s\S]*?<\/section>/)[0],
@@ -124,7 +104,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
     const heading=new RegExp('(<section class="page" data-section="'+page+'">\\s*<div class="page-heading"><div>)[\\s\\S]*?(</div>)');
     html=html.replace(heading,(_whole,open,close)=>open+`<h1 data-en="${en}">${title}</h1><p data-en="${enDescription}">${description}</p>`+close);
   }
-  if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto de Infraestrutura / Infrastructure Pilot · Mainnet desativada / disabled','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
+  if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto · Mainnet desativada','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
   if(publicTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app public-testnet">').replace('CELLCLOUD / LOCAL LAB','CELLCLOUD / TESTNET').replace('<span class="status-badge">LOCAL</span>','<span class="status-badge">P2P</span>');}
   return html;
 }

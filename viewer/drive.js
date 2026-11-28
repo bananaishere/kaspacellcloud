@@ -42,20 +42,18 @@ export async function renderDrive({prepared,root,language='en',onError=()=>{}}){
   preview.replaceChildren();
  }
  function download(blob,name){const url=URL.createObjectURL(new Blob([blob],{type:'application/octet-stream'})),link=el('a');link.href=url;link.download=name.split('/').at(-1);link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
- const headerActions=el('div',undefined,'drive-header-actions'),theme=button('',()=>{doc.documentElement.dataset.theme=doc.documentElement.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('cellcloud-concept-theme',JSON.stringify(doc.documentElement.dataset.theme));}catch{}updateThemeLabel();},'drive-theme');
- function updateThemeLabel(){theme.textContent=doc.documentElement.dataset.theme==='light'?t('Tema escuro','Dark theme'):t('Tema claro','Light theme');}
- try{const saved=JSON.parse(localStorage.getItem('cellcloud-concept-theme')||'null');if(['dark','light'].includes(saved))doc.documentElement.dataset.theme=saved;}catch{}updateThemeLabel();headerActions.append(theme);
+ const headerActions=el('div',undefined,'drive-header-actions');
  if(prepared.archive)headerActions.append(button(t('Descarregar ZIP original','Download original ZIP'),()=>download(prepared.archive,prepared.record.manifest.files[0].name),'drive-original'));
  headerActions.setAttribute('aria-label',t('Opções do explorador','Explorer options'));
  (doc.getElementById('viewer-actions')||root).replaceChildren(headerActions);
  if(prepared.archiveError)root.append(el('p',t('ZIP original verificado. Este arquivo só está disponível para descarregar. Motivo: ','Original ZIP verified. This archive is available for download only. Reason: ')+prepared.archiveError,'drive-note'));
  else if(prepared.web)root.append(el('p',t('Este explorador apresenta os ficheiros da app sem executar o seu código.','This explorer shows app files without executing their code.'),'drive-note'));
- const shell=el('div',undefined,'drive-shell'),browser=el('div',undefined,'drive-browser');browser.setAttribute('role','region');browser.setAttribute('aria-label',t('Lista de ficheiros','File list'));
+ const shell=el('div',undefined,'drive-shell'),inner=el('div',undefined,'drive-shell-inner'),browser=el('div',undefined,'drive-browser');browser.setAttribute('role','region');browser.setAttribute('aria-label',t('Lista de ficheiros','File list'));
  const total=prepared.catalog.reduce((sum,entry)=>sum+entry.length,0),count=el('span',prepared.catalog.length+' '+t(prepared.catalog.length===1?'ficheiro':'ficheiros',prepared.catalog.length===1?'file':'files')+' · '+formatFileSize(total,language),'drive-count');browser.append(count);
  const searchLabel=el('label',t('Procurar ficheiro','Find a file'),'drive-search'),search=el('input');search.type='search';search.placeholder=t('Nome ou pasta…','Name or folder…');searchLabel.append(search);browser.append(searchLabel);
  const filters=el('div',undefined,'drive-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',t('Filtrar por tipo','Filter by type'));browser.append(filters);
  const list=el('div',undefined,'drive-files');browser.append(list);
- const preview=el('section',undefined,'drive-preview');preview.setAttribute('aria-label',t('Pré-visualização do ficheiro','File preview'));preview.tabIndex=-1;shell.append(browser,preview);root.append(shell);
+ const preview=el('section',undefined,'drive-preview');preview.setAttribute('aria-label',t('Pré-visualização do ficheiro','File preview'));preview.tabIndex=-1;shell.append(inner);inner.append(browser,preview);root.append(shell);
  const rows=[];
  const filterButtons=[];
  function applyFilter(){const query=search.value.toLocaleLowerCase();let count=0;for(const item of rows){item.row.hidden=!(filter==='all'||(previewKind(item.entry.name)||'other')===filter)||!item.entry.name.toLocaleLowerCase().includes(query);if(!item.row.hidden)count++;}empty.hidden=count>0;for(const item of filterButtons)item.button.setAttribute('aria-pressed',String(item.kind===filter));}

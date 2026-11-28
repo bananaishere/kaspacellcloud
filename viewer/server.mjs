@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 export const bootstrapCsp="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss: ws://127.0.0.1:* ws://localhost:*; worker-src 'self'; img-src 'self' data: blob:; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 export async function startViewerServer({root,port=5192,host='127.0.0.1',domain='viewer.localhost',log=()=>{}}={}){
- const allowed=new Map([['/_viewer/','_viewer/index.html'],['/_viewer/index.html','_viewer/index.html'],['/_viewer/viewer.js','_viewer/viewer.js'],['/_viewer/style.css','_viewer/style.css'],['/_viewer/peer-worker.js','_viewer/peer-worker.js'],['/viewer-sw.js','viewer-sw.js']]);
+ const allowed=new Map([['/_viewer/','_viewer/index.html'],['/_viewer/index.html','_viewer/index.html'],['/_viewer/viewer.js','_viewer/viewer.js'],['/_viewer/style.css','_viewer/style.css'],['/_viewer/cellcloud-symbol.png','_viewer/cellcloud-symbol.png'],['/_viewer/cellcloud-logo.jpg','_viewer/cellcloud-logo.jpg'],['/_viewer/peer-worker.js','_viewer/peer-worker.js'],['/viewer-sw.js','viewer-sw.js']]);
  const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',bootstrapCsp);res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   try{

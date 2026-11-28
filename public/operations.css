@@ -390,3 +390,97 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
  .landing-vaults{flex-wrap:wrap}
  .landing-vaults>div{flex-basis:calc(100% - 60px)}
 }
+html[data-theme="dark"] .operations dialog.wallet-picker,html[data-theme="dark"] .picker-provider-symbol,html[data-theme="dark"] .picker-symbol,html[data-theme="dark"] .picker-account{border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] :is(.managed-card,.draft-shelf,.publication-name,.draft-completion,.library-empty,.library-icon,.restore-review){border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] .operations :is(.rounded-2xl,.rounded-xl,.rounded-lg,.wallet-panel,.publication-panel,.wallet-picker,button,input,select,.service-banner){border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] .operations .checkout-dialog{border-radius:4px 20px 4px 20px}
+html[data-theme="dark"] .publication-setup{border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] .operations .peer-checkout{border-radius:4px 20px 4px 20px}
+html[data-theme="dark"] .operations .flow-primary,html[data-theme="dark"] .page-help-mark{border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] .page-help,html[data-theme="dark"] .deploy-storage-status{border-radius:4px 20px 4px 20px}
+html[data-theme="dark"] .node-paths>article{border-radius:4px 18px 4px 18px}
+.showcase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap,20px);margin:22px 0}
+.showcase-card{display:flex;flex-direction:column;gap:14px;padding:22px}
+.showcase-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.showcase-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:4px 12px 4px 12px;background:var(--surface2);color:var(--teal);font-weight:700;font-size:16px}
+.showcase-card h3{font-size:18px;margin:0;line-height:1.3}
+.showcase-card p{font-size:12px;line-height:1.8;color:var(--muted);margin:0}
+.showcase-tags{display:flex;gap:8px;flex-wrap:wrap}
+.showcase-tags span{font-size:9px;letter-spacing:.6px;text-transform:uppercase;border:1px solid var(--line);border-radius:4px 10px 4px 10px;padding:4px 8px;color:var(--muted)}
+.showcase-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.showcase-card-foot .muted{font-size:10px}
+.showcase-card .secondary{min-height:34px;padding:8px 12px;font-size:10px}
+.showcase-card-empty{border-style:dashed}
+.showcase-card .secondary[aria-disabled="true"]{opacity:.55;pointer-events:none}
+@media(max-width:720px){.showcase-grid{grid-template-columns:1fr}}
+.operations dialog.wallet-picker{border-radius:4px 16px 4px 16px}
+.operations dialog.wallet-picker .picker-provider{border-radius:4px 16px 4px 16px}
+.operations dialog.wallet-picker :is(.picker-symbol,.picker-provider-symbol,.picker-account){border-radius:4px 12px 4px 12px}
+.operations dialog.wallet-picker .picker-heading .picker-close,.operations dialog.wallet-picker .picker-disconnect{border-radius:4px 10px 4px 10px}
+.operations dialog.wallet-picker{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--teal) 17%,transparent),transparent 58%),linear-gradient(160deg,color-mix(in srgb,var(--surface) 72%,#0b1c20) 0%,var(--surface) 62%);border-color:color-mix(in srgb,var(--teal) 30%,var(--line));box-shadow:0 30px 100px #0007,inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)}
+.operations dialog.wallet-picker::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--teal),transparent);opacity:.85;pointer-events:none}
+html[data-theme="light"] .operations dialog.wallet-picker{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--teal) 24%,transparent),transparent 58%),linear-gradient(160deg,#f3fbf8 0%,#fff 62%);border-color:color-mix(in srgb,var(--teal) 32%,var(--line));box-shadow:0 30px 80px rgba(15,45,38,.2),inset 0 1px 0 #fff}
+.operations dialog.wallet-picker[open]{animation:wallet-picker-in .22s ease-out}
+@keyframes wallet-picker-in{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.operations dialog.wallet-picker::backdrop{background:radial-gradient(circle at 50% 25%,#0d2a2433,#07110ee6);backdrop-filter:blur(8px)}
+.operations dialog.wallet-picker .picker-symbol{background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--teal) 35%,transparent),var(--surface2));box-shadow:0 0 18px color-mix(in srgb,var(--teal) 25%,transparent)}
+.operations dialog.wallet-picker .picker-provider{background:linear-gradient(135deg,color-mix(in srgb,var(--surface2) 78%,transparent),color-mix(in srgb,var(--canvas) 55%,transparent));border-color:color-mix(in srgb,var(--line) 86%,var(--teal) 14%);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+html[data-theme="light"] .operations dialog.wallet-picker .picker-provider{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 13%,#fff),color-mix(in srgb,var(--teal) 4%,#fff));border-color:color-mix(in srgb,var(--teal) 24%,var(--line))}
+html[data-theme="light"] .operations dialog.wallet-picker .picker-provider-symbol{background:color-mix(in srgb,var(--teal) 16%,#fff);border-color:color-mix(in srgb,var(--teal) 22%,var(--line))}
+.operations dialog.wallet-picker .picker-provider:disabled{opacity:.8}
+.operations dialog.wallet-picker .picker-provider:not(:disabled):hover{transform:translateY(-2px);border-color:var(--teal);box-shadow:0 10px 24px color-mix(in srgb,var(--teal) 16%,transparent);background:color-mix(in srgb,var(--surface2) 70%,var(--teal) 5%)}
+.operations dialog.wallet-picker .picker-provider svg{transition:transform .18s ease}
+.operations dialog.wallet-picker .picker-provider:not(:disabled):hover svg{transform:translateX(3px)}
+.operations dialog.wallet-picker .picker-provider-symbol{background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--teal) 24%,transparent),var(--surface2));transition:background .18s ease,transform .18s ease}
+.operations dialog.wallet-picker .picker-provider:not(:disabled):hover .picker-provider-symbol{transform:scale(1.04)}
+.operations dialog.wallet-picker .picker-heading .picker-close{transition:transform .2s ease,background .2s ease,border-color .2s ease}
+.operations dialog.wallet-picker .picker-heading .picker-close:hover{transform:rotate(90deg);border-color:var(--teal);background:color-mix(in srgb,var(--teal) 10%,transparent)}
+.operations .peer-checkout,.operations .checkout-dialog{background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 84%,var(--teal) 7%) 0%,var(--surface) 62%);border-color:color-mix(in srgb,var(--teal) 24%,var(--line))}
+html[data-theme="light"] .operations .peer-checkout,html[data-theme="light"] .operations .checkout-dialog{background:linear-gradient(160deg,#f5fbf8 0%,#fff 62%);border-color:color-mix(in srgb,var(--teal) 26%,var(--line))}
+/* Unified dialog surface: checkout, version history and restore review. */
+.operations :is(.peer-checkout,.checkout-dialog){border-radius:4px 16px 4px 16px;border-color:color-mix(in srgb,var(--teal) 24%,var(--line));background:radial-gradient(120% 85% at 100% 0%,color-mix(in srgb,var(--teal) 13%,transparent),transparent 56%),linear-gradient(160deg,color-mix(in srgb,var(--surface) 80%,#0b1c20) 0%,var(--surface) 64%);box-shadow:0 30px 100px #0007,inset 0 1px 0 color-mix(in srgb,#fff 7%,transparent);scrollbar-gutter:stable}
+.operations :is(.peer-checkout,.checkout-dialog)::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:4px 16px 0 0;background:linear-gradient(90deg,transparent,var(--teal),transparent);opacity:.8;pointer-events:none;z-index:1}
+html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog){background:radial-gradient(120% 85% at 100% 0%,color-mix(in srgb,var(--teal) 20%,transparent),transparent 58%),linear-gradient(160deg,#f4fbf8 0%,#fff 64%);border-color:color-mix(in srgb,var(--teal) 30%,var(--line));box-shadow:0 30px 90px rgba(15,45,38,.18),inset 0 1px 0 #fff}
+.operations :is(.peer-checkout,.checkout-dialog)[open]{animation:ops-dialog-in .24s cubic-bezier(.2,.8,.25,1)}
+@keyframes ops-dialog-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.operations :is(.peer-checkout,.checkout-dialog)::backdrop{background:radial-gradient(circle at 50% 25%,#0d2a2422,#07110ee6);backdrop-filter:blur(7px);animation:ops-backdrop-in .2s ease-out}
+html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backdrop{background:radial-gradient(circle at 50% 25%,#0d2a2414,#0b1c2040);backdrop-filter:blur(6px)}
+@keyframes ops-backdrop-in{from{opacity:0}to{opacity:1}}
+.operations .peer-checkout{padding:30px 32px}
+.operations .peer-checkout .peer-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:4px 10px 4px 10px;background:transparent;color:var(--muted);font-size:20px;line-height:1;transition:transform .2s ease,border-color .2s ease,background .2s ease,color .2s ease}
+.operations .peer-checkout .peer-close:not(:disabled):hover{transform:rotate(90deg);border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent);color:var(--teal)}
+.operations .peer-checkout:not(.flow-checkout) .peer-close{float:right;margin:0 0 8px 16px}
+.operations .flow-checkout .peer-close{float:none;margin:0}
+.operations .peer-checkout>h2{font-size:26px;letter-spacing:-.6px;line-height:1.25;margin:10px 0 12px}
+.operations .peer-checkout>h3{font-size:15px;letter-spacing:.2px;color:var(--teal);margin:0 0 5px}
+.operations .peer-checkout>p{color:var(--muted)}
+.operations .peer-checkout:not(.flow-checkout) details{border-radius:4px 12px 4px 12px;background:color-mix(in srgb,var(--canvas) 76%,transparent);border-color:var(--line);transition:border-color .18s ease,background .18s ease}
+.operations .peer-checkout:not(.flow-checkout) details[open]{border-color:color-mix(in srgb,var(--teal) 30%,var(--line))}
+.operations .peer-checkout:not(.flow-checkout) summary{cursor:pointer;color:var(--muted);transition:color .18s ease}
+.operations .peer-checkout:not(.flow-checkout) summary:hover{color:var(--teal)}
+.operations .peer-checkout:not(.flow-checkout) .peer-library-card{border-radius:4px 16px 4px 16px;border-color:color-mix(in srgb,var(--line) 86%,var(--teal) 14%);background:linear-gradient(135deg,color-mix(in srgb,var(--surface2) 70%,transparent),color-mix(in srgb,var(--canvas) 52%,transparent));transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.operations .peer-checkout:not(.flow-checkout) .peer-library-card:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--teal) 55%,var(--line));box-shadow:0 12px 28px color-mix(in srgb,var(--teal) 10%,transparent)}
+html[data-theme="light"] .operations .peer-checkout:not(.flow-checkout) .peer-library-card{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 10%,#fff),color-mix(in srgb,var(--teal) 3%,#fff));border-color:color-mix(in srgb,var(--teal) 22%,var(--line))}
+.operations .peer-checkout:not(.flow-checkout) button:not(.peer-close){transition:transform .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
+.operations .peer-checkout:not(.flow-checkout) button:not(.peer-close):not(:disabled):hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--teal) 60%,var(--line));background:color-mix(in srgb,var(--surface2) 82%,var(--teal) 8%)}
+.operations .peer-checkout .access-note{border-radius:4px 16px 4px 16px}
+.operations .flow-checkout .flow-checkout-header{background:color-mix(in srgb,var(--surface) 72%,transparent)}
+.operations .flow-checkout .status-badge{border-radius:4px 10px 4px 10px;border-color:color-mix(in srgb,var(--teal) 38%,var(--line));color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,transparent)}
+.operations .flow-checkout .flow-progress progress{height:4px;border-radius:999px;overflow:hidden}
+.operations .flow-checkout .checkout-technical{border-radius:4px 12px 4px 12px;background:color-mix(in srgb,var(--canvas) 78%,transparent)}
+.operations .flow-checkout .checkout-publication{border-color:color-mix(in srgb,var(--line) 80%,var(--teal) 20%)}
+.operations .flow-checkout .flow-primary{box-shadow:0 8px 24px color-mix(in srgb,var(--teal) 22%,transparent);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.operations .flow-checkout .flow-primary:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 12px 30px color-mix(in srgb,var(--teal) 28%,transparent)}
+.operations .flow-checkout .flow-actions button:not(.flow-primary){transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.operations .flow-checkout .flow-actions button:not(.flow-primary):not(:disabled):hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--teal) 55%,var(--line));background:color-mix(in srgb,var(--surface2) 84%,var(--teal) 7%)}
+.operations .checkout-dialog>.wallet-panel{background-color:transparent;background-image:none}
+.operations .checkout-dialog .checkout-heading button{width:34px;min-width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:4px 10px 4px 10px;background:transparent;color:var(--muted);transition:transform .2s ease,border-color .2s ease,background .2s ease,color .2s ease}
+.operations .checkout-dialog .checkout-heading button:not(:disabled):hover{transform:rotate(90deg);border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent);color:var(--teal)}
+.operations .checkout-dialog .technical-details{border-radius:4px 12px 4px 12px;background:color-mix(in srgb,var(--canvas) 76%,transparent)}
+
+html[data-theme="dark"] .operations :is(.peer-checkout,.checkout-dialog),html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog),.operations :is(.peer-checkout,.checkout-dialog){border-radius:4px 16px 4px 16px}
+html[data-theme="dark"] .operations .flow-checkout,html[data-theme="light"] .operations .flow-checkout{overflow-x:hidden}
+html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backdrop{background:radial-gradient(circle at 50% 25%,#0d2a2433,#07110ee0);backdrop-filter:blur(7px)}
+.operations .flow-checkout{padding:0}
+.operations .flow-checkout-screen{animation:flow-step-in .2s ease-out}
+@keyframes flow-step-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

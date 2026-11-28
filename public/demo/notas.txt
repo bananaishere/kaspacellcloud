@@ -1,0 +1,12 @@
+Kaspa CellCloud — notas de demonstração
+
+Este ficheiro existe para testar a pré-visualização de texto do explorador.
+O conteúdo é apresentado como texto simples, sem executar HTML.
+
+Tópicos:
+- conteúdo verificado por SHA-256
+- reconstrução a partir de células
+- links estáveis e versões
+- tema claro e escuro
+
+Testnet-10 · Kaspa CellCloud

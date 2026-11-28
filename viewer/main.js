@@ -7,7 +7,9 @@ import {prepareBundle} from './resources.js';
 import {renderDrive} from './drive.js';
 import {chooseResolvedHead} from './heads.js';
 import {currentViewerController} from './worker-controller.js';
+import {initViewerTheme} from './theme.js';
 
+initViewerTheme();
 const $=id=>document.getElementById(id),clients=[];let worker,busy=false,config,prepared,driveView;
 const text=(pt,en)=>config?.language==='pt'?pt:en;
 const progress=value=>{$('progress').value=Math.round(value.done/Math.max(1,value.total)*100);};
