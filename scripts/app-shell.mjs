@@ -37,7 +37,10 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
   if(!communityTestnet){
     html=replaceOnce(html,'<svg class="symbols" aria-hidden="true">','<svg class="symbols" aria-hidden="true"><symbol id="kasorbit-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/></symbol>');
-    html=replaceOnce(html,'</button></nav>','</button><hr class="nav-separator"><button class="nav-item" data-page="kasorbit"><svg aria-hidden="true"><use href="#kasorbit-icon"/></svg><span>KasOrbit</span></button></nav>');
+    const guideNav=html.match(/<button class="nav-item" data-page="guide">[\s\S]*?<\/button>/)[0];
+    html=replaceOnce(html,guideNav+'</nav>',
+      '<hr class="nav-separator"><button class="nav-item" data-page="kasorbit"><svg aria-hidden="true"><use href="#kasorbit-icon"/></svg><span>KasOrbit</span></button>'+
+      '<div class="nav-resources">'+guideNav+'<button class="nav-item" data-page="documentation"><svg aria-hidden="true"><use href="#receipt"/></svg><span data-i18n="documentation">Documentação</span></button></div></nav>');
     const orbitPage=`<section class="page" data-section="kasorbit">
       <div class="page-heading"><div><h1>KasOrbit</h1><p data-i18n="kasorbitDescription">Base de dados privada para as tuas apps, num nó que controlas.</p></div></div>
       <div id="operations-kasorbit"></div>
@@ -49,11 +52,38 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
           <li><strong data-i18n="kasorbitStepDeploy">Publica a app</strong><p data-i18n="kasorbitStepDeployBody">Em Apps, publica o frontend preparado para cifrar os registos no navegador.</p></li>
           <li><strong data-i18n="kasorbitStepAccess">Liga a app ao projeto</strong><p data-i18n="kasorbitStepAccessBody">Autoriza o endereço da app no KasOrbit e copia a configuração pública para a app.</p></li>
         </ol>
-        <details><summary data-i18n="kasorbitPrivacyTitle">Quem pode ver os dados?</summary><p data-i18n="kasorbitPrivacyBody">Nos projetos cifrados, o nó guarda conteúdo cifrado e metadados, como o endereço da carteira. A chave de recuperação fica com cada utilizador. Os projetos antigos podem conter dados legíveis.</p></details>
-        <details><summary data-i18n="kasorbitBackupTitle">Como mudo de servidor?</summary><p data-i18n="kasorbitBackupBody">Guarda o backup cifrado num local privado fora do servidor. Restaura-o com a mesma carteira de administração, autoriza novamente o endereço da app e atualiza a configuração. Cada utilizador usa a sua chave original.</p></details>
       </article>
+      <div class="node-install-options workspace-help orbit-guide-options">
+        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><strong data-i18n="kasorbitPrivacyTitle">Quem pode ver os dados?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="node-setup-body"><p data-i18n="kasorbitPrivacyBody">Nos projetos cifrados, o nó guarda conteúdo cifrado e metadados, como o endereço da carteira. A chave de recuperação fica com cada utilizador. Os projetos antigos podem conter dados legíveis.</p></div>
+        </details>
+        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#library"/></svg></span><strong data-i18n="kasorbitBackupTitle">Como mudo de servidor?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="node-setup-body"><p data-i18n="kasorbitBackupBody">Guarda o backup cifrado num local privado fora do servidor. Restaura-o com a mesma carteira de administração, autoriza novamente o endereço da app e atualiza a configuração. Cada utilizador usa a sua chave original.</p></div>
+        </details>
+      </div>
     </section>`;
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+orbitPage);
+    html=replaceOnce(html,orbitPage,orbitPage+`<section class="page" data-section="documentation">
+      <div class="page-heading"><div><h1 data-i18n="documentation">Documentação</h1>
+      <p data-en="Official Kaspa CellCloud guides for users and node operators.">Guias oficiais do Kaspa CellCloud para utilizadores e operadores de nós.</p></div></div>
+      <div class="node-install-options docs-options">
+        <article class="surface docs-card"><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#book"/></svg></span>
+          <h2 data-en="Using Testnet-10">Usar a Testnet-10</h2>
+          <ul>
+            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PUBLICATION_WORKFLOW.md" target="_blank" rel="noopener noreferrer" data-en="Publication workflow">Fluxo de publicação</a></li>
+            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PRIVATE_VAULTS.md" target="_blank" rel="noopener noreferrer" data-en="Private vaults">Cofres privados</a></li>
+          </ul>
+        </article>
+        <article class="surface docs-card"><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#nodes"/></svg></span>
+          <h2 data-en="Operating nodes">Operar nós</h2>
+          <ul>
+            <li><a href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PUBLIC_TESTNET.md" target="_blank" rel="noopener noreferrer" data-en="Public Testnet guide">Guia da Testnet pública</a></li>
+            <li><a href="https://github.com/bananaishere/kaspa-cellcloud-node" target="_blank" rel="noopener noreferrer" data-en="CellCloud Node repository">Repositório CellCloud Node</a></li>
+          </ul>
+        </article>
+      </div>
+      <article class="surface docs-card"><h2>Whitepaper</h2><p data-en="It will be available here once the design is finalized.">Ficará disponível aqui quando estiver finalizado.</p></article>
+    </section>`);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
   }
   html=replaceOnce(html,html.match(/<section class="page" data-section="guide">[\s\S]*?<\/section>/)[0],

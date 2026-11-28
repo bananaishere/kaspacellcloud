@@ -1,3 +1,4 @@
+import {WalletAction} from './WalletAction.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {uiReact as React} from './ui-language.jsx';
 import {request} from './service.js';
@@ -38,7 +39,7 @@ export function OwnershipPanel({service,wallet,connection,refresh,selection,onAp
   return <section className="publication-entry space-y-4" aria-label={compact?"Autorização de autoria":undefined} aria-labelledby={compact?undefined:"ownership-title"}>
     {!compact&&<><h3 id="ownership-title" className="text-lg font-bold">Rever e autorizar</h3>
     <p>Assinas uma mensagem de autorização. A prova liga a chave da carteira à aplicação e à versão escolhida. Não é uma transação nem movimenta KAS.</p></>}
-    {!ready&&<><p>Liga uma carteira testnet-10 com chave pública e assinatura de mensagens compatível.</p><button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button></>}
+    {!ready&&<><p>Liga uma carteira testnet-10 com chave pública e assinatura de mensagens compatível.</p><WalletAction>Ligar carteira para autoria</WalletAction></>}
     {(!review||clock>=review.challenge.expiresAt)&&<div className="version-form">
       <strong>{app?.name||name}</strong>
       <p>{app?'A alteração mantém o mesmo endereço. Revê a versão antes de assinar.':'O nome e o conteúdo ficam vinculados à tua assinatura. Só depois aparece como concluído na Biblioteca.'}</p>

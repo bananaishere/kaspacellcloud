@@ -73,7 +73,7 @@
     Object.assign(portuguese,{apps:'Ficheiros',deploy:'Nova publicação',wallet:'Carteira',receipts:'Pagamentos de teste',appsTitle:'O teu conteúdo, num só lugar.',appsDescription:'Sites, imagens, documentos e backups. Expande um cartão para abrir, atualizar ou restaurar versões.',deployTitle:'Escolhe o destino da tua publicação.',deployDescription:'Dá um nome, guarda o conteúdo e conclui a autorização. Tudo nesta página.',walletTitle:'A tua carteira.',walletDescription:'Liga ou desliga a extensão. Confirma a conta e a rede; gere o conteúdo em Ficheiros.',receiptsTitle:'Pagamentos de teste.',receiptsDescription:'Revisão, assinatura, envio e recibos testnet. Este fluxo é separado da publicação e da autoria.',operatorNote:'Visão do operador do piloto. A carteira do autor é necessária para gerir versões. Os dados não são privados nem filtrados por utilizador.'});
     Object.assign(english,{apps:'Files',newDeploy:'New publication',deploy:'New publication',wallet:'Wallet',receipts:'Test payments',appsTitle:'Your content, in one place.',appsDescription:'Websites, images, documents and backups. Expand a card to open, update or restore versions.',deployTitle:'Choose where to publish.',deployDescription:'Name your content, store it and complete authorization. All on this page.',walletTitle:'Your wallet.',walletDescription:'Connect or disconnect your extension. Check the account and network; manage content in Files.',receiptsTitle:'Test payments.',receiptsDescription:'Review, sign, send and inspect testnet receipts. This flow is separate from publication and authorship.',operatorNote:'Pilot operator view. The author wallet is required to manage versions. Data is public and is not filtered by user.'});
     Object.assign(portuguese,{
-      kasorbit:'KasOrbit',
+      kasorbit:'KasOrbit',documentation:'Documentação',
       guideTitle:'Como funciona a CellCloud',
       guideDescription:'Publica na Testnet-10 e acompanha o percurso do upload ao link verificável.',
       flowOne:'Escolhe o conteúdo',flowOneBody:'Usa Deploy para um ficheiro, um ZIP de ficheiros ou um site compilado. Um ZIP com index.html na raiz é tratado como site.',
@@ -86,7 +86,7 @@
       faqFour:'Qual é a diferença entre nó público e privado?',faqFourBody:'Um nó público usa um endereço WSS direto e pode aceitar uploads autorizados pela carteira. Um nó privado fica fora do diretório e usa a app local neste computador.'
     });
     Object.assign(english,{
-      kasorbit:'KasOrbit',
+      kasorbit:'KasOrbit',documentation:'Documentation',
       kasorbitDescription:'A private database for your apps, on a node you control.',
       kasorbitGuideTitle:'How KasOrbit works',
       kasorbitGuidePurpose:'An alternative for apps that use Supabase or Firebase to store private data. With KasOrbit, records stay on your node. In a notes app, each person opens their own notes with their Kaspa wallet and recovery key.',

@@ -1,3 +1,4 @@
+import {WalletAction} from './WalletAction.jsx';
 import {BrowserKaspaClient} from './peer-kaspa.js';
 import {X} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
@@ -80,7 +81,7 @@ export function WalletPanel({browserOnly=false,visible,paymentVisible=false,depl
     </details>
     <p role="status" aria-live="polite" className="text-sm text-slate-400">{configError||message}</p>
   </section>{paymentRequest&&createPortal(<div className="operations"><div className="checkout-launch"><strong>{publicationName(paymentRequest.manifestId,service,names)}</strong><p>O ficheiro está guardado. Conclui a revisão e os passos em falta no mesmo resumo.</p><button type="button" onClick={()=>checkout.current?.showModal()}>Rever e concluir</button></div><dialog ref={checkout} className="checkout-dialog" onCancel={event=>{if(busy||sending)event.preventDefault();else onPause?.();}}><section className="wallet-panel space-y-4"><div className="checkout-heading"><span className="checkout-context">Concluir Deploy</span><button type="button" disabled={busy||sending} onClick={()=>{checkout.current.close();onPause?.();}} aria-label="Fechar resumo"><X size={18}/></button></div><CheckoutStep phase={phase}/><div className="checkout-file">{publicationName(paymentRequest.manifestId,service,names)}</div>
-    {!wallet&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira</button>}
+    {!wallet&&<WalletAction/>}
     {config&&!config.destinationsConfigured&&<p className="text-sm text-slate-400">Faltam os endereços testnet de tesouraria e pool para preparar uma transação. A carteira mainnet do protocolo não é usada nesta revisão.</p>}
     {phase==='review'&&!knownReceipt&&(!review||clock>=review.plan.expiresAt)&&<div className="version-form"><p className="text-sm text-slate-400">Plano calculado pela publicação: {paymentTier||'seleciona uma publicação'} {publication?.sizeBytes!==undefined?'· '+(publication.sizeBytes/1048576).toFixed(2)+' MiB':''}</p>
     {updateRequested&&!config?.updatePaymentsEnabled&&<p role="alert">O pagamento UPDATE permanece desativado neste piloto. A autorização de autoria é separada e não ativa cobranças.</p>}

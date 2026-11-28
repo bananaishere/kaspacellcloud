@@ -1,3 +1,4 @@
+import {WalletAction} from './WalletAction.jsx';
 import {browserOnly} from './public-testnet.js';
 import {deploymentPrice} from './upload-policy.js';
 import {LEGACY_UPLOAD_LIMIT} from '../lab/lib/large-policy.mjs';
@@ -6,10 +7,11 @@ import { useContext,useEffect, useState, useRef,useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { uiReact as React,LanguageContext } from './ui-language.jsx';
 import {PeerPanel} from './PeerPanel.jsx';
+import {DeployFilePicker} from './DeployFilePicker.jsx';
 import {usePublicPackage} from './use-public-package.js';
 import {packageCanPublish} from './package-inspection.js';
 import {PackageInspection} from './PackageInspection.jsx';
-import {CheckCircle2, RefreshCw, Upload, FileCode} from 'lucide-react';
+import {CheckCircle2, RefreshCw, Upload, FileCode, FolderOpen, FileLock2} from 'lucide-react';
 import { PROTOCOL_CONFIG } from './config/protocol';
 import { request, publish, inspectUpload, setAccessToken, shouldStreamFile } from './service';
 import { Publications } from './Publications';
@@ -111,14 +113,10 @@ export default function App({page,openRequest,onService,onWallet}) {
   const p2pFee = (currentPrice * PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE).toFixed(2);
   const validation=uploadedFile?uploadValidation(checkedSize,selectedTier,isPrivate?LEGACY_UPLOAD_LIMIT:service?.limits?.maxUploadBytes):null;
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    e.target.value='';
-    if (file) {
-      if(/\.ccvault$/i.test(file.name)){setError('Usa o ficheiro original para um novo Deploy privado.');return;}
-      setUploadedFile(file);
-      setDeployment(null);setError('');setUploadMode(null);setTierNotice('');setCheckedSize(file.size);setInspection('pending');
-    }
+  const handleFileUpload = (file) => {
+    if(/\.ccvault$/i.test(file.name)){setError('Usa o ficheiro original para um novo Deploy privado.');return;}
+    setUploadedFile(file);
+    setDeployment(null);setError('');setUploadMode(null);setTierNotice('');setCheckedSize(file.size);setInspection('pending');
   };
   useEffect(()=>{
     if(!uploadedFile)return;let cancelled=false;setInspection('pending');setError('');setUploadMode(null);setTierNotice('');
@@ -202,10 +200,10 @@ export default function App({page,openRequest,onService,onWallet}) {
     </div>}</div>,document.getElementById('operations-status'))}
     {createPortal(<div className="operations"><WalletPanel browserOnly={privatePreview} visible={page==='overview'} paymentVisible={!privatePreview&&page==='receipts'} deployVisible={!privatePreview&&page===flowLocation&&Boolean(activeDraft)} flowLocation={flowLocation} openRequest={openRequest} service={service} tier={selectedTier} onWallet={updateWallet} sharedConnection={walletConnection} paymentRequest={paymentRequest} receipts={receipts} names={drafts} completion={completionPanel} checkoutProgress={activeProgress} onOriginalPayment={reviewOriginal} onPause={()=>activeProgress?.complete?finishPublication():go(isPrivate?'vaults':'apps')} onReceipt={receiveReceipt} onBusyChange={setPaymentBusy}/></div>,document.getElementById('operations-wallet'))}
     {createPortal(page==='deploy'?<section className="operations deploy-destinations" aria-label={t('Tipo de publicação','Publication type')}><h2>{t('O que vais publicar?','What will you publish?')}</h2><div className="deploy-choice-grid">
-      <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='files'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer')}><strong>{t('Publicar ficheiros','Publish files')}</strong><span>{t('Imagens, documentos e backups públicos.','Public images, documents and backups.')}</span></button>
-      <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='apps'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer',false,'apps')}><strong>{t('Publicar uma app','Publish an app')}</strong><span>{t('ZIP compilado com index.html na raiz.','Compiled ZIP with index.html at its root.')}</span></button>
-      {publicMode?<button type="button" aria-pressed={peerDestination==='vaults'} disabled={peerBusy} onClick={()=>chooseDeploy('peer',false,'vaults')}><strong>{t('Guardar num cofre','Save to a vault')}</strong><span>{t('Proteção por carteira e palavra-passe.','Wallet and password protection.')}</span></button>:<button type="button" aria-pressed={deployEngine==='lab'&&isPrivate} disabled={privatePreview||peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('lab',true)}><strong>{t('Guardar num cofre','Save to a vault')}</strong><span>{t('Proteção por carteira e palavra-passe.','Wallet and password protection.')}</span></button>}
-    </div><p className="muted">{deployEngine==='peer'&&peerDestination==='vaults'?t('Cifra o ficheiro no browser e abre-o em Cofres depois da confirmação.','Encrypt the file in the browser and open it in Vaults after confirmation.'):deployEngine==='peer'?t('Conclui o pagamento e ativa o teu link estável, passo a passo.','Complete payment and activate your stable link, step by step.'):isPrivate?t('Cofre protegido por carteira e palavra-passe, no percurso local existente.','Wallet and password protected vault, using the existing local path.'):t('Percurso local anterior selecionado. Os registos existentes são preservados.','Previous local flow selected. Existing records are preserved.')}</p>
+      <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='files'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer')}><span className="node-setup-symbol"><FolderOpen size={20} aria-hidden="true"/></span><strong>{t('Publicar ficheiros','Publish files')}</strong><span>{t('Imagens, documentos e backups públicos.','Public images, documents and backups.')}</span></button>
+      <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='apps'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer',false,'apps')}><span className="node-setup-symbol"><FileCode size={20} aria-hidden="true"/></span><strong>{t('Publicar uma app','Publish an app')}</strong><span>{t('HTML ou ZIP compilado com index.html na raiz.','HTML or a built ZIP with a root index.html.')}</span></button>
+      <button type="button" aria-pressed={publicMode?peerDestination==='vaults':deployEngine==='lab'&&isPrivate} disabled={publicMode?peerBusy:privatePreview||peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>publicMode?chooseDeploy('peer',false,'vaults'):chooseDeploy('lab',true)}><span className="node-setup-symbol"><FileLock2 size={20} aria-hidden="true"/></span><strong>{t('Guardar num cofre','Save to a vault')}</strong><span>{t('Proteção por carteira e palavra-passe.','Wallet and password protection.')}</span></button>
+    </div>
     <details className="legacy-deploy-options" hidden={publicMode}><summary>{t('Avançado · percurso local anterior','Advanced · previous local flow')}</summary><p>{t('Para continuar a testar os endereços criados no motor local anterior. As novas publicações P2P também têm link estável e versões; não precisas desta opção para fazer UPDATE.','For continuing tests of addresses created with the previous local engine. New P2P publications also have stable links and versions; this option is not needed for UPDATE.')}</p><button type="button" aria-pressed={deployEngine==='lab'&&!isPrivate} disabled={privatePreview||peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('lab')}>{t('Usar percurso local anterior','Use previous local flow')}</button></details>
     </section>:null,document.getElementById('operations-deploy-options'))}
     <PeerPanel wallet={wallet} connection={walletConnection} page={page} destination={peerDestination} deployVisible={page==='deploy'&&deployEngine==='peer'} onDeploy={showPeerDeploy} onLibrary={destination=>go(destination==='vaults'?'vaults':destination==='apps'?'applications':'apps')} onBusyChange={setPeerBusy}/>
@@ -223,7 +221,7 @@ export default function App({page,openRequest,onService,onWallet}) {
             </>}
             {isProcessing&&shouldStreamFile(uploadedFile||{})&&<button type="button" onClick={()=>uploadAbort.current?.abort()}>Pausar e retomar mais tarde</button>}
             {!activeDraft&&<>
-            <section className="publication-setup"><div className="publication-privacy publication-entry"><strong>Destino da publicação</strong><div className="publication-actions"><button type="button" aria-pressed={!isPrivate} disabled={isProcessing||vaultBusy} onClick={()=>setIsPrivate(false)}>Público · Ficheiros</button><button type="button" aria-pressed={isPrivate} disabled={isProcessing||vaultBusy||Boolean(targetApp)} onClick={()=>setIsPrivate(true)}>Privado · Cofres</button></div><p>{isPrivate?'Conclui o Deploy aqui. Depois do pagamento e da autoria, o conteúdo fica em Cofres, protegido por carteira e palavra-passe.':'Depois de concluir o Deploy, o conteúdo fica em Ficheiros e pode ser aberto por quem tiver o link.'}</p></div>{!activeDraft&&<div className="publication-name"><label>{isPrivate?'Nome privado':'Nome da publicação'}<input value={publicationName} onChange={event=>setPublicationName(event.target.value)} maxLength={80} placeholder="Ex.: Fotografias da viagem" disabled={isProcessing||vaultBusy||Boolean(targetApp)} required/></label><p>{isPrivate?'Este nome fica cifrado e só aparece depois do desbloqueio.':'Este nome identifica o conteúdo em Ficheiros. Depois de assinado, fica associado ao endereço estável.'}</p></div>}</section>{ownershipEnabled&&!activeDraft&&!isPrivate&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído em Ficheiros.</p>{!ownershipReady&&<button type="button" onClick={()=>window.dispatchEvent(new Event('cellcloud:open-wallet'))}>Ligar carteira para autoria</button>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
+            <section className="publication-setup"><div className="publication-privacy publication-entry"><strong>Destino da publicação</strong><div className="publication-actions"><button type="button" aria-pressed={!isPrivate} disabled={isProcessing||vaultBusy} onClick={()=>setIsPrivate(false)}>Público · Ficheiros</button><button type="button" aria-pressed={isPrivate} disabled={isProcessing||vaultBusy||Boolean(targetApp)} onClick={()=>setIsPrivate(true)}>Privado · Cofres</button></div><p>{isPrivate?'Conclui o Deploy aqui. Depois do pagamento e da autoria, o conteúdo fica em Cofres, protegido por carteira e palavra-passe.':'Depois de concluir o Deploy, o conteúdo fica em Ficheiros e pode ser aberto por quem tiver o link.'}</p></div>{!activeDraft&&<div className="publication-name"><label>{isPrivate?'Nome privado':'Nome da publicação'}<input value={publicationName} onChange={event=>setPublicationName(event.target.value)} maxLength={80} placeholder="Ex.: Fotografias da viagem" disabled={isProcessing||vaultBusy||Boolean(targetApp)} required/></label><p>{isPrivate?'Este nome fica cifrado e só aparece depois do desbloqueio.':'Este nome identifica o conteúdo em Ficheiros. Depois de assinado, fica associado ao endereço estável.'}</p></div>}</section>{ownershipEnabled&&!activeDraft&&!isPrivate&&<div className="access-note"><div><strong>Autoria da publicação</strong><p>Depois de guardar o ficheiro, revês e assinas aqui a autorização. Só depois aparece como concluído em Ficheiros.</p>{!ownershipReady&&<WalletAction>Ligar carteira para autoria</WalletAction>}<details><summary>Teste de armazenamento sem autoria</summary><label className="wallet-confirm"><input type="checkbox" checked={bindAuthor} disabled={isProcessing||Boolean(targetApp)} onChange={event=>setBindAuthor(event.target.checked)}/>Preparar autoria para criar versões assinadas</label><p>Sem autoria, o ficheiro fica como publicação avulsa e não pode receber proprietário retroativamente.</p></details></div></div>}
             <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
               <h3 className="text-xl font-bold text-white flex items-center gap-2">
                 <Upload className="w-5 h-5 text-cyan-400" /> Carregar conteúdo
@@ -253,15 +251,7 @@ export default function App({page,openRequest,onService,onWallet}) {
                 <FileCode className="w-10 h-10 text-slate-500 mx-auto" />
                 <div className="text-sm text-slate-300">Carrega um ficheiro ou ZIP. Sites abrem diretamente; outros conteúdos abrem em Drive.</div>
                 {!isPrivate&&<p className="text-xs text-slate-400">ZIP para abrir no gateway: até 1.000 entradas e índice interno até 4 MiB. Para sites, carrega a versão compilada sem node_modules nem .git.</p>}
-                <input type="file" onChange={handleFileUpload} disabled={isProcessing||inspecting||vaultBusy} id="file-input" className="file-picker" aria-label="Selecionar ficheiro ou ZIP" />
-                <label htmlFor="file-input" className="inline-block px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs cursor-pointer transition">
-                  Selecionar Ficheiro
-                </label>
-                {uploadedFile && (
-                  <div className="text-xs text-emerald-400 font-mono pt-2">
-                    Ficheiro selecionado: {uploadedFile.name} ({(uploadedFile.size / 1024 / 1024).toFixed(2)} MiB · {uploadedFile.size.toLocaleString('pt-PT')} bytes)
-                  </div>
-                )}
+                <DeployFilePicker file={uploadedFile} disabled={isProcessing||inspecting||vaultBusy} onFile={handleFileUpload}/>
               </div>
 
               {inspecting&&<p role="status">A calcular o plano neste navegador…</p>}
