@@ -42,6 +42,16 @@ if(runtimeConfig.communityTestnet){for(const entry of ['concept.css','concept.js
 else await fs.cp(path.join(root,'public'),out(''),{recursive:true});
 await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
 await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
+if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
+ // Keep /files.html intact because public file links are validated against that path.
+ await fs.writeFile(out('_redirects'),'/ /index.html 200\n');
+ const {headers}=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8'));
+ const rules=headers.map(({source,headers:fields})=>[
+  source==='/(.*)'?'/*':source,
+  ...fields.map(({key,value})=>'  '+key+': '+value)
+ ].join('\n'));
+ await fs.writeFile(out('_headers'),rules.join('\n\n')+'\n');
+}
 if(runtimeConfig.communityTestnet){
  const directory=out(''),allowed=new Set(['index.html','main.js','runtime.js','theme.css','concept.css','concept.js','operations.css','docs.css','testnet-peers.json','logo-color.png','brand']);
  if((await fs.lstat(directory)).isSymbolicLink())throw Error('COMMUNITY_OUTPUT_SYMLINK_REJECTED');

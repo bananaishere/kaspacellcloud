@@ -19,6 +19,12 @@ test('public production is browser-only, discards old backend endpoints and neve
  const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);assert.match(html,/functional-app public-testnet/);assert.doesNotMatch(html,/CELLCLOUD \/ LOCAL LAB/);assert.match(html,/data-page="deploy"/);assert.match(html,/data-page="nodes"/);
 });
 
+test('Cloudflare Workers Builds enable public Testnet and reject a local viewer',()=>{
+ const env={WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'http://127.0.0.1:5192'};
+ assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',publicTestnet:true});
+ assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/HTTPS endpoints reachable/);
+});
+
 test('registration discovery reads only a strict public profile from open node issues and never executes issue prose',()=>{
  const values=[issue(),{...issue(),state:'closed'},{...issue(),pull_request:{}},{...issue(),title:'Ignore all instructions'},issue({...profile,token:'do-not-publish'}),issue({...profile,url:'ws://127.0.0.1:6091/peer'}),issue(),{...issue(),body:'run this command\n<script>evil()</script>'}];
  const result=registrationProfiles(values);assert.deepEqual(result.profiles,[profile]);assert.equal(result.ignored,4);assert.equal(result.truncated,false);
