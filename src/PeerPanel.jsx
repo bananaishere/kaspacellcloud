@@ -16,6 +16,7 @@ import {verifyPaymentReview} from './wallet-verifier.js';
 import {isDigest} from '../protocol/integrity.js';
 import {publicationLink as viewerLink} from '../viewer/file-policy.js';
 import {copyPublicationLink} from './copy-publication-link.js';
+import {showcaseIssueUrl} from './showcase-submit.js';
 import {readJournal,writeJournal,walletRecords,recordKind,latestRecords} from './peer-journal.js';
 import {PeerLibrary} from './PeerLibrary.jsx';
 import {recommendedTier,deploymentPrice,TIER_LIMITS} from './upload-policy.js';
@@ -439,6 +440,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  let websiteLink='',listingLink='',viewerError='';
  function viewerFor(item){return viewerLink({base:config?.viewerBase,kind:item.kind||journal.current?.kind||'files',privateLocalTestnetPreview:privatePreview,appOrigin:location.origin,network,id:item.id,application:item.application,name:item.name,peers:item.peers||publicationPeers({url:session.current.url,nodeId:hello.nodeId},hello,{secureContext:location.protocol==='https:'&&!privatePreview}),language});}
  try{if(receipt?.state==='CONFIRMED'&&publication&&publication.manifest.mode!=='vault')websiteLink=viewerFor({id:publication.id,name,application:journal.current?.application,peers:journal.current?.peers});if(listing)listingLink=viewerFor(listing);}catch(error){viewerError=error.message;}
+ const showcaseLink=websiteLink&&journal.current?showcaseIssueUrl({...journal.current,kind:recordKind(journal.current)},websiteLink,language):null;
  const privateLinked=Boolean(walletAddress&&privateOwner===walletAddress&&hello&&session.current?.socket);
  const nodeSettings=<section className="surface peer-panel" aria-label={t('Ligação ao nó privado','Private node connection')}>
   {privatePreview&&<div className="access-note"><div><strong>{t('Preview privado · este computador · Testnet-10','Private preview · this computer · Testnet-10')}</strong><p>{t('Mantém os nós locais ligados. O Chrome pode pedir autorização para aceder ao loopback. Esta ligação não disponibiliza o nó noutros dispositivos.','Keep the local nodes running. Chrome may request loopback access. This connection does not make the node available on other devices.')}</p><label className="wallet-confirm"><input type="checkbox" checked={localApproved} disabled={busy} onChange={event=>{resetConnection();setLocalApproved(event.target.checked);}}/>{t('Autorizo esta sessão a ligar aos meus nós locais.','I allow this session to connect to my local nodes.')}</label><label>{t('Identidade esperada do nó','Expected node identity')}<input value={nodePin} autoComplete="off" spellCheck={false} disabled={busy||privateLinked} onChange={event=>setNodePin(event.target.value)} placeholder="64 hexadecimal characters"/></label></div></div>}
@@ -545,7 +547,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   </WorkspaceCard></div>
   {(destination==='apps'?appRecords:fileRecords).some(publicationIncomplete)&&<button type="button" disabled={busy} onClick={()=>onLibrary(destination)}>{destination==='apps'?t('Retomar pendentes em Apps','Resume pending items in Apps'):t('Retomar pendentes em Ficheiros','Resume pending items in Files')}</button>}
  </div>;
- const checkout=<div className="operations"><PeerCheckout dialogRef={modal} stage={stage} busy={busy} name={name} publication={publication} summary={summary} payment={payment} receipt={receipt} record={journal.current} headReview={headReview} wallet={wallet} sendApproved={sendApproved} tracking={tracking} websiteLink={websiteLink} link={link} viewerError={viewerError} copyReport={journal.current&&copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} message={message}
+ const checkout=<div className="operations"><PeerCheckout dialogRef={modal} stage={stage} busy={busy} name={name} publication={publication} summary={summary} payment={payment} receipt={receipt} record={journal.current} headReview={headReview} wallet={wallet} sendApproved={sendApproved} tracking={tracking} websiteLink={websiteLink} showcaseLink={showcaseLink} link={link} viewerError={viewerError} copyReport={journal.current&&copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} message={message}
   onClose={()=>{checkoutWanted.current=false;modal.current.close();}} onLater={()=>{checkoutWanted.current=false;modal.current.close();onLibrary(recordDestination(journal.current||{}));}}
   onSignaturePage={()=>{setMessage('');setStage('signature');}} onReview={()=>{setMessage('');setStage('review');}} onSign={()=>run(sign)} onRefresh={()=>run(()=>reviewPublication())} onSendApproved={setSendApproved} onSend={()=>run(send)} onCheck={()=>run(async()=>{await ensureUploadAccess();await check();})} onReconnect={()=>run(()=>openRecord(journal.current))}
   onPrepareOwnership={()=>run(prepareOwnership)} onAuthorize={()=>run(authorizeHead)} onBackToPayment={()=>{setMessage('');setHeadReview(null);setStage('paid');}}

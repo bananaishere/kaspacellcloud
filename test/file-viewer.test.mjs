@@ -53,10 +53,12 @@ test('file explorer bootstrap blocks executable blobs, frames, objects and inlin
  assert.match(html,/src="\/files.js"/);assert.doesNotMatch(html,/src="\/main.js"|<iframe|onload=/);
  const entry=await fs.readFile(new URL('../viewer/files-main.js',import.meta.url),'utf8');assert.doesNotMatch(entry,/serviceWorker\.register|location\.replace|signMessage\(|requestAccounts\(/);
 });
-test('an already completed image in Library has open/copy actions on public Vercel even without a configured site viewer',async t=>{
+test('an already completed image in Library can be opened, copied, or submitted to Showcase without a configured site viewer',async t=>{
  const root=path.resolve('.local');await fs.mkdir(root,{recursive:true});const directory=await fs.mkdtemp(path.join(root,'file-library-render-')),output=path.join(directory,'library.mjs');
  t.after(async()=>{if(!directory.startsWith(root+path.sep+'file-library-render-'))throw Error('UNSAFE_CLEANUP');await fs.rm(directory,{recursive:true,force:true});});
  await build({stdin:{contents:"export {PeerLibrary} from './src/PeerLibrary.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:output,define:{'window.CELLCLOUD_CONFIG':'{"publicTestnet":true}','location.origin':'"https://kaspacellcloud.vercel.app"'}});
  const {PeerLibrary}=await import(pathToFileURL(output).href),record={id,name:'Existing photo',fileName:'photo.png',state:'CONFIRMED',network:'testnet-10',url:peers[0].url,nodeId:pin,application:{rootManifestId:id,author:pin,revision:1}};
  const html=renderToStaticMarkup(React.createElement(PeerLibrary,{records:[record],wallet:{address:'fixture'},busy:false,onResume(){},onNew(){}}));assert.match(html,/https:\/\/kaspacellcloud.vercel.app\/files.html#/);assert.match(html,/Abrir conteúdo|Open content/);
+ assert.match(html,/Submeter à Vitrine|Submit to Showcase/);
+ assert.match(html,/bananaishere\/kaspacellcloud\/issues\/new/);
 });

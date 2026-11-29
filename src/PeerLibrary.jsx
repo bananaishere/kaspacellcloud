@@ -58,7 +58,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
  function card(record){
   let link='';if(record.state==='CONFIRMED')try{link=viewerLink({base:window.CELLCLOUD_CONFIG?.viewerBase,kind:kind==='app'?'app':'files',privateLocalTestnetPreview:window.CELLCLOUD_CONFIG?.privateLocalTestnetPreview===true,appOrigin:location.origin,network:record.network,id:record.id,application:record.application,name:record.name,peers:record.peers||[{url:record.url,nodeId:record.nodeId}],language});}catch{}
   const isPending=publicationIncomplete(record);
-  const showcaseLink=kind==='app'&&!isPending?showcaseIssueUrl(record,link,language):null;
+  const showcaseLink=!isPending?showcaseIssueUrl({...record,kind},link,language):null;
   const id=recordKey(record);
   const isArchived=preferences[id]?.status==='archived';
   return <article className="peer-library-card workspace-record" key={record.nodeId+record.id}>
@@ -76,7 +76,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
      <button type="button" onClick={()=>copy(link,kind)}>{t('Copiar link','Copy link')}</button></>}
     {showcaseLink&&<a className="app-link" href={showcaseLink} target="_blank" rel="noopener noreferrer" title={t('A entrada é revista antes de aparecer na Vitrine.','Entries are reviewed before they appear in the Showcase.')}>{t('Submeter à Vitrine ↗','Submit to Showcase ↗')}</a>}
    </div>
-   {kind==='app'&&!isPending&&!showcaseLink&&<p className="muted">{t('A Vitrine requer um link público HTTPS para esta app.','The Showcase requires a public HTTPS link for this app.')}</p>}
+   {!isPending&&!showcaseLink&&<p className="muted">{t('A Vitrine requer um link público HTTPS para esta publicação.','The Showcase requires a public HTTPS link for this publication.')}</p>}
    <WorkspaceCard icon={Settings2} title={t('Gerir publicação','Manage publication')}>
     <div className="publication-actions">
      {!isPending&&<button type="button" disabled={busy} onClick={()=>onResume(record)}>{t('Ver recibo','View receipt')}</button>}
