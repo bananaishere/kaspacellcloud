@@ -1,13 +1,42 @@
 [
   {
+    "name": "Banana · Nó Kaspa CellCloud para Windows",
+    "nameEn": "Banana · Kaspa CellCloud Node for Windows",
+    "kind": "files",
+    "pt": "Vídeo do operador Banana sobre o nó Kaspa CellCloud no Windows.",
+    "en": "A video from the Banana operator about the Kaspa CellCloud node on Windows.",
+    "url": "https://kaspacell.cloud/files.html#Banana%20KaspaCell%20Cloud%20exe%20windows%20node~c1.EQAcgweCMRhYBNDTyHKxkB2u_tH3yLO5l9QgmR8we8SfB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMB8xGliZPGHDK8uJ-2FUzSw9gGsHLnaPzX2TjGgXRP4SoAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3Jnj0yzXA",
+    "tags": [
+      "Vídeo",
+      "Windows",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Video",
+      "Windows",
+      "Testnet-10"
+    ],
+    "author": "Banana",
+    "network": "testnet-10",
+    "rootManifestId": "001c83078231185804d0d3c872b1901daefed1f7c8b3b997d420991f307bc49f",
+    "manifestId": "001c83078231185804d0d3c872b1901daefed1f7c8b3b997d420991f307bc49f",
+    "example": false
+  },
+  {
     "name": "Explorador público",
     "kind": "files",
     "nameEn": "Public explorer",
     "pt": "Uma publicação verificada na Testnet-10 que podes abrir agora.",
     "en": "A verified Testnet-10 publication you can open right now.",
     "url": "https://kaspacell.cloud/files.html#Teste%20Banana%20Vercel~c1.EVtQBVnMjtjw2mx-DHsRMCK67POd9OoJR2OeUVeCHd3zB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMBFzxNU3sj8oExdC915aFqIM8UrEltT-7UYbWMx1aSM2QAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnepveGQ",
-    "tags": ["Ficheiros", "Testnet-10"],
-    "tagsEn": ["Files", "Testnet-10"],
+    "tags": [
+      "Ficheiros",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Files",
+      "Testnet-10"
+    ],
     "author": "CellCloud",
     "example": false
   },
@@ -16,8 +45,14 @@
     "nameEn": "Notes app",
     "pt": "Notas privadas com carteira e chave de recuperação. Em breve na Vitrine.",
     "en": "Private notes unlocked with a wallet and recovery key. Coming soon to the Showcase.",
-    "tags": ["Notas", "KasOrbit"],
-    "tagsEn": ["Notes", "KasOrbit"],
+    "tags": [
+      "Notas",
+      "KasOrbit"
+    ],
+    "tagsEn": [
+      "Notes",
+      "KasOrbit"
+    ],
     "author": "CellCloud",
     "example": true
   },
@@ -25,8 +60,14 @@
     "name": "k@sMail",
     "pt": "Correio Testnet-10 com a identidade da tua carteira. Em breve na Vitrine.",
     "en": "Testnet-10 mail with your wallet identity. Coming soon to the Showcase.",
-    "tags": ["Correio", "Testnet-10"],
-    "tagsEn": ["Mail", "Testnet-10"],
+    "tags": [
+      "Correio",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Mail",
+      "Testnet-10"
+    ],
     "author": "CellCloud",
     "example": true
   }
