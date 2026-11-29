@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="pt" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kaspa CellCloud · Whitepaper</title>
-<meta name="description" content="Kaspa CellCloud whitepaper: verificable storage, publication protocol, authorship, payments, security and limits. Testnet-10, version 1.0.">
+<meta name="description" content="Read the Kaspa CellCloud whitepaper on verifiable storage, publication, authorship, payments, security and the limits of the Kaspa Testnet-10 pilot.">
+<link rel="canonical" href="https://kaspacell.cloud/whitepaper.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Kaspa CellCloud">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://kaspacell.cloud/whitepaper.html">
+<meta property="og:title" content="Kaspa CellCloud Whitepaper">
+<meta property="og:description" content="Read how Kaspa CellCloud publishes and verifies content on Kaspa Testnet-10.">
+<meta property="og:image" content="https://kaspacell.cloud/brand/cellcloud-social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kaspa CellCloud logo and Decentralized Data on a dark blue background">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="/whitepaper.css">
 </head>
@@ -16,24 +28,24 @@
   </a>
   <span class="wp-header-spacer"></span>
   <div class="wp-actions" role="group" aria-label="Language">
-    <button class="wp-action" type="button" data-lang="pt" aria-pressed="true">PT</button>
-    <button class="wp-action" type="button" data-lang="en" aria-pressed="false">EN</button>
+    <button class="wp-action" type="button" data-lang="pt" aria-pressed="false">PT</button>
+    <button class="wp-action" type="button" data-lang="en" aria-pressed="true">EN</button>
   </div>
   <div class="wp-actions">
     <button class="wp-action" type="button" id="wp-theme" aria-label="Toggle theme">◐</button>
-    <button class="wp-action" type="button" onclick="window.print()">Imprimir / PDF</button>
-    <a class="wp-action" href="/#documentation">Documentação ↗</a>
+    <button class="wp-action" type="button" id="wp-print">Print / PDF</button>
+    <a class="wp-action" id="wp-docs" href="/#documentation">Documentation ↗</a>
   </div>
 </header>
 
 <div class="wp-layout">
-  <aside class="wp-toc" aria-label="Índice">
+  <aside class="wp-toc" aria-label="Contents">
     <span>Índice / Contents</span>
     <nav id="wp-toc-list"></nav>
   </aside>
 
   <main class="wp-paper">
-    <article class="wp-article" data-lang="pt" lang="pt">
+  <article class="wp-article" data-lang="pt" lang="pt" hidden>
       <span class="wp-kicker">KASPA CELLCLOUD · DOCUMENTO TÉCNICO</span>
       <h1 class="wp-title">Armazenamento verificável com liquidação na Kaspa.</h1>
       <p class="wp-subtitle">Publicação, recuperação e autoria de conteúdo digital sem confiar o ficheiro à blockchain.</p>
@@ -189,7 +201,7 @@
       <p class="wp-end">Kaspa CellCloud · Whitepaper v1.0 · Novembro de 2026 · Documento de piloto. Este documento não constitui uma oferta financeira, garantia de armazenamento ou promessa de retorno.</p>
     </article>
 
-    <article class="wp-article" data-lang="en" lang="en" hidden>
+  <article class="wp-article" data-lang="en" lang="en">
       <span class="wp-kicker">KASPA CELLCLOUD · TECHNICAL PAPER</span>
       <h1 class="wp-title">Verifiable storage settled on Kaspa.</h1>
       <p class="wp-subtitle">Publishing, retrieving and authoring digital content without handing the file to a blockchain.</p>
@@ -356,8 +368,8 @@
   const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}};
   const save=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
   const queryLanguage=new URLSearchParams(location.search).get('lang');
-  let language=['pt','en'].includes(queryLanguage)?queryLanguage:read('cellcloud-whitepaper-language','pt');
-  if(!['pt','en'].includes(language))language='pt';
+  let language=['pt','en'].includes(queryLanguage)?queryLanguage:read('cellcloud-whitepaper-language',read('cellcloud-concept-language','en'));
+  if(!['pt','en'].includes(language))language='en';
   function buildToc(){
     const active=articles.find(article=>!article.hidden);
     if(!active)return;
@@ -373,10 +385,13 @@
   function applyLanguage(next){
     language=next;
     document.documentElement.lang=next;
+    document.getElementById('wp-print').textContent=next==='pt'?'Imprimir / PDF':'Print / PDF';
+    document.getElementById('wp-docs').textContent=next==='pt'?'Documentação ↗':'Documentation ↗';
+    toc.closest('aside').setAttribute('aria-label',next==='pt'?'Índice':'Contents');
     articles.forEach(article=>{article.hidden=article.dataset.lang!==next});
     buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===next)));
     buildToc();save('cellcloud-whitepaper-language',next);
-    try{const url=new URL(location.href);if(next==='en')url.searchParams.set('lang','en');else url.searchParams.delete('lang');history.replaceState(null,'',url);}catch{}
+    try{const url=new URL(location.href);if(next==='pt')url.searchParams.set('lang','pt');else url.searchParams.delete('lang');history.replaceState(null,'',url);}catch{}
   }
   function applyTheme(next){
     document.documentElement.dataset.theme=next;
@@ -384,6 +399,7 @@
     save('cellcloud-whitepaper-theme',next);
   }
   buttons.forEach(button=>button.addEventListener('click',()=>applyLanguage(button.dataset.lang)));
+  document.getElementById('wp-print').addEventListener('click',()=>window.print());
   theme.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
   applyTheme(read('cellcloud-whitepaper-theme','light'));
   applyLanguage(language);

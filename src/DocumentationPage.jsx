@@ -42,7 +42,7 @@ export function DocumentationPage() {
   const language=useContext(LanguageContext);
   const en=language==='en';
   const t=(pt,english)=>en?english:pt;
-  const whitepaperUrl='/whitepaper.html'+(en?'?lang=en':'');
+  const whitepaperUrl='/whitepaper.html?lang='+(en?'en':'pt');
   const [query,setQuery]=useState('');
   const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const q=normalize(query.trim());

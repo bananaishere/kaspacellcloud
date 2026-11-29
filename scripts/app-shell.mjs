@@ -1,9 +1,13 @@
 import {landingSections,PUBLIC_EXPLORER_EXAMPLE} from './landing-sections.mjs';
+import {publicSiteMetadata} from './site-metadata.mjs';
 
 // Reuse the approved preview markup so visual changes have one source of truth.
 export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
-  let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
+  let html=preview.replace('<html lang="pt"','<html lang="en"');
+  const previewMetadata='<meta name="robots" content="noindex"><title>CellCloud · Interface concept</title>';
+  const title=communityTestnet?'Kaspa CellCloud · Testnet operators':'Kaspa CellCloud';
+  html=replaceOnce(html,previewMetadata,publicTestnet?publicSiteMetadata:`<meta name="robots" content="noindex"><title>${title}</title>`);
   const appIcons='<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">';
   const manifest=communityTestnet?'':'<link rel="manifest" href="/site.webmanifest">';
   html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">',appIcons+manifest+'<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css"><link rel="stylesheet" href="/docs.css">');
@@ -106,7 +110,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
     const heading=new RegExp('(<section class="page" data-section="'+page+'">\\s*<div class="page-heading"><div>)[\\s\\S]*?(</div>)');
     html=html.replace(heading,(_whole,open,close)=>open+`<h1 data-en="${en}">${title}</h1><p data-en="${enDescription}">${description}</p>`+close);
   }
-  if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('<title>Kaspa CellCloud</title>','<title>Kaspa CellCloud · Testnet operators</title>').replace('Kaspa Testnet-10 · Piloto · Mainnet desativada','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
+  if(communityTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app community-mode">').replace('Kaspa Testnet-10 · Piloto · Mainnet desativada','Testnet-10 · Adesão e diagnóstico de operadores / Operator registration and diagnostics · Mainnet desativada / disabled');}
   if(publicTestnet){html=html.replace('<body class="functional-app">','<body class="functional-app public-testnet">').replace('CELLCLOUD / LOCAL LAB','CELLCLOUD / TESTNET').replace('<span class="status-badge">LOCAL</span>','<span class="status-badge">P2P</span>');}
   return html;
 }
