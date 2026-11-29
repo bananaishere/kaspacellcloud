@@ -61,19 +61,17 @@
     const esc=showcaseEscape,name=language==='en'&&entry.nameEn?entry.nameEn:(entry.name||'App');
     const description=language==='en'?(entry.en||entry.description||''):(entry.pt||entry.description||'');
     const tags=(language==='en'&&Array.isArray(entry.tagsEn)?entry.tagsEn:Array.isArray(entry.tags)?entry.tags:[]).map(tag=>`<span>${esc(tag)}</span>`).join('');
-    const url=safeURL(entry.url);
-    const example=entry.example===true||!url?.startsWith('https://');
     const files=entry.kind==='files';
-    const label=example?(language==='en'?'Example':'Exemplo'):files?(language==='en'?'Files':'Ficheiros'):'App';
-    const action=example?`<span class="secondary" aria-disabled="true">${label}</span>`:`<a class="secondary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${files?(language==='en'?'Open explorer ↗':'Abrir explorador ↗'):(language==='en'?'Open app ↗':'Abrir app ↗')}</a>`;
+    const label=files?(language==='en'?'Files':'Ficheiros'):'App';
+    const action=`<a class="secondary" href="${esc(safeURL(entry.url))}" target="_blank" rel="noopener noreferrer">${files?(language==='en'?'Open explorer ↗':'Abrir explorador ↗'):(language==='en'?'Open app ↗':'Abrir app ↗')}</a>`;
     return `<article class="surface showcase-card" data-showcase-registry-item><div class="showcase-card-head"><span class="showcase-icon" aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</span><span class="status-badge">${label}</span></div><h3>${esc(name)}</h3><p>${esc(description)}</p><div class="showcase-tags">${tags}</div><div class="showcase-card-foot"><span class="muted">${esc(entry.author||'CellCloud')}</span>${action}</div></article>`;
   }
   function renderShowcase(){
     if(!showcaseLoaded)return;
     const grid=$('#showcase-registry');if(!grid)return;
-    grid.querySelectorAll('[data-showcase-registry-item]').forEach(element=>element.remove());
-    const placeholder=grid.querySelector('[data-showcase-placeholder]');
-    placeholder?.insertAdjacentHTML('beforebegin',showcaseEntries.map(showcaseCard).join(''));
+    grid.innerHTML=showcaseEntries.map(showcaseCard).join('');
+    const empty=$('#showcase-empty');
+    if(empty)empty.hidden=showcaseEntries.length>0;
   }
   async function loadShowcase(){
     if(showcaseLoaded)return;
@@ -82,12 +80,9 @@
       if(!response.ok)throw Error();
       const entries=await response.json();
       if(!Array.isArray(entries))return;
-      const valid=entries.filter(entry=>entry&&typeof entry.name==='string'&&entry.name.trim()&&
-        (entry.nameEn===undefined||typeof entry.nameEn==='string'));
-      if(!valid.length)return;
-      showcaseEntries=valid;showcaseLoaded=true;
-      const grid=$('#showcase-registry');
-      grid?.querySelectorAll('[data-showcase-demo]').forEach(element=>element.remove());
+      showcaseEntries=entries.filter(entry=>entry&&entry.example!==true&&typeof entry.name==='string'&&entry.name.trim()&&
+        (entry.nameEn===undefined||typeof entry.nameEn==='string')&&safeURL(entry.url)?.startsWith('https://'));
+      showcaseLoaded=true;
       renderShowcase();
     }catch{}
   }
