@@ -4,7 +4,9 @@ import {landingSections,PUBLIC_EXPLORER_EXAMPLE} from './landing-sections.mjs';
 export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<title>CellCloud · Interface concept</title>','<title>Kaspa CellCloud</title>').replace('<meta name="robots" content="noindex">','<meta name="description" content="Kaspa CellCloud — publicação e recuperação verificável de sites, ficheiros e backups.">');
-  html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">','<link rel="icon" href="/logo-color.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css"><link rel="stylesheet" href="/docs.css">');
+  const appIcons='<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">';
+  const manifest=communityTestnet?'':'<link rel="manifest" href="/site.webmanifest">';
+  html=replaceOnce(html,'<link rel="stylesheet" href="/concept.css">',appIcons+manifest+'<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/concept.css"><link rel="stylesheet" href="/operations.css"><link rel="stylesheet" href="/docs.css">');
   html=replaceOnce(html,'<body>','<body class="functional-app">');
   html=replaceOnce(html,'<strong>TESTNET-10</strong>','<strong>Kaspa Testnet-10</strong>');
   html=replaceOnce(html,'<button class="nav-item" data-page="deploy">','<button class="nav-item" data-page="vaults"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><span data-i18n="vaults">Cofres</span></button><button class="nav-item" data-page="deploy">');
