@@ -17,7 +17,7 @@ export default {
     try {
       const upstream = await fetch(mailDirectory, {
         headers: { Accept: 'application/json' },
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(8000),
       });
       if (!upstream.ok || !upstream.headers.get('Content-Type')?.startsWith('application/json')) {
