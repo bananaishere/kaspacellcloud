@@ -7,6 +7,7 @@ import {showcaseIssueUrl} from './showcase-submit.js';
 import {publicationIncomplete} from './checkout-flow.js';
 import {PeerCopyStatus} from './PeerCopyStatus.jsx';
 import {WorkspaceCard} from './WorkspaceCard.jsx';
+import {copyPublicationLink} from './copy-publication-link.js';
 
 export function PeerLibrary(props){
  const {wallet,kind='files'}=props;
@@ -39,7 +40,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
  const complete=filtered.filter(record=>!publicationIncomplete(record)&&preferences[recordKey(record)]?.status!=='archived');
  const archived=filtered.filter(record=>!publicationIncomplete(record)&&preferences[recordKey(record)]?.status==='archived');
  const label=record=>record.state==='CONFIRMED'&&!record.application?t('Pagamento confirmado · falta autorizar a versão','Payment confirmed · authorize the version next'):record.state==='CONFIRMED'?t('Confirmação observada','Confirmation observed'):record.submitted?t('Verificar pagamento existente','Check existing payment'):record.state==='SIGNED'?t('Assinado · por enviar','Signed · not submitted'):t('Por concluir','Incomplete');
- async function copy(value){try{await navigator.clipboard.writeText(value);setMessage(t('Copiado.','Copied.'));}catch{setMessage(t('Não foi possível copiar.','Could not copy.'));}}
+ async function copy(value,kind){try{await copyPublicationLink(value,kind);setMessage(t('Copiado.','Copied.'));}catch{setMessage(t('Não foi possível copiar.','Could not copy.'));}}
  function savePreference(record,changes,notice){
   const id=recordKey(record);
   try {
@@ -72,7 +73,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
    <div className="publication-actions">
     {isPending&&<button className="primary" type="button" disabled={busy} onClick={()=>onResume(record)}>{t('Continuar','Continue')}</button>}
     {link&&<><a className="app-link" href={link} target="_blank" rel="noopener noreferrer">{t('Abrir conteúdo','Open content')}</a>
-     <button type="button" onClick={()=>copy(link)}>{t('Copiar link','Copy link')}</button></>}
+     <button type="button" onClick={()=>copy(link,kind)}>{t('Copiar link','Copy link')}</button></>}
     {showcaseLink&&<a className="app-link" href={showcaseLink} target="_blank" rel="noopener noreferrer" title={t('A entrada é revista antes de aparecer na Vitrine.','Entries are reviewed before they appear in the Showcase.')}>{t('Submeter à Vitrine ↗','Submit to Showcase ↗')}</a>}
    </div>
    {kind==='app'&&!isPending&&!showcaseLink&&<p className="muted">{t('A Vitrine requer um link público HTTPS para esta app.','The Showcase requires a public HTTPS link for this app.')}</p>}

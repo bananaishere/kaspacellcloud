@@ -21,6 +21,7 @@ export function parseFileViewerLink(location){
 }
 export function publicationLink(args){
  if(args.kind==='vault')throw Error('PRIVATE_CONTENT_NOT_ALLOWED_IN_PUBLIC_VIEWER');
+ if(args.kind==='files'&&args.appOrigin==='https://kaspacell.cloud')return fileViewerLink(args);
  try{return viewerLink(args);}catch(error){
   // A same-origin file explorer never executes uploaded HTML or JavaScript.
   // Web apps still require the isolated per-publication viewer origin.

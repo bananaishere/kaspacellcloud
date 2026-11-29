@@ -10,7 +10,7 @@ test('beginner setup generates a complete valid public Testnet config, exact ori
   const setup=operatorSetup({endpoint,quotaGiB:2}),checked=validateOperatorConfig(setup.config),report=operatorConfigReport(checked);
   assert.equal(setup.url,'wss://node.example.org/peer');assert.equal(setup.config.quotaBytes,2*1024**3);
   assert.equal(setup.config.host,'127.0.0.1');assert.equal(setup.config.reverseProxyTls,true);assert.equal(setup.config.tls,null);
-  assert.deepEqual(setup.config.origins,[PUBLIC_APP_ORIGIN]);assert.deepEqual(setup.config.viewerOrigins,[]);assert.equal(report.mainnetPayments,false);assert.equal(report.started,false);assert.equal(report.paymentRequested,false);
+  assert.deepEqual(setup.config.origins,[PUBLIC_APP_ORIGIN]);assert.deepEqual(setup.config.viewerOrigins,['https://{site}.kaspacell.cloud']);assert.equal(report.mainnetPayments,false);assert.equal(report.started,false);assert.equal(report.paymentRequested,false);
   assert.equal(setup.caddyfile,'node.example.org {\n    reverse_proxy 127.0.0.1:8080\n}\n');
   assert.ok(!JSON.stringify(setup.config).includes('5191'));assert.ok(!Object.keys(setup.config).some(k=>/token|password|seed|privateKey/i.test(k)));
  }

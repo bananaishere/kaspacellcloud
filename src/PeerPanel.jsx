@@ -15,6 +15,7 @@ import {validateManifest} from '../protocol/manifest.js';
 import {verifyPaymentReview} from './wallet-verifier.js';
 import {isDigest} from '../protocol/integrity.js';
 import {publicationLink as viewerLink} from '../viewer/file-policy.js';
+import {copyPublicationLink} from './copy-publication-link.js';
 import {readJournal,writeJournal,walletRecords,recordKind,latestRecords} from './peer-journal.js';
 import {PeerLibrary} from './PeerLibrary.jsx';
 import {recommendedTier,deploymentPrice,TIER_LIMITS} from './upload-policy.js';
@@ -548,7 +549,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   onClose={()=>{checkoutWanted.current=false;modal.current.close();}} onLater={()=>{checkoutWanted.current=false;modal.current.close();onLibrary(recordDestination(journal.current||{}));}}
   onSignaturePage={()=>{setMessage('');setStage('signature');}} onReview={()=>{setMessage('');setStage('review');}} onSign={()=>run(sign)} onRefresh={()=>run(()=>reviewPublication())} onSendApproved={setSendApproved} onSend={()=>run(send)} onCheck={()=>run(async()=>{await ensureUploadAccess();await check();})} onReconnect={()=>run(()=>openRecord(journal.current))}
   onPrepareOwnership={()=>run(prepareOwnership)} onAuthorize={()=>run(authorizeHead)} onBackToPayment={()=>{setMessage('');setHeadReview(null);setStage('paid');}}
-  onCopy={value=>run(()=>navigator.clipboard.writeText(typeof value==='string'?value:JSON.stringify({name,manifestId:publication.id,merkleRoot:summary.merkleRoot,transactionId:receipt?.transactionId,treasury:payment.plan.treasuryAddress,pool:payment.plan.poolAddress},null,2)))} onCopies={()=>run(()=>checkCopies(journal.current))}/></div>;
+  onCopy={value=>run(()=>typeof value==='string'?copyPublicationLink(value,journal.current?.kind):navigator.clipboard.writeText(JSON.stringify({name,manifestId:publication.id,merkleRoot:summary.merkleRoot,transactionId:receipt?.transactionId,treasury:payment.plan.treasuryAddress,pool:payment.plan.poolAddress},null,2)))} onCopies={()=>run(()=>checkCopies(journal.current))}/></div>;
  const libraryProps={wallet,busy:busy||Boolean(tracking.checking),copyReports,now:copyClock,onResume:record=>run(()=>openRecord(record)),onUpdate:record=>run(()=>startUpdate(record)),onVersions:record=>run(()=>openVersions(record)),onCopies:record=>run(()=>checkCopies(record))};
  return <>{createPortal(<div className="operations">
   <CommunityNodes busy={busy} onProfiles={setDeployNodes} showMailAvailability={publicMode&&page==='nodes'}>

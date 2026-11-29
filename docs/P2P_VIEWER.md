@@ -110,6 +110,38 @@ public build setting:
 VITE_VIEWER_URL=https://{site}.viewer.example.com
 ```
 
+## Cloudflare and short links
+
+The production Worker serves publication viewer assets on hostnames such as
+`tn10-a-<id>.kaspacell.cloud`. Attach the proxied wildcard DNS record and the
+Worker route `https://*.kaspacell.cloud/*`. Keep the exact main domain attached
+to the Worker as its existing Custom Domain. The viewer hostnames are first-level
+subdomains. Confirm a viewer hostname has a valid TLS certificate before turning
+on publishing links. The Worker accepts only the publication hostname pattern
+on this wildcard and exposes only the viewer bootstrap and its assets there.
+
+For short links, create a D1 database, apply `cloudflare/short-links.sql`, and bind
+the database to the Worker as `PUBLICATION_LINKS`. Use an existing D1 binding
+in the dashboard or declare it in Wrangler with the account's database ID.
+Set these build variables after the corresponding infrastructure is available:
+
+```text
+VITE_VIEWER_URL=https://{site}.kaspacell.cloud
+VITE_SHORT_LINKS=true
+```
+
+On the official domain, **Copy link** uses `/<name>/<id>` when the registry can
+save the link, and copies the full link if the registry is unavailable. The
+registry stores public routing details only. An app short link resolves to its
+separate origin and verifies the latest signed revision from the nominated
+peers. A file opens in the read-only explorer on the official domain. Links
+issued on Testnet remain bound to Testnet. Opening links never changes a
+release or asks the wallet to sign.
+
+On an existing terminal node, add `https://{site}.kaspacell.cloud` to
+`viewerOrigins` and restart the node. The Windows operator update adds
+the rule automatically. Do not put the viewer template in `origins`.
+
 The wallet deployment rejects an insecure or localhost viewer URL and a template
 without a publication hostname. Each peer must be Internet-reachable over WSS
 with a valid certificate and its matching read-only viewer template configured.
