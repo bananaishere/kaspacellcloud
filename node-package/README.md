@@ -10,7 +10,7 @@ It does not contain the React dApp, browser wallet extensions or laboratory data
 
 ## Join the public Testnet
 
-**[Start here — four-step guide in the app](https://kaspacellcloud.vercel.app/?operator-guide=1#nodes)** · **[Detailed guide and troubleshooting](docs/PUBLIC_TESTNET.md)**
+**[Start here — four-step guide in the app](https://kaspacell.cloud/?operator-guide=1#nodes)** · **[Detailed guide and troubleshooting](docs/PUBLIC_TESTNET.md)**
 
 Run the node on your own machine. For a public node, configure a reachable WSS endpoint and register its profile once through the app or this repository's issue form. For private use, connect through the local app. The app
 automatically collects registrations and checks which nodes are active. You do not

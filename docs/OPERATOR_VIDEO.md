@@ -9,7 +9,7 @@ Não é necessário movimentar KAS para instalar, diagnosticar ou registar um n�
 - Instala Git, Node.js 24, pnpm 11.25.0 e Caddy pelo guia oficial.
 - Prepara o hostname e o acesso HTTPS da máquina. Declara no vídeo se DNS/portas
   já estavam configurados; não apresentes essa preparação como automática.
-- Usa a app pública: https://kaspacellcloud.vercel.app/?operator-guide=1#nodes.
+- Usa a app pública: https://kaspacell.cloud/?operator-guide=1#nodes.
 - Usa ficheiros descartáveis. Não filmes seed, chaves, token de upload, backups
   nem detalhes pessoais no caminho do terminal.
 - Confere o estado atual dos registos antes de dizer que és o primeiro operador.

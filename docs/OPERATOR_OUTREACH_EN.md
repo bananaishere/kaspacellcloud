@@ -9,7 +9,7 @@ We're looking for early Kaspa CellCloud Testnet node operators.
 
 Run your own storage node, register it and see its status in the app. A step-by-step guide is now available.
 
-Start here: https://kaspacellcloud.vercel.app/?operator-guide=1#nodes
+Start here: https://kaspacell.cloud/?operator-guide=1#nodes
 
 #Kaspa #Testnet
 ```
@@ -36,7 +36,7 @@ Your first CellCloud Testnet node, step by step:
 3. Start and check your node.
 4. Register its public identity.
 
-Follow the in-app guide: https://kaspacellcloud.vercel.app/?operator-guide=1#nodes
+Follow the in-app guide: https://kaspacell.cloud/?operator-guide=1#nodes
 
 #Kaspa
 ```
@@ -48,7 +48,7 @@ Registered does not mean online.
 
 CellCloud discovers public node registrations and independently checks each signed identity. The Nodes page shows which endpoints respond.
 
-See the network: https://kaspacellcloud.vercel.app/#nodes
+See the network: https://kaspacell.cloud/#nodes
 
 #Kaspa #Testnet
 ```
@@ -60,7 +60,7 @@ Can you run a node on another machine or network? Help test CellCloud availabili
 
 Share only your public endpoint and node ID. Keep keys and upload tokens private.
 
-Guide: https://kaspacellcloud.vercel.app/?operator-guide=1#nodes
+Guide: https://kaspacell.cloud/?operator-guide=1#nodes
 
 #Kaspa
 ```

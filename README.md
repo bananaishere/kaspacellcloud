@@ -8,7 +8,9 @@
 
 **Links compactos de ficheiros:** os novos links usam `#Nome~c1.…`, com codificação binária/base64url e deteção de erros de cópia. O exemplo KasRegister passa de 394 para 228 caracteres. As raízes, chave pública do autor, identidades dos nós e endpoints são preservados integralmente, sem serviço de encurtamento nem consulta obrigatória a um diretório. O leitor continua a aceitar os links anteriores. A compactação não cifra os dados públicos nem substitui a verificação de assinaturas e hashes. As apps com visualizador isolado mantêm os seus links existentes.
 
-**Testnet pública:** [Abrir a app](https://kaspacellcloud.vercel.app/) · [Registar um nó](https://kaspacellcloud.vercel.app/#nodes) · [Guia de operadores](docs/PUBLIC_TESTNET.md). O build público usa nós da comunidade, sem API ou gateway do computador de desenvolvimento. A página Nós recolhe registos públicos e verifica automaticamente a disponibilidade. Sem nós disponíveis, mostra zero. Mainnet desativada.
+**Testnet pública:** [Abrir a app](https://kaspacell.cloud/) · [Registar um nó](https://kaspacell.cloud/#nodes) · [Guia de operadores](docs/PUBLIC_TESTNET.md). O build público usa nós da comunidade, sem API ou gateway do computador de desenvolvimento. A página Nós recolhe registos públicos e verifica automaticamente a disponibilidade. Sem nós disponíveis, mostra zero. Mainnet desativada.
+
+O domínio oficial aponta para o Worker do Cloudflare. A rota pública `/api/mail-operators` serve o diretório de correio validado pelo serviço existente no Vercel. Os perfis e links de publicação já partilhados continuam a usar os endereços com que foram criados.
 
 
 **Nó autónomo:** preparado o pacote para um repositório separado

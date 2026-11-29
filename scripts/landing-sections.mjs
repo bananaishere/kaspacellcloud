@@ -1,4 +1,4 @@
-export const PUBLIC_EXPLORER_EXAMPLE='https://kaspacellcloud.vercel.app/files.html#Teste%20Banana%20Vercel~c1.EVtQBVnMjtjw2mx-DHsRMCK67POd9OoJR2OeUVeCHd3zB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMBFzxNU3sj8oExdC915aFqIM8UrEltT-7UYbWMx1aSM2QAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnepveGQ';
+export const PUBLIC_EXPLORER_EXAMPLE='https://kaspacell.cloud/files.html#Teste%20Banana%20Vercel~c1.EVtQBVnMjtjw2mx-DHsRMCK67POd9OoJR2OeUVeCHd3zB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMBFzxNU3sj8oExdC915aFqIM8UrEltT-7UYbWMx1aSM2QAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnepveGQ';
 
 export const landingSections=`
 <div class="landing-sections">
