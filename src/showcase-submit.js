@@ -6,7 +6,7 @@ import {publicPeerUrl} from './public-testnet.js';
 const REPO = 'https://github.com/bananaishere/kaspacellcloud';
 const PUBLIC_ORIGIN = 'https://kaspacell.cloud';
 
-export function showcaseIssueUrl(record, url, language = 'pt') {
+export function showcaseEntry(record, url, language = 'pt') {
   const kind = record.kind ?? 'app';
   if (record.state !== 'CONFIRMED' || record.network !== 'testnet-10' ||
       !record.application || !isDigest(record.id) || !url ||
@@ -31,8 +31,7 @@ export function showcaseIssueUrl(record, url, language = 'pt') {
       }));
     }
   } catch {return null;}
-  const title = `[Vitrine] ${record.name}`;
-  const entry = {
+  return {
     name: record.name,
     url: link.href,
     kind,
@@ -44,14 +43,21 @@ export function showcaseIssueUrl(record, url, language = 'pt') {
     pt: '',
     en: '',
   };
+}
+
+export function showcaseIssueUrl(record, url, language = 'pt', consent) {
+  const entry=showcaseEntry(record,url,language);
+  if(!entry)return null;
+  if(consent)entry.consent=consent;
+  const title = `[Vitrine] ${record.name}`;
   const lines = [
     language === 'en'
       ? 'I want this publication listed in the CellCloud Showcase.'
       : 'Quero que esta publicação apareça na Vitrine da CellCloud.',
     '',
     language === 'en'
-      ? 'Please review the publication and add an entry to public/showcase.json.'
-      : 'Revê a publicação e adiciona uma entrada a public/showcase.json.',
+      ? 'The Showcase lists this publication after validating the wallet authorization and public link.'
+      : 'A Vitrine lista esta publicação depois de validar a autorização da carteira e o link público.',
     '',
     '```json',
     JSON.stringify(entry, null, 2),

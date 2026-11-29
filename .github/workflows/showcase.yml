@@ -1,0 +1,30 @@
+name: Validate Showcase submission
+on:
+  issues:
+    types: [opened, edited, reopened, closed]
+
+concurrency:
+  group: showcase-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  showcase:
+    if: github.repository == 'bananaishere/kaspacellcloud' && (github.event.action == 'closed' || startsWith(github.event.issue.title, '[Vitrine] '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node scripts/showcase-review.mjs "$RUNNER_TEMP/showcase-result.json"
+      - run: node scripts/showcase-publish.mjs "$RUNNER_TEMP/showcase-result.json"
+        env:
+          SHOWCASE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

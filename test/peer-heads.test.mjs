@@ -16,6 +16,8 @@ import {verifyRecoveredReceipt} from '../src/peer-recovery.js';
 import {WalletConnection} from '../src/wallets.js';
 import {latestRecords} from '../src/peer-journal.js';
 import {PeerClient} from '../src/peer-client.js';
+import {showcaseConsentMessage} from '../protocol/showcase-consent.js';
+import {reviewShowcase} from '../scripts/showcase-review.mjs';
 
 // Public unfunded fixture keys; deterministic RPC responses, never a real send.
 const key=new k.PrivateKey('01'.repeat(32)),other=new k.PrivateKey('02'.repeat(32)),author=key.toPublicKey().toString().slice(-64),address=key.toPublicKey().toAddress('testnet').toString();
@@ -42,6 +44,30 @@ async function pay(f,publication,update){
 }
 function signedHead(challenge,signer=key){return {body:challenge.body,signature:k.signMessage({message:challenge.message,privateKey:signer})};}
 const context=head=>({operation:'UPDATE',appId:head.appId,rootManifestId:head.rootManifestId,previousManifestId:head.manifestId,revision:head.revision+1,author_pubkey:head.author_pubkey});
+
+test('Showcase requires the author opt-in and checks the public deployment and cells',async t=>{
+ const f=await fixture(t),publication=await upload(f.store,'<h1>Showcase</h1>');
+ await pay(f,publication);
+ const resolved=await f.store.heads.authorize(signedHead(f.store.heads.challenge({manifestId:publication.id})));
+ const application={rootManifestId:publication.id,author};
+ const url=viewerLink({base:'https://{site}.kaspacell.cloud',appOrigin:'https://kaspacell.cloud',network:'testnet-10',application,
+  peers:[{url:'wss://example.org/peer',nodeId:f.store.nodeId}]});
+ const entry={kind:'app',network:'testnet-10',rootManifestId:publication.id,manifestId:publication.id,url};
+ const issuedAt=Date.now(),issue={title:'[Vitrine] Showcase',number:12,user:{login:'operator'},created_at:new Date(issuedAt).toISOString()};
+ const submit=data=>({...issue,body:'```json\n'+JSON.stringify(data)+'\n```'});
+ await assert.rejects(()=>reviewShowcase(submit(entry),{fetcher:()=>assert.fail('Unsigned requests may not check nodes')}),/SHOWCASE_CONSENT_REQUIRED/);
+ entry.consent={issuedAt,signature:k.signMessage({message:showcaseConsentMessage(entry,issuedAt),privateKey:key})};
+ await assert.rejects(()=>reviewShowcase(submit({...entry,manifestId:'ef'.repeat(32)}),{fetcher:()=>assert.fail('Invalid requests may not check nodes')}),/INVALID_SHOWCASE_CONSENT/);
+ const deps={fetcher:async()=>new Response(null,{headers:{'Content-Type':'text/html'}}),
+  connect:async()=>({request:(operation,args)=>operation==='resolve'?resolved:f.store.get(args),close(){}})};
+ const review=await reviewShowcase(submit(entry),deps);
+ assert.equal(review.status,'accepted');
+ assert.equal(review.entry.rootManifestId,publication.id);
+ assert.equal(review.entry.name,'Stable P2P fixture');
+ await assert.rejects(()=>reviewShowcase(submit(entry),{...deps,connect:async()=>({
+  request:operation=>operation==='resolve'?resolved:new Uint8Array([0]),close(){},
+ })}),/PUBLIC_CONTENT_UNAVAILABLE/);
+});
 
 test('signed P2P head activates only confirmed author-bound payments, preserves UPDATE bands and survives a process restart without another transaction',async t=>{
  const f=await fixture(t),v1=await upload(f.store,'<h1>Version one</h1>');

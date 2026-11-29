@@ -60,5 +60,6 @@ test('an already completed image in Library can be opened, copied, or submitted 
  const {PeerLibrary}=await import(pathToFileURL(output).href),record={id,name:'Existing photo',fileName:'photo.png',state:'CONFIRMED',network:'testnet-10',url:peers[0].url,nodeId:pin,application:{rootManifestId:id,author:pin,revision:1}};
  const html=renderToStaticMarkup(React.createElement(PeerLibrary,{records:[record],wallet:{address:'fixture'},busy:false,onResume(){},onNew(){}}));assert.match(html,/https:\/\/kaspacellcloud.vercel.app\/files.html#/);assert.match(html,/Abrir conteúdo|Open content/);
  assert.match(html,/Submeter à Vitrine|Submit to Showcase/);
- assert.match(html,/bananaishere\/kaspacellcloud\/issues\/new/);
+ assert.match(html,/class="publication-action-link"/);
+ assert.match(html,/<button[^>]*>Copy link<\/button>/);
 });

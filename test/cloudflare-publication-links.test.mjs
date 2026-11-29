@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker from '../cloudflare-worker.mjs';
+import worker, { serveShowcase } from '../cloudflare-worker.mjs';
 import { viewerLink, parseViewerLink } from '../viewer/policy.js';
 import { publicationLink, parseFileViewerLink } from '../viewer/file-policy.js';
 
@@ -10,6 +10,18 @@ const origin = 'https://kaspacell.cloud';
 const base = 'https://{site}.kaspacell.cloud';
 const root = 'ab'.repeat(32);
 const author = 'cd'.repeat(32);
+
+test('Showcase merges approved entries without duplicating curated publications', async () => {
+  const curated = { rootManifestId: root, name: 'Curated' };
+  const approved = { rootManifestId: author, name: 'Approved' };
+  const request = new Request(origin + '/showcase.json');
+  const assets = { fetch: async () => Response.json([curated]) };
+  const response = await serveShowcase(request, assets,
+    async () => Response.json([{ ...curated, name: 'Duplicate' }, approved]));
+  assert.deepEqual(await response.json(), [curated, approved]);
+  const fallback = await serveShowcase(request, assets, async () => new Response(null, { status: 404 }));
+  assert.deepEqual(await fallback.json(), [curated]);
+});
 const args = {
   base, appOrigin: origin, network: 'testnet-10', id: root, name: 'Álbum de férias',
   application: { rootManifestId: root, author },

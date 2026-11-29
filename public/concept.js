@@ -55,7 +55,7 @@
     }}
     $('#receipt-list').innerHTML=receipts.length?receipts.filter(r=>validId(r.transactionId)).map(r=>{const historical=r.accepted&&r.confirmations>=r.requiredConfirmations,state=r.paymentConfirmed?t('confirmed'):historical?t('historical'):t('pending');return '<article class="app-card"><div class="app-icon">↗</div><div><h3>'+esc(state)+'</h3><div class="app-meta"><span>TESTNET-10</span><span>'+esc(r.tier)+'</span><span>'+esc(r.confirmations)+' / '+esc(r.requiredConfirmations)+'</span></div><code>'+r.transactionId+'</code><p class="muted">'+t('price')+': '+esc(money(r.totalSompi))+' · '+t('fee')+': '+esc(money(r.feeSompi))+'</p>'+(r.checkedAt?'<p class="muted">'+esc(time(r.checkedAt))+'</p>':'')+'</div><div class="app-actions"><button class="secondary small copy-button" data-copy="'+r.transactionId+'"><svg><use href="#copy"/></svg>'+t('copy')+'</button></div></article>';}).join(''):'<div class="empty">'+t('empty')+'</div>';
   }
-  let showcaseLoaded=false,showcaseEntries=[];
+  let showcaseLoaded=false,showcaseLoading=false,showcaseEntries=[];
   function showcaseEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
   function showcaseCard(entry){
     const esc=showcaseEscape,name=language==='en'&&entry.nameEn?entry.nameEn:(entry.name||'App');
@@ -74,18 +74,22 @@
     if(empty)empty.hidden=showcaseEntries.length>0;
   }
   async function loadShowcase(){
-    if(showcaseLoaded)return;
+    if(showcaseLoading)return;
+    showcaseLoading=true;
     try{
       const response=await fetch('/showcase.json',{cache:'no-store'});
       if(!response.ok)throw Error();
       const entries=await response.json();
       if(!Array.isArray(entries))return;
-      showcaseEntries=entries.filter(entry=>entry&&entry.example!==true&&typeof entry.name==='string'&&entry.name.trim()&&
+      const next=entries.filter(entry=>entry&&entry.example!==true&&typeof entry.name==='string'&&entry.name.trim()&&
         (entry.nameEn===undefined||typeof entry.nameEn==='string')&&safeURL(entry.url)?.startsWith('https://'));
+      if(showcaseLoaded&&JSON.stringify(next)===JSON.stringify(showcaseEntries))return;
+      showcaseEntries=next;
       showcaseLoaded=true;
       renderShowcase();
-    }catch{}
+    }catch{}finally{showcaseLoading=false;}
   }
+  setInterval(()=>{if(page==='showcase'&&!document.hidden)void loadShowcase();},30000);
   let loading=false;async function loadData(){if(window.CELLCLOUD_APP_MODE){window.dispatchEvent(new Event('cellcloud:refresh'));return;}if(loading)return;loading=true;try{const response=await fetch(base+'/api/status',{signal:AbortSignal.timeout(6000)});if(!response.ok)throw Error();const data=await response.json();if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments))throw Error();status=data;deployments=data.deployments;try{const response=await fetch(base+'/api/kaspa/receipts',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(6000)});if(response.ok){const data=await response.json();receipts=Array.isArray(data.receipts)?data.receipts:[];}}catch{} }catch{status=null;deployments=[];receipts=[];}finally{loading=false;renderData();}}
   async function copy(value){try{await navigator.clipboard.writeText(value);$('#copy-status').textContent=t('copied');}catch{$('#copy-status').textContent=t('copyFailed');}setTimeout(()=>$('#copy-status').textContent='',4000);}
   function renderFile(){if(!$('#file-result'))return;all('[data-plan]').forEach(row=>row.classList.toggle('selected',row.dataset.plan===fileState?.tier));if(!fileState){$('#file-result').textContent=t('noFile');return;}$('#file-result').textContent=fileState.pending?t('fileWorking'):fileState.error?t(fileState.error):fileState.name+' · '+(fileState.size/1048576).toFixed(2)+' MiB\n'+t('fileOK')+': '+fileState.tier+'\n'+t('inspected');}

@@ -4,6 +4,7 @@ import {vaultKeyMessage,verifyVaultSignature} from './vault-crypto.js';
 import {vaultWalletIssue} from './vault-compatibility.js';
 import {verifyHeadChallenge} from '../protocol/heads.js';
 import {verifyUploadChallenge,verifyUploadSignature} from '../protocol/upload-admission.js';
+import {showcaseConsentMessage,verifyShowcaseConsent} from '../protocol/showcase-consent.js';
 export function normalizeNetwork(network){const value=typeof network==='string'?network:'';return ['testnet-10','kaspa_testnet_10','kaspa_testnet10'].includes(value)?'testnet-10':['mainnet','kaspa_mainnet'].includes(value)?'mainnet':value||'unknown';}
 export function detectWallets(host=window){
   const result=[];
@@ -118,6 +119,17 @@ export class WalletConnection {
     const session=this.session,epoch=this.epoch,signature=await this.signMessage(session,current,challenge.message);
     if(epoch!==this.epoch||this.session!==session)throw Error('OWNERSHIP_WALLET_CHANGED');await this.current();verifyHeadChallenge(challenge,expected);
     return {body:expected,signature};
+  }
+  async signShowcase(entry,author){
+    const current=await this.current();
+    if(current.network!=='testnet-10'||current.publicKey!==author||!current.messageSigningSupported)throw Error('SHOWCASE_AUTHOR_WALLET_REQUIRED');
+    const session=this.session,epoch=this.epoch,issuedAt=Date.now();
+    const signature=await this.signMessage(session,current,showcaseConsentMessage(entry,issuedAt));
+    if(epoch!==this.epoch||this.session!==session)throw Error('SHOWCASE_WALLET_CHANGED');
+    await this.current();
+    const consent={issuedAt,signature};
+    verifyShowcaseConsent({...entry,consent},author,Date.now());
+    return consent;
   }
   async signOwnership(challenge,expected,{approved=false}={}){
     if(!approved)throw Error('OWNERSHIP_REVIEW_APPROVAL_REQUIRED');

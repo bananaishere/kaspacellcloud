@@ -3,7 +3,33 @@ import { serveShortLink, shortPath } from './viewer/short-links.mjs';
 
 const mailDirectory = 'https://kaspacellcloud.vercel.app/api/mail-operators';
 const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
+const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'kaspacellcloud.ramalholab.workers.dev', 'localhost', '127.0.0.1']);
+
+export async function serveShowcase(request, assets, fetcher = fetch) {
+  const base = await assets.fetch(request);
+  if (!base.ok) return base;
+  const curated = await base.clone().json();
+  try {
+    const refresh = Math.floor(Date.now() / 60_000);
+    const upstream = await fetcher(showcaseFeed + '?refresh=' + refresh, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!upstream.ok) return base;
+    const approved = await upstream.json();
+    if (!Array.isArray(approved)) return base;
+    const seen = new Set(curated.map(entry => entry.rootManifestId));
+    for (const entry of approved) {
+      if (!entry || !/^[a-f0-9]{64}$/.test(entry.rootManifestId) || seen.has(entry.rootManifestId)) continue;
+      curated.push(entry);
+      seen.add(entry.rootManifestId);
+    }
+    return Response.json(curated, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return base;
+  }
+}
 
 export default {
   async fetch(request, env) {
@@ -17,6 +43,7 @@ export default {
       try { return await serveShortLink(request, url, env.PUBLICATION_LINKS); }
       catch { return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
     }
+    if (url.pathname === '/showcase.json' && request.method === 'GET') return serveShowcase(request, env.ASSETS);
     if (url.pathname !== '/api/mail-operators') return env.ASSETS.fetch(request);
 
     const headers = {

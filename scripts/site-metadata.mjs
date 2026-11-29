@@ -1,7 +1,7 @@
 const name = 'Kaspa CellCloud';
 const url = 'https://kaspacell.cloud/';
 const title = name + ' | Verifiable Web Publishing';
-const description = 'Publish apps and files on Kaspa Testnet-10. Store content on community nodes, verify what you retrieve, and share stable links to your publications.';
+const description = 'Your apps and files. A cloud run by the community. Publish on Kaspa Testnet-10, verify every byte in your browser, and share a link that stays the same as you update.';
 const image = url + 'brand/cellcloud-social.jpg';
 const alt = 'Kaspa CellCloud logo and Decentralized Data on a dark blue background';
 
@@ -23,7 +23,7 @@ export const publicSiteMetadata = `<title>${title}</title>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
-<meta name="twitter:image" content="${image}">
+<meta name="twitter:image" content="${image}?v=2">
 <meta name="twitter:image:alt" content="${alt}">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org',
