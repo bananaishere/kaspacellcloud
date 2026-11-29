@@ -3,6 +3,13 @@
   "compatibility_date": "2026-11-28",
   "main": "./cloudflare-worker.mjs",
   "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "PUBLICATION_LINKS",
+      "database_name": "cellcloud-publication-links",
+      "database_id": "1a09526a-5923-4a29-8a2e-b63863945d0b"
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "html_handling": "none",
