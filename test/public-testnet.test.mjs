@@ -21,7 +21,8 @@ test('public production is browser-only, discards old backend endpoints and neve
 
 test('Cloudflare Workers Builds enable public Testnet and reject a local viewer',()=>{
  const env={WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'http://127.0.0.1:5192'};
- assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',publicTestnet:true});
+ assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true});
+ assert.deepEqual(frontendConfig({...env,VITE_VIEWER_URL:'',VITE_SHORT_LINKS:'false'}),{apiBase:'',gatewayBase:'',publicTestnet:true});
  assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/HTTPS endpoints reachable/);
 });
 

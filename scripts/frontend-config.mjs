@@ -1,5 +1,7 @@
 import {viewerBase} from '../viewer/policy.js';
+import {cloudflareViewerBase} from '../viewer/cloudflare.mjs';
 export function frontendConfig(env=process.env){
+  const cloudflareBuild=env.WORKERS_CI==='1';
   const privateLocalTestnetPreview=env.VITE_PRIVATE_LOCAL_TESTNET==='true';
   const communityTestnet=env.VITE_COMMUNITY_TESTNET==='true';
   const publicTestnet=!communityTestnet&&(env.VITE_PUBLIC_TESTNET==='true'||env.VERCEL_ENV==='production'||env.WORKERS_CI==='1');
@@ -17,9 +19,10 @@ export function frontendConfig(env=process.env){
   const apiBase=publicTestnet?'':origin(env.VITE_API_URL||env.CELLCLOUD_PUBLIC_API_URL,'VITE_API_URL');
   if(communityTestnet&&(apiBase||env.VITE_GATEWAY_URL))throw Error('COMMUNITY_ONBOARDING_HAS_NO_LEGACY_API');
   if(!publicTestnet&&env.VITE_API_URL&&env.CELLCLOUD_PUBLIC_API_URL&&apiBase!==origin(env.CELLCLOUD_PUBLIC_API_URL,'CELLCLOUD_PUBLIC_API_URL'))throw Error('Conflicting API origins');
-  const template=privateLocalTestnetPreview?'http://{site}.viewer.localhost:5192':env.VITE_VIEWER_URL;
+  const template=privateLocalTestnetPreview?'http://{site}.viewer.localhost:5192':
+    env.VITE_VIEWER_URL??(cloudflareBuild&&publicTestnet?cloudflareViewerBase:'');
   const viewer=template?viewerBase(template,env.VERCEL?'https://'+(env.VERCEL_PROJECT_PRODUCTION_URL||'cellcloud-app.invalid'):'http://127.0.0.1:5191',{privateLocalTestnetPreview}):'';
   if((env.VERCEL||env.WORKERS_CI==='1')&&viewer&&!privateLocalTestnetPreview&&new URL(viewer.replace('{site}','tn10-'+'0'.repeat(32))).hostname.endsWith('.localhost'))throw Error('Public deployment requires HTTPS endpoints reachable by visitors');
-  const shortLinks=publicTestnet&&env.VITE_SHORT_LINKS==='true';
+  const shortLinks=publicTestnet&&(env.VITE_SHORT_LINKS??String(cloudflareBuild))==='true';
   return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(shortLinks?{shortLinks:true}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
 }

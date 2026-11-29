@@ -123,7 +123,8 @@ on this wildcard and exposes only the viewer bootstrap and its assets there.
 For short links, create a D1 database, apply `cloudflare/short-links.sql`, and bind
 the database to the Worker as `PUBLICATION_LINKS`. Use an existing D1 binding
 in the dashboard or declare it in Wrangler with the account's database ID.
-Set these build variables after the corresponding infrastructure is available:
+The production Workers Build in this repository defaults to these values.
+They can also be supplied explicitly to a public build:
 
 ```text
 VITE_VIEWER_URL=https://{site}.kaspacell.cloud
