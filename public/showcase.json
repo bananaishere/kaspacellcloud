@@ -1,5 +1,26 @@
 [
   {
+    "name": "Primeiro deploy na Kaspa Testnet-10",
+    "nameEn": "First Deploy on Kaspa Testnet-10",
+    "kind": "files",
+    "pt": "Vídeo do primeiro deploy de Banana na Kaspa Testnet-10.",
+    "en": "A video of Banana’s first deployment on Kaspa Testnet-10.",
+    "url": "https://kaspacell.cloud/files.html#First%20Deploy%20on%20Kaspa%20Tesnet~c1.EdqeaInOXGmxs8ybyulKmHFoscU5_r-7KUH_jMy3Fe-iB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMB8xGliZPGHDK8uJ-2FUzSw9gGsHLnaPzX2TjGgXRP4SoAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3Jnka02VA",
+    "tags": [
+      "Vídeo",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Video",
+      "Testnet-10"
+    ],
+    "author": "Banana",
+    "network": "testnet-10",
+    "rootManifestId": "da9e6889ce5c69b1b3cc9bcae94a987168b1c539febfbb2941ff8cccb715efa2",
+    "manifestId": "da9e6889ce5c69b1b3cc9bcae94a987168b1c539febfbb2941ff8cccb715efa2",
+    "example": false
+  },
+  {
     "name": "Banana · Nó Kaspa CellCloud para Windows",
     "nameEn": "Banana · Kaspa CellCloud Node for Windows",
     "kind": "files",

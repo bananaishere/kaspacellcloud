@@ -8,20 +8,6 @@
       "name": "Banana",
       "url": "wss://cellcloud-banana.duckdns.org/peer",
       "nodeId": "f311a58993c61c32bcb89fb6154cd2c3d806b072e768fcd7d938c681744fe12a"
-    },
-    {
-      "version": 1,
-      "networkId": "testnet-10",
-      "name": "kakaroto",
-      "url": "wss://kaspanode.duckdns.org/peer",
-      "nodeId": "5a8679c1f28cdad1cac698923773b818a01598159b4868612fd4ee095fb628e9"
-    },
-    {
-      "version": 1,
-      "networkId": "testnet-10",
-      "name": "Blockzero",
-      "url": "wss://node.kaspacamp.org/peer",
-      "nodeId": "b74a64ce5e26764c4d20652c8f0de5e15b79a3de0ac2cbfe1d9a41d225343d60"
     }
   ]
 }
