@@ -89,7 +89,7 @@ export async function verifyMailProfile(profile, { fetcher = fetch, now = Date.n
   try {
     response = await fetcher(url.href, {
       headers: { Origin: origin, Accept: 'application/json' },
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(4200),
     });
   } catch { return false; }
@@ -145,7 +145,7 @@ export async function buildMailDirectoryFromIssues(issues, { fetcher = fetch, no
 export async function buildMailDirectory({ fetcher = fetch, now = Date.now, seeds = bootstrap } = {}) {
   const response = await fetcher(MAIL_REGISTRATIONS_URL, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'CellCloud mail directory' },
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw Error('MAIL_REGISTRY_UNAVAILABLE');

@@ -37,7 +37,7 @@ async function loadIssues(fetcher, cache, token) {
       'User-Agent': 'CellCloud mail directory',
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw Error('MAIL_REGISTRY_UNAVAILABLE');
