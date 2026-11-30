@@ -1,11 +1,46 @@
 import { isCloudflareViewer, serveCloudflareViewer } from './viewer/cloudflare.mjs';
 import { serveShortLink, shortPath } from './viewer/short-links.mjs';
-import { buildMailDirectory, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW, MAIL_ORIGIN } from './worker/mail-directory.mjs';
+import { buildMailDirectoryFromIssues, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW, MAIL_ORIGIN, MAIL_REGISTRATIONS_URL } from './worker/mail-directory.mjs';
 
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
-const mailCacheKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/v1';
+const mailCacheKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/directory/v2';
+const mailIssuesKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/issues/v2';
+const mailLastGoodKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/last-good/v2';
 const mailCacheSeconds = 60;
+const mailIssuesSeconds = 120;
+const mailLastGoodSeconds = 86400;
+
+async function cachedJson(cache, key) {
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(new Request(key));
+    return hit ? await hit.json() : null;
+  } catch { return null; }
+}
+
+async function cacheJson(cache, key, value, seconds) {
+  if (!cache) return;
+  try {
+    await cache.put(new Request(key), new Response(JSON.stringify(value), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + seconds },
+    }));
+  } catch {}
+}
+
+async function loadIssues(fetcher, cache) {
+  const cached = await cachedJson(cache, mailIssuesKey);
+  if (cached) return cached;
+  const response = await fetcher(MAIL_REGISTRATIONS_URL, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'CellCloud mail directory' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw Error('MAIL_REGISTRY_UNAVAILABLE');
+  const issues = await response.json();
+  await cacheJson(cache, mailIssuesKey, issues, mailIssuesSeconds);
+  return issues;
+}
 
 async function fallbackMailDirectory(fetcher, now) {
   for (const url of [MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000)]) {
@@ -31,34 +66,34 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   if (request.method !== 'GET') {
     return Response.json({}, { status: 405, headers: { ...headers, Allow: 'GET' } });
   }
-  const key = new Request(mailCacheKey);
   if (cache) {
     try {
-      const hit = await cache.match(key);
+      const hit = await cache.match(new Request(mailCacheKey));
       if (hit) return new Response(hit.body, { status: hit.status, headers });
     } catch {}
   }
-  let payload;
+  let payload = null;
   try {
-    payload = await buildMailDirectory({ fetcher, now: clock });
-  } catch {
-    payload = null;
-  }
+    const issues = await loadIssues(fetcher, cache);
+    payload = await buildMailDirectoryFromIssues(issues, { fetcher, now: clock });
+  } catch { payload = null; }
   if (!payload) {
     try {
       const fallback = await fallbackMailDirectory(fetcher, clock);
       payload = fallback ? await refreshMailDirectory(fallback, { fetcher, now: clock }) : null;
     } catch { payload = null; }
   }
+  if (!payload) {
+    const lastGood = await cachedJson(cache, mailLastGoodKey);
+    if (lastGood) {
+      try { payload = await refreshMailDirectory(lastGood, { fetcher, now: clock }); }
+      catch { payload = lastGood; }
+    }
+  }
   if (!payload) return Response.json({}, { status: 502, headers });
   const body = JSON.stringify(payload);
-  if (cache) {
-    try {
-      await cache.put(key, new Response(body, {
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + mailCacheSeconds },
-      }));
-    } catch {}
-  }
+  await cacheJson(cache, mailCacheKey, payload, mailCacheSeconds);
+  if (payload.registryFresh) await cacheJson(cache, mailLastGoodKey, payload, mailLastGoodSeconds);
   return new Response(body, { status: 200, headers });
 }
 

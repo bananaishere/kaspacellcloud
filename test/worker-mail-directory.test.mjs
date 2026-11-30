@@ -111,3 +111,30 @@ test('a forged hello is rejected by the profile verifier', async () => {
     now: () => now,
   }), false);
 });
+
+test('the last good directory is served when GitHub and the branch fallback are unavailable', async () => {
+  const store = new Map();
+  const cache = {
+    async match(request) {
+      const body = store.get(request.url);
+      return body ? new Response(body, { headers: { 'Content-Type': 'application/json' } }) : undefined;
+    },
+    async put(request, response) {
+      if (request.url.includes('/last-good/')) store.set(request.url, await response.text());
+    },
+  };
+  const request = new Request('https://kaspacell.cloud/api/mail-operators');
+  const first = await serveMailDirectory(request, githubFetcher(), now, cache);
+  assert.equal(first.status, 200);
+  assert.equal(store.size, 1);
+  const offline = githubFetcher({
+    issues: new Response(null, { status: 503 }),
+    contents: new Response(null, { status: 503 }),
+    raw: new Response(null, { status: 503 }),
+  });
+  const second = await serveMailDirectory(request, offline, now, cache);
+  assert.equal(second.status, 200);
+  const payload = await second.json();
+  assert.equal(payload.registryFresh, false);
+  assert.deepEqual(payload.currentVerifiedHosts, [host]);
+});

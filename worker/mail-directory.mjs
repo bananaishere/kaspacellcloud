@@ -134,6 +134,11 @@ async function directoryFromProfiles(profiles, { fetcher, now, seeds, registryFr
   };
 }
 
+export async function buildMailDirectoryFromIssues(issues, { fetcher = fetch, now = Date.now, seeds = bootstrap } = {}) {
+  const profiles = await discoverMailProfiles(issues);
+  return directoryFromProfiles(profiles, { fetcher, now, seeds, registryFresh: true });
+}
+
 export async function buildMailDirectory({ fetcher = fetch, now = Date.now, seeds = bootstrap } = {}) {
   const response = await fetcher(MAIL_REGISTRATIONS_URL, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'CellCloud mail directory' },
@@ -141,8 +146,7 @@ export async function buildMailDirectory({ fetcher = fetch, now = Date.now, seed
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw Error('MAIL_REGISTRY_UNAVAILABLE');
-  const profiles = await discoverMailProfiles(await response.json());
-  return directoryFromProfiles(profiles, { fetcher, now, seeds, registryFresh: true });
+  return buildMailDirectoryFromIssues(await response.json(), { fetcher, now, seeds });
 }
 
 export async function refreshMailDirectory(payload, { fetcher = fetch, now = Date.now } = {}) {
