@@ -1,6 +1,6 @@
 import { isCloudflareViewer, serveCloudflareViewer } from './viewer/cloudflare.mjs';
 import { serveShortLink, shortPath } from './viewer/short-links.mjs';
-import { buildMailDirectoryFromIssues, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW, MAIL_ORIGIN, MAIL_REGISTRATIONS_URL } from './worker/mail-directory.mjs';
+import { buildMailDirectoryFromIssues, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_GITHUB, MAIL_DIRECTORY_JSDELIVR, MAIL_DIRECTORY_RAW, MAIL_DIRECTORY_STATICALLY, MAIL_ORIGIN, MAIL_REGISTRATIONS_URL } from './worker/mail-directory.mjs';
 
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
@@ -28,11 +28,15 @@ async function cacheJson(cache, key, value, seconds) {
   } catch {}
 }
 
-async function loadIssues(fetcher, cache) {
+async function loadIssues(fetcher, cache, token) {
   const cached = await cachedJson(cache, mailIssuesKey);
   if (cached) return cached;
   const response = await fetcher(MAIL_REGISTRATIONS_URL, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'CellCloud mail directory' },
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'CellCloud mail directory',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
   });
@@ -42,15 +46,17 @@ async function loadIssues(fetcher, cache) {
   return issues;
 }
 
-async function fallbackMailDirectory(fetcher, now) {
-  for (const url of [MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000)]) {
+async function fallbackMailDirectory(fetcher, now, token) {
+  for (const url of [MAIL_DIRECTORY_API, MAIL_DIRECTORY_GITHUB, MAIL_DIRECTORY_STATICALLY, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000), MAIL_DIRECTORY_JSDELIVR]) {
     try {
+      const api = url === MAIL_DIRECTORY_API;
       const response = await fetcher(url, {
         headers: {
-          Accept: url === MAIL_DIRECTORY_API ? 'application/vnd.github.raw' : 'application/json',
+          Accept: api ? 'application/vnd.github.raw' : 'application/json',
           'User-Agent': 'CellCloud mail directory',
+          ...(api && token ? { Authorization: 'Bearer ' + token } : {}),
         },
-        redirect: 'error',
+        redirect: 'follow',
         signal: AbortSignal.timeout(4000),
       });
       if (!response.ok) continue;
@@ -60,7 +66,7 @@ async function fallbackMailDirectory(fetcher, now) {
   return null;
 }
 
-export async function serveMailDirectory(request, fetcher = fetch, now = Date.now, cache = globalThis.caches?.default) {
+export async function serveMailDirectory(request, fetcher = fetch, now = Date.now, cache = globalThis.caches?.default, token = '') {
   const clock = typeof now === 'function' ? now : () => now;
   const headers = { 'Access-Control-Allow-Origin': MAIL_ORIGIN, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
   if (request.method !== 'GET') {
@@ -74,12 +80,12 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   }
   let payload = null;
   try {
-    const issues = await loadIssues(fetcher, cache);
+    const issues = await loadIssues(fetcher, cache, token);
     payload = await buildMailDirectoryFromIssues(issues, { fetcher, now: clock });
   } catch { payload = null; }
   if (!payload) {
     try {
-      const fallback = await fallbackMailDirectory(fetcher, clock);
+      const fallback = await fallbackMailDirectory(fetcher, clock, token);
       payload = fallback ? await refreshMailDirectory(fallback, { fetcher, now: clock }) : null;
     } catch { payload = null; }
   }
@@ -138,7 +144,7 @@ export default {
       catch { return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
     }
     if (url.pathname === '/showcase.json' && request.method === 'GET') return serveShowcase(request, env.ASSETS);
-    if (url.pathname === '/api/mail-operators') return serveMailDirectory(request);
+    if (url.pathname === '/api/mail-operators') return serveMailDirectory(request, fetch, Date.now, globalThis.caches?.default, env.GITHUB_TOKEN);
     return env.ASSETS.fetch(request);
   },
 };

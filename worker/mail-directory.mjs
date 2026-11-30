@@ -1,12 +1,15 @@
 export const MAIL_ORIGIN = 'https://kasmail.ramalholab.workers.dev';
 export const MAIL_REGISTRATIONS_URL = 'https://api.github.com/repos/bananaishere/Kaspa-CellCloud-Storage-Node/issues?state=open&per_page=100&sort=updated&direction=desc';
 export const MAIL_DIRECTORY_API = 'https://api.github.com/repos/bananaishere/Kaspa-CellCloud-Storage-Node/contents/mail-directory.json?ref=mail-directory';
+export const MAIL_DIRECTORY_GITHUB = 'https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/raw/refs/heads/mail-directory/mail-directory.json';
+export const MAIL_DIRECTORY_STATICALLY = 'https://cdn.statically.io/gh/bananaishere/Kaspa-CellCloud-Storage-Node/mail-directory/mail-directory.json';
 export const MAIL_DIRECTORY_RAW = 'https://raw.githubusercontent.com/bananaishere/Kaspa-CellCloud-Storage-Node/mail-directory/mail-directory.json';
+export const MAIL_DIRECTORY_JSDELIVR = 'https://cdn.jsdelivr.net/gh/bananaishere/Kaspa-CellCloud-Storage-Node@mail-directory/mail-directory.json';
 
 const bootstrap = [
   { name: 'Banana', alias: 'banana', host: 'cellcloud-banana.duckdns.org', url: 'https://cellcloud-banana.duckdns.org/kasmail/v1/',
-    id: '106089e229c6ac505e95312390dd873dd8622f5ae81316d8197ec8bad707bfc9',
-    publicKey: 'MCowBQYDK2VwAyEAz9HFN5elc0tehd1JN/sNxewxIuJB/F8rIfzEd99IhF4=' },
+    id: '9727b18dfa344e588697f1e403290a6543fe31e14c44e48a62f8de3df9002566',
+    publicKey: 'MCowBQYDK2VwAyEA/AQAQjgFgzQeV0+3pnLqKi5nTMMWUz7Advcyy5OYjVw=' },
 ];
 
 const encoder = new TextEncoder();
