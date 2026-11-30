@@ -90,6 +90,10 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
       catch { payload = lastGood; }
     }
   }
+  if (!payload) {
+    try { payload = await buildMailDirectoryFromIssues([], { fetcher, now: clock, registryFresh: false }); }
+    catch { payload = null; }
+  }
   if (!payload) return Response.json({}, { status: 502, headers });
   const body = JSON.stringify(payload);
   await cacheJson(cache, mailCacheKey, payload, mailCacheSeconds);

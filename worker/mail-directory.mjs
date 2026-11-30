@@ -134,9 +134,9 @@ async function directoryFromProfiles(profiles, { fetcher, now, seeds, registryFr
   };
 }
 
-export async function buildMailDirectoryFromIssues(issues, { fetcher = fetch, now = Date.now, seeds = bootstrap } = {}) {
+export async function buildMailDirectoryFromIssues(issues, { fetcher = fetch, now = Date.now, seeds = bootstrap, registryFresh = true } = {}) {
   const profiles = await discoverMailProfiles(issues);
-  return directoryFromProfiles(profiles, { fetcher, now, seeds, registryFresh: true });
+  return directoryFromProfiles(profiles, { fetcher, now, seeds, registryFresh });
 }
 
 export async function buildMailDirectory({ fetcher = fetch, now = Date.now, seeds = bootstrap } = {}) {

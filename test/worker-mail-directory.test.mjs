@@ -138,3 +138,15 @@ test('the last good directory is served when GitHub and the branch fallback are 
   assert.equal(payload.registryFresh, false);
   assert.deepEqual(payload.currentVerifiedHosts, [host]);
 });
+
+test('the baseline directory still answers when every remote source is unavailable', async () => {
+  const response = await serveMailDirectory(new Request('https://kaspacell.cloud/api/mail-operators'), githubFetcher({
+    issues: new Response(null, { status: 503 }),
+    contents: new Response(null, { status: 503 }),
+    raw: new Response(null, { status: 503 }),
+  }), now, null);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(Array.isArray(payload.currentVerifiedHosts), true);
+  assert.equal(payload.registryFresh, false);
+});
