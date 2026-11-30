@@ -14,7 +14,7 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   try {
     const refresh = Math.floor(now / 60_000);
     const upstream = await fetcher(mailDirectory + '?refresh=' + refresh, {
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(6000),
     });
     if (!upstream.ok) throw Error('MAIL_DIRECTORY_UNAVAILABLE');
