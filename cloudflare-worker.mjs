@@ -1,34 +1,65 @@
 import { isCloudflareViewer, serveCloudflareViewer } from './viewer/cloudflare.mjs';
 import { serveShortLink, shortPath } from './viewer/short-links.mjs';
+import { buildMailDirectory, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW, MAIL_ORIGIN } from './worker/mail-directory.mjs';
 
-const mailDirectory = 'https://raw.githubusercontent.com/bananaishere/Kaspa-CellCloud-Storage-Node/mail-directory/mail-directory.json';
-const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
+const mailCacheKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/v1';
+const mailCacheSeconds = 60;
 
-export async function serveMailDirectory(request, fetcher = fetch, now = Date.now()) {
-  const headers = { 'Access-Control-Allow-Origin': mailOrigin, 'Cache-Control': 'no-store' };
+async function fallbackMailDirectory(fetcher, now) {
+  for (const url of [MAIL_DIRECTORY_API, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000)]) {
+    try {
+      const response = await fetcher(url, {
+        headers: {
+          Accept: url === MAIL_DIRECTORY_API ? 'application/vnd.github.raw' : 'application/json',
+          'User-Agent': 'CellCloud mail directory',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!response.ok) continue;
+      return await response.json();
+    } catch {}
+  }
+  return null;
+}
+
+export async function serveMailDirectory(request, fetcher = fetch, now = Date.now, cache = globalThis.caches?.default) {
+  const clock = typeof now === 'function' ? now : () => now;
+  const headers = { 'Access-Control-Allow-Origin': MAIL_ORIGIN, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
   if (request.method !== 'GET') {
     return Response.json({}, { status: 405, headers: { ...headers, Allow: 'GET' } });
   }
-  try {
-    const refresh = Math.floor(now / 60_000);
-    const upstream = await fetcher(mailDirectory + '?refresh=' + refresh, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!upstream.ok) throw Error('MAIL_DIRECTORY_UNAVAILABLE');
-    const payload = await upstream.json();
-    if (payload?.network !== 'testnet-10' || payload.origin !== mailOrigin ||
-        !Array.isArray(payload.operators) || !Array.isArray(payload.currentVerifiedHosts) ||
-        !Array.isArray(payload.verifiedHosts) || !Number.isSafeInteger(payload.checkedAt) ||
-        payload.checkedAt > now + 60_000 || now - payload.checkedAt > 30 * 60_000) {
-      throw Error('MAIL_DIRECTORY_STALE_OR_INVALID');
-    }
-    return Response.json(payload, { headers });
-  } catch {
-    return Response.json({}, { status: 502, headers });
+  const key = new Request(mailCacheKey);
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return new Response(hit.body, { status: hit.status, headers });
+    } catch {}
   }
+  let payload;
+  try {
+    payload = await buildMailDirectory({ fetcher, now: clock });
+  } catch {
+    payload = null;
+  }
+  if (!payload) {
+    try {
+      const fallback = await fallbackMailDirectory(fetcher, clock);
+      payload = fallback ? await refreshMailDirectory(fallback, { fetcher, now: clock }) : null;
+    } catch { payload = null; }
+  }
+  if (!payload) return Response.json({}, { status: 502, headers });
+  const body = JSON.stringify(payload);
+  if (cache) {
+    try {
+      await cache.put(key, new Response(body, {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + mailCacheSeconds },
+      }));
+    } catch {}
+  }
+  return new Response(body, { status: 200, headers });
 }
 
 export async function serveShowcase(request, assets, fetcher = fetch) {
