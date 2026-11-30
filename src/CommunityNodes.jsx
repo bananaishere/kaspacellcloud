@@ -190,15 +190,14 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
    </details>
    {message&&<p role="status">{message}</p>}
   </NodeCard>
-  <section className="surface node-coexistence" aria-labelledby="node-coexistence-title">
-   <div className="surface-title"><h2 id="node-coexistence-title">{t('Público e privado no mesmo computador','Public and private on the same computer')}</h2><span className="status-badge">{t('Opcional','Optional')}</span></div>
+  <NodeCard title={t('Público e privado no mesmo computador','Public and private on the same computer')} description={t('Opcional. Cada nó tem a sua pasta, porta, identidade, token e quota.','Optional. Each node has its own folder, port, identity, token and quota.')}>
    <p>{t('Podes ter um nó de armazenamento público e um privado, mas são dois nós independentes. Cada um tem a sua pasta, porta, identidade, token e quota. Não copies a identidade nem o token de um para o outro.','You can run a public storage node and a private one, but they are two independent nodes. Each has its own folder, port, identity, token and quota. Do not copy identity or tokens between them.')}</p>
    <div className="node-coexistence-grid">
     <div><strong>{t('Nó de armazenamento público','Public storage node')}</strong><span>{t('Precisa de um domínio/WSS e de autorizar a origem da app. Pode aceitar uploads da comunidade se o operador ativar essa política.','Needs a domain/WSS and an authorised app origin. It can accept community uploads if the operator enables that policy.')}</span></div>
     <div><strong>{t('Nó de armazenamento privado','Private storage node')}</strong><span>{t('Pode ficar no teu computador, ligado por endereço local. Usa um token de operador próprio e não aparece no diretório público.','It can stay on your computer over a local address. It uses its own operator token and does not appear in the public directory.')}</span></div>
    </div>
    <p className="muted">{t('No Windows, o .exe gere um nó de cada vez. Para manter os dois ligados em simultâneo, usa o terminal para o segundo nó e escolhe uma pasta e uma porta diferentes. O comando antigo do laboratório (node lab/node.mjs) não faz parte do percurso público; usa o instalador ou o guia de terminal.','On Windows, the .exe manages one node at a time. To keep both running, start the second node from a terminal with a separate folder and port. The old lab command (node lab/node.mjs) is not part of the public path; use the installer or the terminal guide.')}</p>
-  </section>
+  </NodeCard>
   {children}
  </div>;
 }

@@ -496,12 +496,8 @@ html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backd
 .checkout-confirmed li{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:var(--muted);overflow-wrap:anywhere}
 .checkout-confirmed code{font-size:9px;color:var(--muted)}
 @media(max-width:720px){.checkout-facts{grid-template-columns:1fr}}
-.node-coexistence{padding:24px;margin:16px 0 0}
-.node-coexistence .surface-title{align-items:center}
-.node-coexistence h2{font-size:18px;margin:0}
-.node-coexistence p{font-size:12px;line-height:1.85;color:var(--muted);margin:12px 0 0;max-width:92ch}
 .node-coexistence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 0}
 .node-coexistence-grid>div{display:grid;gap:4px;padding:14px 15px;border:1px solid var(--line);border-radius:4px 10px 4px 10px;background:var(--canvas)}
 .node-coexistence-grid strong{font-size:11px;color:var(--teal)}
 .node-coexistence-grid span{font-size:10px;line-height:1.7;color:var(--muted)}
-@media(max-width:720px){.node-coexistence{padding:18px}.node-coexistence-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.node-coexistence-grid{grid-template-columns:1fr}}
