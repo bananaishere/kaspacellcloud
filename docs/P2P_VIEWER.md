@@ -98,16 +98,16 @@ default. To configure another viewer domain, use:
 Do not add these wildcard publication origins to the peer's full-access `--origin`
 list. The template is deliberately a separate read-only policy.
 
-## Vercel preparation
+## Cloudflare viewer
 
-`vercel.viewer.json` prepares a **separate static viewer deployment** with output
-`dist/viewer`. It is not the wallet project's `vercel.json` and was not deployed
-by this change. Configure wildcard DNS/TLS for the publication viewer domain,
-separate from the wallet/authentication domain, then set the wallet frontend's
-public build setting:
+`viewer/cloudflare.mjs` serves the viewer bootstrap and its assets from the same
+Cloudflare Worker, on isolated publication hostnames. There is no separate static
+viewer deployment. Configure wildcard DNS/TLS for `*.kaspacell.cloud` and keep the
+viewer origin separate from the wallet/authentication origin. The default public
+build uses:
 
 ```text
-VITE_VIEWER_URL=https://{site}.viewer.example.com
+VITE_VIEWER_URL=https://{site}.kaspacell.cloud
 ```
 
 ## Cloudflare and short links
@@ -147,7 +147,7 @@ The wallet deployment rejects an insecure or localhost viewer URL and a template
 without a publication hostname. Each peer must be Internet-reachable over WSS
 with a valid certificate and its matching read-only viewer template configured.
 These are static UI and community-peer endpoints, not a new central ingestion
-API. A Vercel alias or public Kaspa RPC does not supply CellCloud file storage.
+API. A Cloudflare alias or public Kaspa RPC does not supply CellCloud file storage.
 
 ## Explicit limits
 
@@ -226,7 +226,7 @@ Navigation to `/dashboard` and a full page refresh both passed.
 
 This establishes the real local payment-to-P2P-viewer path, separately from the
 simulated integration evidence above. The peer and viewer are still localhost
-services: this is not a public WAN/Vercel availability test. Provider-specific
+services: this is not a public WAN/Cloudflare availability test. Provider-specific
 coverage for both wallets on this new path, cancellation/reload recovery and
 public reachable peers remain separate checks. Do not repay this publication or
 the confirmed legacy KasRegister manifest. Read-only viewing never asks for a

@@ -258,6 +258,6 @@ Limites explícitos:
 - Os recibos confirmados são estado observado pelo RPC do peer; indisponibilidade
   e pruning prolongado continuam a limitar novas verificações. Os bytes estão
   nos peers CellCloud, não guardados integralmente na Kaspa L1.
-- A publicação pública Vercel ainda necessita de viewer HTTPS isolado e peer WSS
+- A publicação pública Cloudflare ainda necessita de viewer HTTPS isolado e peer WSS
   acessíveis. Localhost continua restrito a este computador. Nenhuma publicação
-  GitHub/Vercel ou ativação Mainnet foi feita por esta etapa.
+  GitHub/Cloudflare ou ativação Mainnet foi feita por esta etapa.

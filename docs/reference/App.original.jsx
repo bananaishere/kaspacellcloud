@@ -114,7 +114,7 @@ export default function App() {
                 Alojamento Web3 em <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-teal-200">Células P2P</span>
               </h2>
               <p className="text-slate-400 text-lg">
-                Fatia a tua aplicação web em blocos de 128 KB com Erasure Coding e distribui na rede P2P da Kaspa. Sem AWS, sem Vercel, sem ponto único de falha.
+                Fatia a tua aplicação web em blocos de 128 KB com Erasure Coding e distribui na rede P2P da Kaspa. Sem AWS, sem Cloudflare, sem ponto único de falha.
               </p>
               <div className="flex flex-wrap justify-center gap-4 pt-4">
                 <button onClick={() => setActiveTab('deploy')} className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-6 py-3 rounded-xl flex items-center gap-2 transition">

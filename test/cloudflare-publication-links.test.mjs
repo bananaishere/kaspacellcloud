@@ -11,7 +11,7 @@ const base = 'https://{site}.kaspacell.cloud';
 const root = 'ab'.repeat(32);
 const author = 'cd'.repeat(32);
 
-test('Cloudflare reads the verified mail directory without Vercel and rejects stale checks', async () => {
+test('Cloudflare reads the verified mail directory without Cloudflare and rejects stale checks', async () => {
   const now = 1_800_000_000_000;
   const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
   const request = new Request(origin + '/api/mail-operators');

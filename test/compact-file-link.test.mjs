@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {compactFileHash,expandCompactFileHash} from '../viewer/compact-file-link.js';
 import {fileViewerLink,parseFileViewerLink} from '../viewer/file-policy.js';
 const root='6c66124b2bad75403210f96e8effc2daaee14c2830febe16bc136c00b4de3925',author='07f24b766a0332a48a92b271e5ff964385e7e72f135cd7adc7e1f93e586f9d93',pin='5a8679c1f28cdad1cac698923773b818a01598159b4868612fd4ee095fb628e9',peer={url:'wss://kaspanode.duckdns.org/peer',nodeId:pin};
-const args={appOrigin:'https://kaspacellcloud.vercel.app',network:'testnet-10',id:root,application:{rootManifestId:root,author},name:'KasRegister',peers:[peer],language:'en'};
+const args={appOrigin:'https://kaspacell.cloud',network:'testnet-10',id:root,application:{rootManifestId:root,author},name:'KasRegister',peers:[peer],language:'en'};
 const legacy=new URL(args.appOrigin+'/files.html');legacy.hash=new URLSearchParams({network:'testnet-10',app:root,author,name:args.name,peers:JSON.stringify(args.peers),lang:'en'}).toString();
 test('KasRegister compact link is self-contained and substantially shorter, without truncating root, author or pinned node identity',()=>{
  const compact=new URL(fileViewerLink(args));assert.match(compact.hash,/^#KasRegister~c1\./);assert.ok(compact.href.length<legacy.href.length*0.60);

@@ -9,7 +9,7 @@ const files=stdout.split('\0').filter(Boolean),problems=[];
 if(!files.length)throw Error('Stage the source files before checking the release snapshot.');
 for(const file of files){
   const segments=file.split('/'),name=segments.at(-1);
-  if(segments.some(s=>['node_modules','dist','.local','.git','.vercel'].includes(s))||name.startsWith('.env')&&name!=='.env.example'||name.endsWith('.private.json')||name.endsWith('.log')){problems.push(file+' (private/generated path)');continue;}
+  if(segments.some(s=>['node_modules','dist','.local','.git','.wrangler'].includes(s))||name.startsWith('.env')&&name!=='.env.example'||name.endsWith('.private.json')||name.endsWith('.log')){problems.push(file+' (private/generated path)');continue;}
   if(/\.(png|jpg|jpeg|webp|wasm|ico)$/i.test(file))continue;
   const {stdout:text}=await exec('git',['show',':'+file],{cwd:root,maxBuffer:16*1024*1024});
   if(/-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----/.test(text))problems.push(file+' (private key material)');

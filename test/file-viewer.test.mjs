@@ -14,11 +14,11 @@ import {pathToFileURL} from 'node:url';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const pin='ab'.repeat(32),id='cd'.repeat(32),peers=[{url:'wss://node.example.org/peer',nodeId:pin}];
-const args={appOrigin:'https://kaspacellcloud.vercel.app',network:'testnet-10',id,name:'My photo',peers,language:'pt',kind:'files'};
+const args={appOrigin:'https://kaspacell.cloud',network:'testnet-10',id,name:'My photo',peers,language:'pt',kind:'files'};
 test('public file links work without an isolated web viewer, preserve stable roots and reject local peers, mainnet and executable routes',()=>{
  const url=new URL(publicationLink(args));assert.equal(url.origin,args.appOrigin);assert.equal(url.pathname,'/files.html');assert.equal(parseFileViewerLink(url).id,id);
  const application={rootManifestId:id,author:pin},stable=new URL(publicationLink({...args,application}));assert.deepEqual(parseFileViewerLink(stable).application,application);
- assert.equal(new URL(publicationLink({...args,base:'https://{site}.viewer.example'})).hostname,'tn10-'+id.slice(0,32)+'.viewer.example');
+ assert.equal(new URL(publicationLink({...args,appOrigin:'https://app.example',base:'https://{site}.viewer.example'})).hostname,'tn10-'+id.slice(0,32)+'.viewer.example');
  assert.throws(()=>publicationLink({...args,kind:'app'}),/ORIGIN_NOT_CONFIGURED/);
  for(const bad of [{network:'mainnet'},{peers:[{url:'ws://127.0.0.1:6091/peer',nodeId:pin}]},{peers:[{url:'wss://localhost/peer',nodeId:pin}]}])assert.throws(()=>fileViewerLink({...args,...bad}));
  const modified=new URL(url);modified.hash+='&path=%2Fdashboard';assert.throws(()=>parseFileViewerLink(modified),/TESTNET_ONLY|INVALID_COMPACT/);
@@ -47,7 +47,7 @@ test('failed integrity checks clean partial retrieval and close peers without re
  const f=await fixture(new File(['corrupt fixture'],'note.txt'),{corrupt:true});await assert.rejects(()=>f.read(),/CELL_HASH_MISMATCH|SHARDS/);assert.equal(f.disposed,1);assert.ok(f.closed>0);assert.ok(f.calls.every(op=>['manifest','get'].includes(op)));
 });
 test('file explorer bootstrap blocks executable blobs, frames, objects and inline scripts on the wallet origin',async()=>{
- const html=await fs.readFile(new URL('../public/files.html',import.meta.url),'utf8'),config=JSON.parse(await fs.readFile(new URL('../vercel.json',import.meta.url),'utf8'));
+ const html=await fs.readFile(new URL('../public/files.html',import.meta.url),'utf8'),config=JSON.parse(await fs.readFile(new URL('../cloudflare-headers.json',import.meta.url),'utf8'));
  const csp=config.headers.find(rule=>rule.source==='/files.html').headers.find(header=>header.key==='Content-Security-Policy').value;
  assert.match(csp,/script-src 'self';/);assert.match(csp,/frame-src 'none'/);assert.match(csp,/object-src 'none'/);assert.doesNotMatch(csp,/unsafe-inline|unsafe-eval|script-src[^;]*blob:/);
  assert.match(html,/src="\/files.js"/);assert.doesNotMatch(html,/src="\/main.js"|<iframe|onload=/);
@@ -56,9 +56,9 @@ test('file explorer bootstrap blocks executable blobs, frames, objects and inlin
 test('an already completed image in Library can be opened, copied, or submitted to Showcase without a configured site viewer',async t=>{
  const root=path.resolve('.local');await fs.mkdir(root,{recursive:true});const directory=await fs.mkdtemp(path.join(root,'file-library-render-')),output=path.join(directory,'library.mjs');
  t.after(async()=>{if(!directory.startsWith(root+path.sep+'file-library-render-'))throw Error('UNSAFE_CLEANUP');await fs.rm(directory,{recursive:true,force:true});});
- await build({stdin:{contents:"export {PeerLibrary} from './src/PeerLibrary.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:output,define:{'window.CELLCLOUD_CONFIG':'{"publicTestnet":true}','location.origin':'"https://kaspacellcloud.vercel.app"'}});
+ await build({stdin:{contents:"export {PeerLibrary} from './src/PeerLibrary.jsx';",resolveDir:process.cwd(),loader:'jsx'},bundle:true,platform:'node',format:'esm',packages:'external',outfile:output,define:{'window.CELLCLOUD_CONFIG':'{"publicTestnet":true}','location.origin':'"https://kaspacell.cloud"'}});
  const {PeerLibrary}=await import(pathToFileURL(output).href),record={id,name:'Existing photo',fileName:'photo.png',state:'CONFIRMED',network:'testnet-10',url:peers[0].url,nodeId:pin,application:{rootManifestId:id,author:pin,revision:1}};
- const html=renderToStaticMarkup(React.createElement(PeerLibrary,{records:[record],wallet:{address:'fixture'},busy:false,onResume(){},onNew(){}}));assert.match(html,/https:\/\/kaspacellcloud.vercel.app\/files.html#/);assert.match(html,/Abrir conteúdo|Open content/);
+ const html=renderToStaticMarkup(React.createElement(PeerLibrary,{records:[record],wallet:{address:'fixture'},busy:false,onResume(){},onNew(){}}));assert.match(html,/https:\/\/kaspacell.cloud\/files.html#/);assert.match(html,/Abrir conteúdo|Open content/);
  assert.match(html,/Submeter à Vitrine|Submit to Showcase/);
  assert.match(html,/class="publication-action-link"/);
  assert.match(html,/<button[^>]*>Copy link<\/button>/);

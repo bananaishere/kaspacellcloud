@@ -8,7 +8,7 @@ Author-signed stable links and paid UPDATE on the direct transport were added
 after that milestone: see [signed P2P versions](P2P_SIGNED_VERSIONS.md).
 
 Implemented locally on 2026-11-04. Mainnet payments remain disabled. This UI change
-does not provision public peers, a public viewer domain or a Vercel deployment.
+does not provision public peers, a public viewer domain or a Cloudflare deployment.
 
 ## User path
 

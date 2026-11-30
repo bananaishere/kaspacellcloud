@@ -2,7 +2,7 @@
   "name": "kaspacellcloud",
   "compatibility_date": "2026-11-28",
   "main": "./cloudflare-worker.mjs",
-  "workers_dev": true,
+  "workers_dev": false,
   "d1_databases": [
     {
       "binding": "PUBLICATION_LINKS",

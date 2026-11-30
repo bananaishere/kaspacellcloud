@@ -2,7 +2,7 @@ node_modules/
 dist/
 .local/
 lab/.local/
-.vercel/
+.wrangler/
 .env*
 !.env.example
 *.log

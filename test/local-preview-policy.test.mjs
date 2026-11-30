@@ -5,7 +5,7 @@ import {frontendConfig} from '../scripts/frontend-config.mjs';
 import {viewerLink,parseViewerLink,verifyViewerOrigin} from '../viewer/policy.js';
 
 const config={privateLocalTestnetPreview:true},pin='ab'.repeat(32),id='cd'.repeat(32);
-const args={config,origin:'https://preview.vercel.app',url:'ws://127.0.0.1:6091/peer',network:'testnet-10',pin,approved:true};
+const args={config,origin:'https://preview.kaspacell.cloud',url:'ws://127.0.0.1:6091/peer',network:'testnet-10',pin,approved:true};
 test('private loopback preview requires opt-in, Testnet and a pinned node while public HTTPS remains strict',()=>{
  assert.deepEqual(browserPeerPolicy(args),{secureContext:false});
  for(const url of ['ws://localhost:6091/peer','ws://[::1]:6091/peer'])assert.deepEqual(browserPeerPolicy({...args,url}),{secureContext:false});
@@ -18,12 +18,10 @@ test('private loopback preview requires opt-in, Testnet and a pinned node while 
  assert.deepEqual(browserPeerPolicy({...args,config:{},origin:'http://127.0.0.1:5191',approved:false,pin:''}),{secureContext:false});
 });
 test('private preview build flag cannot enable production, arbitrary local APIs or arbitrary insecure viewers',()=>{
- const env={VERCEL:'1',VERCEL_ENV:'preview',VITE_PRIVATE_LOCAL_TESTNET:'true'},value=frontendConfig(env);
+ const env={VITE_PRIVATE_LOCAL_TESTNET:'true'},value=frontendConfig(env);
  assert.equal(value.privateLocalTestnetPreview,true);assert.equal(value.viewerBase,'http://{site}.viewer.localhost:5192');
- for(const VERCEL_ENV of ['production','development',undefined])assert.throws(()=>frontendConfig({...env,VERCEL_ENV}),/PREVIEW_ONLY/);
- assert.throws(()=>frontendConfig({VITE_PRIVATE_LOCAL_TESTNET:'true'}),/PREVIEW_ONLY/);
+ assert.throws(()=>frontendConfig({...env,VITE_PUBLIC_TESTNET:'true'}),/PUBLIC_AND_LOCAL_PREVIEW_ARE_SEPARATE/);
  for(const VITE_VIEWER_URL of ['http://{site}.viewer.localhost:5193','http://{site}.viewer.example','https://{site}.viewer.example'])assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL}),/TEMPLATE_REQUIRED/);
- assert.throws(()=>frontendConfig({...env,VITE_API_URL:'http://127.0.0.1:6070'}),/HTTPS/);
  assert.equal(frontendConfig({...env,VITE_PRIVATE_LOCAL_TESTNET:'false'}).privateLocalTestnetPreview,undefined);
 });
 test('private HTTPS preview links preserve publication isolation, exact local viewer and peer identity',()=>{

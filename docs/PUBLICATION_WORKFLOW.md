@@ -264,4 +264,4 @@ O fluxo reorganizado ainda deve ser repetido pelo utilizador com as extensões r
 
 Os dados continuam a ser a visão do operador do piloto. Não existe filtragem autenticada
 por utilizador nem privacidade de ficheiros. O laboratório antigo 5190 é preservado;
-as novas alterações não foram publicadas no GitHub/Vercel.
+as novas alterações não foram publicadas no GitHub/Cloudflare.

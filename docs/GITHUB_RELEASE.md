@@ -23,7 +23,7 @@ Kastle incompatível com o formato privado atual e recusada antes de pedir o fat
 secreto. Ver PUBLICATION_WORKFLOW.md, PRIVATE_VAULTS.md e LARGE_UPLOADS.md.
 Mainnet, PoR e distribuição automática de recompensas aos operadores continuam
 inativos. O laboratório continua local em 5191, sem ponte ativa; publicar no
-GitHub/Vercel não cria um serviço de armazenamento público.
+GitHub/Cloudflare não cria um serviço de armazenamento público.
 
 Fecho local desta revisão: 138 testes aprovados, sem falhas. O teste de duas
 instâncias usa agora uma porta de entrada livre para não colidir com serviços
@@ -36,4 +36,4 @@ Na revisão de 2 novembro, adm-zip foi atualizado para 0.6.1 após oito avisos c
 na versão anterior. A auditoria de dependências de produção ficou sem avisos; a CI
 passa a verificar o mesmo limiar. Essa verificação não substitui auditoria independente.
 
-Para Vercel, publicar o frontend não instala armazenamento nem o backend. Ver DEPLOYMENT.md. Para critérios de mainnet, ver MAINNET_READINESS.md. Não ativar mainnet por alterar apenas uma variável de rede.
+Para Cloudflare, publicar o frontend não instala armazenamento nem o backend. Ver DEPLOYMENT.md. Para critérios de mainnet, ver MAINNET_READINESS.md. Não ativar mainnet por alterar apenas uma variável de rede.

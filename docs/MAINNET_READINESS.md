@@ -46,8 +46,8 @@ ativa. Handshake WAN, falha de máquina física e autocura WAN continuam por exe
 O registo histórico de 2 novembro passou 86 testes e build. O ciclo de pagamento do ZIP
 `f887f1f2…`, transação `58e9be58…`, foi confirmado na testnet-10; o gateway devolveu
 HTTP 200 e o ZIP reconstruído correspondeu ao hash do manifesto. Estes resultados
-permitem preparar o piloto para GitHub/Vercel, mas não alteram os bloqueios mainnet
-descritos abaixo. A Vercel serve apenas o frontend desta configuração: operações
+permitem preparar o piloto para GitHub/Cloudflare, mas não alteram os bloqueios mainnet
+descritos abaixo. A Cloudflare serve apenas o frontend desta configuração: operações
 completas requerem ligação HTTPS privada à API e ao gateway enquanto os nós locais
 estiverem ligados; a ponte antiga bloqueia broadcasts e não deve ser reutilizada
 como se já suportasse pagamentos públicos.
@@ -104,7 +104,7 @@ Não é necessário gastar KAS de teste em todos os cenários negativos: transa�
 1. **Cobrança e propriedade:** manter a vinculação implementada de preço/tamanho/manifesto; comprovar propriedade por utilizador nas atualizações/rollback; definir idempotência económica e regras de recuperação de reservas incertas.
 2. **Confirmação duradoura:** acompanhamento persistente, recuperação e histórico limitado já implementados e testados localmente. Falta resolver limites de histórico do RPC, escala e verificação independente. Uma política de 10 blocos num RPC não é garantia de finalidade económica.
 3. **Protocolo de armazenamento:** definir retenção, responsabilidade dos nós, remuneração, PoR e mecanismos contratuais. Hoje, mandar 95% para um endereço não paga automaticamente aos operadores nem garante permanência. Covenant/escrow ainda não implementados.
-4. **Infraestrutura real:** operar nós em máquinas/falhas independentes, backend persistente, backups externos e gateway HTTPS/wildcard DNS. Seis processos neste computador não toleram perda da máquina. Publicar só o frontend na Vercel não cria esta infraestrutura.
+4. **Infraestrutura real:** operar nós em máquinas/falhas independentes, backend persistente, backups externos e gateway HTTPS/wildcard DNS. Seis processos neste computador não toleram perda da máquina. Publicar só o frontend na Cloudflare não cria esta infraestrutura.
 5. **Segurança e operação:** autorização por utilizador, quotas, proteção de recursos/uploads, revisão independente de transações e codec, observabilidade e procedimento de recuperação. O piloto atual é de operador único por token.
 
 Só avaliar ativação mainnet depois destes critérios, da revisão de segurança e da configuração explícita de destinos mainnet de tesouraria/pool. Os endereços kaspatest não são destinos mainnet. O código atual continua a recusar rede mainnet no percurso de pagamentos testnet.

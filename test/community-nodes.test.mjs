@@ -43,7 +43,7 @@ test('community diagnostic verifies a real signed handshake and pinned identity,
  const abort=new AbortController();abort.abort();await assert.rejects(()=>checkCommunityNode(actual,{approved:true,signal:abort.signal,makePeer:()=>{throw Error('SHOULD_NOT_CONNECT');}}),/CANCELLED/);
 });
 test('public operator mode is separate from local lab and blocks publication while preserving the normal application',async()=>{
- const config=frontendConfig({VERCEL:'1',VERCEL_ENV:'production',VITE_COMMUNITY_TESTNET:'true'});assert.deepEqual(config,{apiBase:'',gatewayBase:'',communityTestnet:true});
+ const config=frontendConfig({WORKERS_CI:'1',VITE_COMMUNITY_TESTNET:'true'});assert.deepEqual(config,{apiBase:'',gatewayBase:'',communityTestnet:true});
  assert.throws(()=>frontendConfig({VITE_COMMUNITY_TESTNET:'true',VITE_PRIVATE_LOCAL_TESTNET:'true'}),/SEPARATE/);
  assert.throws(()=>frontendConfig({VITE_COMMUNITY_TESTNET:'true',VITE_API_URL:'https://private.example.com'}),/NO_LEGACY_API/);
  assert.throws(()=>requirePublicationMode(config),/ONBOARDING_ONLY/);assert.doesNotThrow(()=>requirePublicationMode({}));assert.doesNotThrow(()=>requirePublicationMode({privateLocalTestnetPreview:true}));

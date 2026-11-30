@@ -27,7 +27,7 @@ test('opens a GitHub issue draft for the verified form of a public app link', ()
 
 test('opens a GitHub draft for a confirmed public file and points to the official read-only explorer', () => {
   const file = {...record, kind:'files', name:'Public photo'};
-  const fileLink = fileViewerLink({...file, peers, appOrigin:'https://kaspacellcloud.ramalholab.workers.dev'});
+  const fileLink = fileViewerLink({...file, peers, appOrigin:'https://kaspacell.cloud'});
   const draft = new URL(showcaseIssueUrl(file, fileLink, 'en'));
   const content = draft.searchParams.get('body');
   const entry = JSON.parse(content.match(/```json\n([\s\S]*?)\n```/)[1]);

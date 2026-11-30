@@ -52,6 +52,6 @@ Mainnet permanece desativada.
 
 ## Versão pública
 
-O build Production da Vercel ativa o modo `publicTestnet`. Não consulta a API do laboratório, não usa o gateway local e não permite ligações a nós loopback/LAN. O frontend completo mantém a carteira nativa e o percurso P2P; não é a página restrita de operadores. A página Nós e a Visão geral mostram a disponibilidade verificada. Sem registos disponíveis, mostram zero, sem inventar nós.
+O build Production da Cloudflare ativa o modo `publicTestnet`. Não consulta a API do laboratório, não usa o gateway local e não permite ligações a nós loopback/LAN. O frontend completo mantém a carteira nativa e o percurso P2P; não é a página restrita de operadores. A página Nós e a Visão geral mostram a disponibilidade verificada. Sem registos disponíveis, mostram zero, sem inventar nós.
 
 A configuração e o guia dos operadores estão em [PUBLIC_TESTNET.md](PUBLIC_TESTNET.md). O GitHub é um canal inicial de descoberta, não o armazenamento dos ficheiros. Publicar um perfil não atribui confiança de replicação nem autorização de upload.

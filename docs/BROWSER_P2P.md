@@ -150,14 +150,14 @@ have `index.html` at the ZIP root. The new direct-file path can preserve an opaq
 ZIP without unpacking it. Neither path executes a Node/Express server or database
 just because its source code is included in an archive.
 
-## Vercel and Mainnet
+## Cloudflare and Mainnet
 
-The frontend/worker/SDK assets build as static files for Vercel. From an HTTPS
+The frontend/worker/SDK assets build as static files for Cloudflare. From an HTTPS
 frontend, configure an independently reachable **WSS** peer with a valid TLS
-certificate and add the exact Vercel origin to its `--origin` list. For example:
+certificate and add the exact Cloudflare origin to its `--origin` list. For example:
 
 ```text
-node peer/cli.mjs --network testnet-10 --host 0.0.0.0 --port 8443 --data ./private-node-data --origin https://YOUR-APP.vercel.app --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
+node peer/cli.mjs --network testnet-10 --host 0.0.0.0 --port 8443 --data ./private-node-data --origin https://YOUR-APP.kaspacell.cloud --tls-cert /path/fullchain.pem --tls-key /path/privkey.pem
 ```
 
 TLS can instead terminate at an operator-controlled WSS reverse proxy. Do not

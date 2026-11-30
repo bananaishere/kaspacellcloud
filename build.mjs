@@ -46,7 +46,7 @@ await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'
 if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
  // Keep /files.html intact because public file links are validated against that path.
  await fs.writeFile(out('_redirects'),'/ /index.html 200\n');
- const {headers}=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8'));
+ const {headers}=JSON.parse(await fs.readFile(path.join(root,'cloudflare-headers.json'),'utf8'));
  const rules=headers.map(({source,headers:fields})=>[
   source==='/(.*)'?'/*':source,
   ...fields.map(({key,value})=>'  '+key+': '+value)

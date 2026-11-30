@@ -19,5 +19,5 @@ HTML during build; the preview itself remains free of wallet/payment operations.
 - Verified desktop/mobile at 390px, PT/EN, light/dark, entry navigation,
   loaded logo assets and no horizontal overflow. Build and JavaScript syntax check passed.
 
-The user approved integration and GitHub publication after visual review. Vercel
+The user approved integration and GitHub publication after visual review. Cloudflare
 deployment remains a separate step. See README for public backend requirements.

@@ -4,7 +4,7 @@ import { serveShortLink, shortPath } from './viewer/short-links.mjs';
 const mailDirectory = 'https://raw.githubusercontent.com/bananaishere/Kaspa-CellCloud-Storage-Node/mail-directory/mail-directory.json';
 const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
-const appHosts = new Set(['kaspacell.cloud', 'kaspacellcloud.ramalholab.workers.dev', 'localhost', '127.0.0.1']);
+const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
 
 export async function serveMailDirectory(request, fetcher = fetch, now = Date.now()) {
   const headers = { 'Access-Control-Allow-Origin': mailOrigin, 'Cache-Control': 'no-store' };
@@ -60,8 +60,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (isCloudflareViewer(url)) return serveCloudflareViewer(request, url, env.ASSETS);
-    const preview = /^[a-z0-9-]+-kaspacellcloud\.ramalholab\.workers\.dev$/.test(url.hostname);
-    if ((!appHosts.has(url.hostname) && !preview) || url.pathname.startsWith('/viewer/')) {
+    if (!appHosts.has(url.hostname) || url.pathname.startsWith('/viewer/')) {
       return new Response(null, { status: 404 });
     }
     if (url.pathname === '/api/short-links' || shortPath.test(url.pathname)) {

@@ -351,7 +351,7 @@ Abandoned pending uploads are retained for recovery and currently require operat
 review if they fill the allowance. There is no automatic deletion of payment
 receipts. Do not expose unlimited storage or promise permanent availability.
 Mainnet payments remain disabled. The operator must activate this feature on
-their own node; updating the Vercel frontend alone cannot enable a remote node.
+their own node; updating the Cloudflare frontend alone cannot enable a remote node.
 ## Optional k@sMail discovery
 
 Enable **Accept k@sMail** in the Windows app, or enable the Testnet-10 mail

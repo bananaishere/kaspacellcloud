@@ -248,7 +248,7 @@ num backup isolado também preservou a consulta de intenção existente.
 
 - 54 testes aprovados e compilação aprovada, incluindo os estados do novo seletor
   e o transporte intacto do manifesto pela ponte opcional.
-- A ponte e o laboratório separado da Vercel foram encerrados a pedido do utilizador.
+- A ponte e o laboratório separado da Cloudflare foram encerrados a pedido do utilizador.
   Não foi efetuado push nem novo deploy nesta fase de revisão visual.
 - Reinício de 5191 com `--payments`: duas aplicações, oito publicações e seis provas
   preservadas. Novo backup verificado com 637 ficheiros / 76 228 923 bytes.
@@ -287,7 +287,7 @@ num backup isolado também preservou a consulta de intenção existente.
   foi restaurada. Botões de gestão recusam conta errada/mainnet nos testes de interface.
 - UPDATE mostra 10 KAS como preço previsto; pagamento UPDATE permanece bloqueado.
   Falta repetir o fluxo reorganizado com as extensões reais e revisão do utilizador.
-- Alterações continuam locais, ainda sem publicação GitHub/Vercel.
+- Alterações continuam locais, ainda sem publicação GitHub/Cloudflare.
   Ver [fluxo e limites dos rascunhos](PUBLICATION_WORKFLOW.md).
 
 ## Estado atual: autoria nativa, Drive e restauro
@@ -314,7 +314,7 @@ de revisão 2 respondeu HTTP 200 com manutenção ativa, sem assinar nem aplicar
 - Drive: ZIP sem index na raiz, ficheiros genéricos, download exato, PT/EN,
   MIME/anexos, intervalos de bytes, reinício e restauro cobertos por testes.
   Download real pelo navegador comparado por SHA-256; ver DRIVE_MODE.md.
-- GitHub/Vercel já tiveram publicação do piloto anterior. Estas novas alterações
+- GitHub/Cloudflare já tiveram publicação do piloto anterior. Estas novas alterações
   estão locais na branch de desenvolvimento. A ponte temporária anterior expirou.
 - Mainnet e UPDATE pago permanecem bloqueados. Faltam nós independentes persistentes,
   ensaio de restauro fora desta máquina e revisão de segurança antes de dinheiro real.
@@ -333,7 +333,7 @@ de publicação, pagamentos e integração de carteira não substituem o estado 
 - Light a 390 px: Overview e formulário real sem overflow horizontal; menu abre, navega e fecha. O viewport foi reposto.
 - Backup persistente real: 75 ficheiros / 6 336 468 bytes restaurados para ambiente isolado; 1 aplicação estável, 2 publicações, 2 ficheiros e 2 recibos preservados. Leitura com 4 de 6 nós restaurados offline; zero ligações blockchain durante o restauro.
 - Propriedade experimental testada com SDK: assinatura KIP-5 de CREATE/UPDATE, replay, concorrência, expiração e alterações do histórico. Não autoriza automaticamente aliases nem ativa pagamento UPDATE. Flag desativada por defeito.
-- O envio para GitHub é separado dos testes. O workflow verifica código; não faz deploy Vercel. Mainnet permanece bloqueada.
+- O envio para GitHub é separado dos testes. O workflow verifica código; não faz deploy Cloudflare. Mainnet permanece bloqueada.
 
 ## Fluxo verificado
 
@@ -351,9 +351,9 @@ Interface CellCloud → upload real → API → Reed–Solomon → seis nós em 
 
 ## Limites e trabalho pendente
 
-Não houve publicação no GitHub ou Vercel. Docker e HTTPS remoto ainda não foram testados; Docker não está disponível neste ambiente. Os nós correm na mesma máquina. Há adapter para endpoints independentes, reparação automática e conectores de carteira, mas não há descoberta P2P, contratos, pagamentos Kaspa confirmados nem PoR. A ligação às extensões reais foi confirmada pelo utilizador; assinatura real e RPC real continuam sem validação. A gestão remota do piloto é de operador único por token; falta propriedade/autorização por utilizador. Codec experimental sem auditoria externa. Heavy de 500 MB ainda fora do limite experimental de upload.
+Não houve publicação no GitHub ou Cloudflare. Docker e HTTPS remoto ainda não foram testados; Docker não está disponível neste ambiente. Os nós correm na mesma máquina. Há adapter para endpoints independentes, reparação automática e conectores de carteira, mas não há descoberta P2P, contratos, pagamentos Kaspa confirmados nem PoR. A ligação às extensões reais foi confirmada pelo utilizador; assinatura real e RPC real continuam sem validação. A gestão remota do piloto é de operador único por token; falta propriedade/autorização por utilizador. Codec experimental sem auditoria externa. Heavy de 500 MB ainda fora do limite experimental de upload.
 
-O frontend está preparado para publicação Vercel; funcionamento público de upload e leitura exige backend persistente HTTPS, DNS/TLS wildcard para o gateway e CORS configurado. As instruções estão em DEPLOYMENT.md.
+O frontend está preparado para publicação Cloudflare; funcionamento público de upload e leitura exige backend persistente HTTPS, DNS/TLS wildcard para o gateway e CORS configurado. As instruções estão em DEPLOYMENT.md.
 
 ## Nova verificação de rede e reparação
 

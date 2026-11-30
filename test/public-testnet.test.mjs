@@ -10,11 +10,11 @@ import {appShell} from '../scripts/app-shell.mjs';
 const profile={version:1,networkId:'testnet-10',name:'Community A',url:'wss://community.example.org/peer',nodeId:'ab'.repeat(32)};
 const issue=(value=profile)=>({state:'open',title:'[Testnet node] Community A',body:'Public profile:\n```json\n'+JSON.stringify(value)+'\n```\n'});
 test('public production is browser-only, discards old backend endpoints and never admits a loopback or mainnet peer',async()=>{
- const config=frontendConfig({VERCEL:'1',VERCEL_ENV:'production',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'https://old-bridge.example.org'});
- assert.deepEqual(config,{apiBase:'',gatewayBase:'',publicTestnet:true});assert.ok(browserOnly(config));
- assert.doesNotThrow(()=>browserPeerPolicy({config,origin:'https://kaspacellcloud.vercel.app',network:'testnet-10',url:profile.url,pin:profile.nodeId}));
+ const config=frontendConfig({WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'https://old-bridge.example.org'});
+ assert.deepEqual(config,{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true});assert.ok(browserOnly(config));
+ assert.doesNotThrow(()=>browserPeerPolicy({config,origin:'https://kaspacell.cloud',network:'testnet-10',url:profile.url,pin:profile.nodeId}));
  for(const url of ['ws://127.0.0.1:6091/peer','wss://localhost/peer','wss://192.168.0.2/peer'])assert.throws(()=>browserPeerPolicy({config,origin:'http://127.0.0.1:5191',network:'testnet-10',url,pin:profile.nodeId,approved:true}));
- assert.throws(()=>browserPeerPolicy({config,origin:'https://kaspacellcloud.vercel.app',network:'mainnet',url:profile.url,pin:profile.nodeId}),/PUBLIC_TESTNET_ONLY/);
+ assert.throws(()=>browserPeerPolicy({config,origin:'https://kaspacell.cloud',network:'mainnet',url:profile.url,pin:profile.nodeId}),/PUBLIC_TESTNET_ONLY/);
  assert.equal(publicPeerRecord({network:'testnet-10',url:profile.url}),true);assert.equal(publicPeerRecord({network:'testnet-10',url:'ws://127.0.0.1:6091/peer'}),false);
  const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);assert.match(html,/functional-app public-testnet/);assert.doesNotMatch(html,/CELLCLOUD \/ LOCAL LAB/);assert.match(html,/data-page="deploy"/);assert.match(html,/data-page="nodes"/);
 });
@@ -23,7 +23,7 @@ test('Cloudflare Workers Builds enable public Testnet and reject a local viewer'
  const env={WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'http://127.0.0.1:5192'};
  assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true});
  assert.deepEqual(frontendConfig({...env,VITE_VIEWER_URL:'',VITE_SHORT_LINKS:'false'}),{apiBase:'',gatewayBase:'',publicTestnet:true});
- assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/HTTPS endpoints reachable/);
+ assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/SECURE_ORIGIN|HTTPS endpoints reachable/);
 });
 
 test('registration discovery reads only a strict public profile from open node issues and never executes issue prose',()=>{

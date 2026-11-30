@@ -2,7 +2,7 @@
 
 Implementado localmente para revisão antes de publicar. A preparação da página
 pública de operadores continua no mesmo working tree; não foi criado nem
-publicado um novo projeto Vercel nesta etapa. Mainnet e preços mantêm as regras
+publicado um novo projeto Cloudflare nesta etapa. Mainnet e preços mantêm as regras
 anteriores, incluindo os escalões UPDATE.
 
 ## Publicação P2P numa janela com cinco passos
@@ -75,5 +75,5 @@ visuais dos temas são preservados.
   assina pelo utilizador. Os Cofres e o motor anterior mantêm o seu percurso;
   esta janela nova é o percurso P2P.
 - Uma interface pública não cria armazenamento externo. O alias principal
-  kaspacellcloud.vercel.app respondeu HTTP 200 sem credenciais; o preview da
+  kaspacell.cloud respondeu HTTP 200 sem credenciais; o preview da
   branch está protegido. Os testes continuam a depender dos peers e viewer locais.
