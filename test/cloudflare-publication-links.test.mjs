@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { serveShowcase } from '../cloudflare-worker.mjs';
+import worker, { serveMailDirectory, serveShowcase } from '../cloudflare-worker.mjs';
 import { viewerLink, parseViewerLink } from '../viewer/policy.js';
 import { publicationLink, parseFileViewerLink } from '../viewer/file-policy.js';
 
@@ -10,6 +10,28 @@ const origin = 'https://kaspacell.cloud';
 const base = 'https://{site}.kaspacell.cloud';
 const root = 'ab'.repeat(32);
 const author = 'cd'.repeat(32);
+
+test('Cloudflare reads the verified mail directory without Vercel and rejects stale checks', async () => {
+  const now = 1_800_000_000_000;
+  const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
+  const request = new Request(origin + '/api/mail-operators');
+  const directory = {
+    network: 'testnet-10', origin: mailOrigin, checkedAt: now,
+    operators: [{ name: 'Banana' }], currentVerifiedHosts: [], verifiedHosts: [],
+  };
+  const response = await serveMailDirectory(request, async url => {
+    assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
+    return Response.json(directory);
+  }, now);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), mailOrigin);
+  assert.deepEqual(await response.json(), directory);
+  const stale = await serveMailDirectory(request,
+    async () => Response.json({ ...directory, checkedAt: now - 31 * 60_000 }), now);
+  assert.equal(stale.status, 502);
+  const denied = await serveMailDirectory(new Request(request, { method: 'POST' }));
+  assert.equal(denied.status, 405);
+});
 
 test('Showcase merges approved entries without duplicating curated publications', async () => {
   const curated = { rootManifestId: root, name: 'Curated' };
