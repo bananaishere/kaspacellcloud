@@ -48,6 +48,8 @@ test('public operator mode is separate from local lab and blocks publication whi
  assert.throws(()=>frontendConfig({VITE_COMMUNITY_TESTNET:'true',VITE_API_URL:'https://private.example.com'}),/NO_LEGACY_API/);
  assert.throws(()=>requirePublicationMode(config),/ONBOARDING_ONLY/);assert.doesNotThrow(()=>requirePublicationMode({}));assert.doesNotThrow(()=>requirePublicationMode({privateLocalTestnetPreview:true}));
  const preview=await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),html=appShell(preview,config);assert.match(html,/functional-app community-mode/);assert.match(html,/Operator registration and diagnostics/);assert.match(html,/<title>Kaspa CellCloud · Testnet operators<\/title>/);assert.doesNotMatch(appShell(preview),/functional-app community-mode/);
- const fallback=nodeDirectory(JSON.parse(await fs.readFile(new URL('../public/testnet-peers.json',import.meta.url),'utf8')));
- assert.deepEqual(fallback.map(peer=>peer.name),['Banana','kakaroto','Blockzero']);
+ const bundled=JSON.parse(await fs.readFile(new URL('../public/testnet-peers.json',import.meta.url),'utf8'));
+ const fallback=nodeDirectory(bundled);
+ assert.ok(fallback.length>0);
+ assert.deepEqual(fallback,bundled.peers);
 });
