@@ -28,8 +28,8 @@ Never publish your private upload token.
 Requirements: Node.js **24.x**, and the pnpm version in `package.json`.
 
 ```sh
-git clone https://github.com/bananaishere/kaspa-cellcloud-node.git
-cd kaspa-cellcloud-node
+git clone https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node.git
+cd Kaspa-CellCloud-Storage-Node
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm verify
 node bin/cellcloud-node.mjs init --out cellcloud-node.json

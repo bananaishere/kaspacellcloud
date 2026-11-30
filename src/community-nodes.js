@@ -21,7 +21,7 @@ export function storedNodeProfiles(storage){try{const text=storage.getItem(stora
 export function storeNodeProfiles(storage,profiles){const checked=nodeDirectory({version:1,networkId:'testnet-10',peers:profiles});storage.setItem(storageKey,JSON.stringify(checked));return checked;}
 export function parseNodeProfile(text){if(typeof text!=='string'||text.length>4096)throw Error('PUBLIC_PROFILE_LIMIT');let value;try{value=JSON.parse(text);}catch{throw Error('INVALID_PUBLIC_PROFILE_JSON');}return nodeProfile(value);}
 export function nodeSubmissionUrl(value){
- const profile=nodeProfile(value),url=new URL('https://github.com/bananaishere/kaspa-cellcloud-node/issues/new');
+ const profile=nodeProfile(value),url=new URL('https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/issues/new');
  url.search=new URLSearchParams({title:'[Testnet node] '+profile.name,body:'CellCloud Testnet-10 node candidate\n\nPublic profile (no token, private key or seed):\n```json\n'+JSON.stringify(profile,null,2)+'\n```\n\nThis is a public node registration, not automatic admission to trusted replication or a promise of rewards. The app discovers open registrations and independently verifies each signed handshake and pinned identity.\n'}).toString();return url.href;
 }
 export async function checkCommunityNode(value,{approved=false,makePeer,now=Date.now,signal}={}){

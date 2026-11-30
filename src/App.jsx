@@ -14,11 +14,9 @@ import {PackageInspection} from './PackageInspection.jsx';
 import {CheckCircle2, RefreshCw, Upload, FileCode, FolderOpen, FileLock2} from 'lucide-react';
 import { PROTOCOL_CONFIG } from './config/protocol';
 import { request, publish, inspectUpload, setAccessToken, shouldStreamFile } from './service';
-import { Publications } from './Publications';
 import {WalletPanel} from './WalletPanel';
 import {OwnershipPanel} from './OwnershipPanel.jsx';
 import {rememberVaultName} from './vault-names.js';
-import {NodesPanel} from './NodesPanel.jsx';
 import {uploadError} from './upload-errors.js';
 import {VaultPanel} from './VaultPanel.jsx';
 import {estimateVaultSize} from './vault-crypto.js';
@@ -213,7 +211,6 @@ export default function App({page,openRequest,onService,onWallet}) {
       <button type="button" aria-pressed={deployEngine==='peer'&&peerDestination==='apps'} disabled={peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('peer',false,'apps')}><span className="node-setup-symbol"><FileCode size={20} aria-hidden="true"/></span><strong>{t('Publicar uma app','Publish an app')}</strong><span>{t('HTML ou ZIP compilado com index.html na raiz.','HTML or a built ZIP with a root index.html.')}</span></button>
       <button type="button" aria-pressed={publicMode?peerDestination==='vaults':deployEngine==='lab'&&isPrivate} disabled={publicMode?peerBusy:privatePreview||peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>publicMode?chooseDeploy('peer',false,'vaults'):chooseDeploy('lab',true)}><span className="node-setup-symbol"><FileLock2 size={20} aria-hidden="true"/></span><strong>{t('Guardar num cofre','Save to a vault')}</strong><span>{t('Proteção por carteira e palavra-passe.','Wallet and password protection.')}</span></button>
     </div>
-    <details className="legacy-deploy-options" hidden={publicMode}><summary>{t('Avançado · percurso local anterior','Advanced · previous local flow')}</summary><p>{t('Para continuar a testar os endereços criados no motor local anterior. As novas publicações P2P também têm link estável e versões; não precisas desta opção para fazer UPDATE.','For continuing tests of addresses created with the previous local engine. New P2P publications also have stable links and versions; this option is not needed for UPDATE.')}</p><button type="button" aria-pressed={deployEngine==='lab'&&!isPrivate} disabled={privatePreview||peerBusy||isProcessing||paymentBusy||ownershipBusy||vaultBusy||Boolean(targetApp)||Boolean(activeDraft)} onClick={()=>chooseDeploy('lab')}>{t('Usar percurso local anterior','Use previous local flow')}</button></details>
     </section>:null,document.getElementById('operations-deploy-options'))}
     <PeerPanel wallet={wallet} connection={walletConnection} page={page} destination={peerDestination} deployVisible={page==='deploy'&&deployEngine==='peer'} onDeploy={showPeerDeploy} onLibrary={destination=>go(destination==='vaults'?'vaults':destination==='apps'?'applications':'apps')} onBusyChange={setPeerBusy}/>
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
@@ -341,10 +338,8 @@ export default function App({page,openRequest,onService,onWallet}) {
         )}
 
 </div>,document.getElementById('operations-deploy'))}
-    {createPortal(<div className="operations">{page==='apps'&&!privatePreview&&!publicMode&&<details className="surface legacy-library" open><summary>{t('Endereços com versões · percurso local','Versioned addresses · local path')}</summary><Publications service={service} refresh={refresh} showDeployments={false} wallet={wallet} connection={walletConnection} drafts={drafts} receipts={receipts} onResume={resumeDraft} onNew={startPublication} onApplied={applied}/>{!service&&<p>{t('O serviço local de versões não está ligado. As publicações P2P acima são independentes deste serviço.','The local versioning service is not connected. P2P publications above are independent of this service.')}</p>}</details>}</div>,document.getElementById('operations-apps'))}
     {createPortal(<div className="operations">{publicMode?null:privatePreview?<section className="surface"><h2>{t('Cofres · percurso local','Vaults · local path')}</h2><p>{t('Este preview testa publicações públicas P2P. Os Cofres ainda usam o serviço local: testa-os em http://127.0.0.1:5191/. Não envies ficheiros privados neste percurso público.','This preview tests public P2P publications. Vaults still use the local service: test them at http://127.0.0.1:5191/. Do not upload private files through this public path.')}</p></section>:<VaultPanel visible={page==='vaults'} service={service} wallet={wallet} connection={walletConnection} pendingDrafts={pendingDrafts.filter(d=>service?.deployments.find(p=>p.id===d.id)?.mode==='vault'&&d.author===wallet?.publicKey)} onResume={resumeDraft}/>}</div>,document.getElementById('operations-vaults'))}
     {createPortal(<div className="operations">{!privatePreview&&<StorageUsage service={service} wallet={wallet}/>}</div>,document.getElementById('operations-storage-usage'))}
-    {createPortal(<div className="operations">{!privatePreview&&<NodesPanel service={service} refresh={refresh} wallet={wallet} connection={walletConnection}/>}</div>,document.getElementById('operations-nodes'))}
     {!paymentRequest&&completionPanel&&createPortal(<div className="operations">{completionPanel}</div>,document.getElementById(flowLocation==='vaults'?'operations-vault-ownership':flowLocation==='apps'?'operations-library-ownership':'operations-deploy-ownership'))}
   </>;
 }

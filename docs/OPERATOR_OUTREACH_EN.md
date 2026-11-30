@@ -21,7 +21,7 @@ A CellCloud node stores and serves file cells. It is separate from Kaspa mining 
 
 Registration needs no wallet or payment. Automated operator rewards are not implemented yet.
 
-https://github.com/bananaishere/kaspa-cellcloud-node
+https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node
 
 #Kaspa #Testnet
 ```

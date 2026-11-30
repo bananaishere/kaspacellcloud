@@ -5,16 +5,16 @@ export const landingSections=`
   <article class="surface landing-section landing-network" aria-labelledby="landing-network-title">
     <div class="landing-section-copy">
       <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#nodes"/></svg></span>
-      <h2 id="landing-network-title" data-en="Nodes keep your links available.">Os nós mantêm os teus links disponíveis.</h2>
-      <p data-en="Community operators provide storage for the cells that make up each publication. A link opens while reachable nodes hold the cells needed to recover the content.">Os operadores da comunidade disponibilizam espaço para guardar as células de cada publicação. O link abre enquanto houver nós acessíveis com as células necessárias à recuperação.</p>
+      <h2 id="landing-network-title" data-en="Storage nodes keep your links available.">Os nós de armazenamento mantêm os teus links disponíveis.</h2>
+      <p data-en="Community-run CellCloud storage nodes provide space for the cells that make up each publication. A link opens while reachable storage nodes hold the cells needed to recover the content.">Os nós de armazenamento CellCloud, operados pela comunidade, disponibilizam espaço para as células de cada publicação. O link abre enquanto houver nós de armazenamento acessíveis com as células necessárias à recuperação.</p>
       <button class="secondary" type="button" data-go="nodes" data-en="View nodes">Consultar nós</button>
     </div>
     <div class="landing-network-status">
-      <div class="surface-title"><h3 data-en="Network availability">Disponibilidade da rede</h3><span class="status-badge">Testnet-10</span></div>
+      <div class="surface-title"><h3 data-en="Storage node availability">Disponibilidade dos nós de armazenamento</h3><span class="status-badge">Testnet-10</span></div>
       <div id="landing-live-network" hidden>
         <div class="node-metrics">
-          <div><strong id="landing-online">—</strong><span data-en="Online nodes">Nós ativos</span></div>
-          <div><strong id="landing-ready">—</strong><span data-en="Accepting deployments">Aceitam deploys</span></div>
+          <div><strong id="landing-online">—</strong><span data-en="Storage nodes online">Nós de armazenamento ativos</span></div>
+          <div><strong id="landing-ready">—</strong><span data-en="Accepting new uploads">Aceitam novos uploads</span></div>
         </div>
         <p id="landing-network-status" class="muted" role="status"></p>
       </div>

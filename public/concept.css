@@ -57,3 +57,8 @@ html[data-theme="light"] .language select option{background:var(--surface);color
 *::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--teal) 55%,var(--line));border:0;border-radius:999px}
 *::-webkit-scrollbar-thumb:hover{background:var(--teal)}
 *::-webkit-scrollbar-corner{background:transparent}
+
+.hero-promise{max-width:62ch;margin:18px 0 0;padding:10px 0 10px 13px;border-left:2px solid var(--teal);font-size:11px;line-height:1.85;color:var(--muted)}
+html[data-theme="light"] .hero-promise{color:#4f6b65}
+#navigation [data-page="nodes"]>span{font-size:12px;letter-spacing:-.2px;white-space:nowrap}
+@media(max-width:720px){#navigation [data-page="nodes"]>span{font-size:12px}}

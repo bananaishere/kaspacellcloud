@@ -2,7 +2,7 @@ import {useContext} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PublicEndpointHelp,PublicHostnameSteps} from './PublicEndpointHelp.jsx';
 
-const releases='https://github.com/bananaishere/kaspa-cellcloud-node/releases';
+const releases='https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/releases';
 const release='windows-testnet.18';
 const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.18-Windows-x64.exe';
 
@@ -21,7 +21,7 @@ export function OperatorWindowsSteps({privateMode=false,embedded=false}){
     <li><PublicHostnameSteps/></li>
     <li>{t('Encaminha TCP 80 e 443 até ao PC e verifica a firewall. A porta 8080 fica local.','Forward TCP 80 and 443 to the PC and check the firewall. Port 8080 stays local.')} <PublicEndpointHelp caddyIncluded/></li>
     <li>{t('Escolhe Público da comunidade, preenche o nome e domínio e define o espaço. Para receber deploys, marca Aceitar uploads da comunidade por carteira. Carrega em Iniciar → Verificar ligação.','Choose Public community node, enter a name and hostname, and set the storage limit. To accept deployments, enable wallet-authorized community uploads. Choose Start → Check connection.')}</li>
-    <li>{t('Confirma o HTTPS com dados móveis. Um 404 na raiz é normal se o certificado for aceite. Depois carrega em Abrir registo público no programa, submete a issue no GitHub e procura o nó em Disponibilidade da rede.','Check HTTPS over mobile data. A 404 at the root is expected if the certificate is trusted. Then use Open public registration in the program, submit the GitHub issue and look for the node under Network availability.')}</li></>}
+    <li>{t('Confirma o HTTPS com dados móveis. Um 404 na raiz é normal se o certificado for aceite. Depois carrega em Abrir registo público no programa, submete a issue no GitHub e procura o nó em Disponibilidade dos nós de armazenamento.','Check HTTPS over mobile data. A 404 at the root is expected if the certificate is trusted. Then use Open public registration in the program, submit the GitHub issue and look for the node under Storage node availability.')}</li></>}
   </ol>
   {!privateMode&&<p className="muted">{t('Se o domínio abre por dados móveis, mas a verificação no PC falha, o router pode bloquear o acesso ao domínio a partir de casa. Podes verificar o WSS e registar o perfil noutra rede em «Já tenho um nó», com o endereço e o Node ID mostrados no programa. Mantém o PC ligado e sem suspensão enquanto o nó estiver disponível.','If the hostname opens over mobile data but the PC check fails, your router may block access from inside your home network. You can check WSS and register the profile from another network under “I already run a node”, using the address and Node ID shown in the installer. Keep the PC awake and the node running while it is available.')}</p>}
  </>;

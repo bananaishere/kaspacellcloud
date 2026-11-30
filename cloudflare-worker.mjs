@@ -1,7 +1,7 @@
 import { isCloudflareViewer, serveCloudflareViewer } from './viewer/cloudflare.mjs';
 import { serveShortLink, shortPath } from './viewer/short-links.mjs';
 
-const mailDirectory = 'https://raw.githubusercontent.com/bananaishere/kaspa-cellcloud-node/mail-directory/mail-directory.json';
+const mailDirectory = 'https://raw.githubusercontent.com/bananaishere/Kaspa-CellCloud-Storage-Node/mail-directory/mail-directory.json';
 const mailOrigin = 'https://kasmail.ramalholab.workers.dev';
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'kaspacellcloud.ramalholab.workers.dev', 'localhost', '127.0.0.1']);

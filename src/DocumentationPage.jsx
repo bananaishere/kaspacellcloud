@@ -59,7 +59,7 @@ export function DocumentationPage() {
           <ol className="doc-steps">
             <li><strong>{t('Liga a carteira','Connect the wallet')}</strong><span>{t('Instala KasWare, Kastle ou Kaspire no navegador, muda para Testnet-10 e usa Ligar carteira no topo. A app nunca pede a seed.','Install KasWare, Kastle or Kaspire in the browser, switch to Testnet-10 and use Connect wallet at the top. The app never asks for the seed.')}</span></li>
             <li><strong>{t('Confirma a rede','Check the network')}</strong><span>{t('A conta tem de estar em Testnet-10. Uma rede chamada apenas “testnet” não é aceite como Testnet-10.','The account must be on Testnet-10. A network named only “testnet” is not accepted as Testnet-10.')}</span></li>
-            <li><strong>{t('Escolhe um nó','Choose a node')}</strong><span>{t('Em Nós, vê os operadores ativos e os que aceitam deploys. A app escolhe um nó compatível quando publicas.','In Nodes, see active operators and those accepting deployments. The app selects a compatible node when you publish.')}</span></li>
+            <li><strong>{t('Escolhe um nó','Choose a node')}</strong><span>{t('Em Nós de Armazenamento, vê os operadores ativos e os que aceitam novos uploads. A app escolhe um nó compatível quando publicas.','In Storage Nodes, see active operators and those accepting new uploads. The app selects a compatible node when you publish.')}</span></li>
             <li><strong>{t('Publica um ficheiro','Publish a file')}</strong><span>{t('Em Deploy, escolhe Ficheiros, dá um nome, seleciona o ficheiro e revê o plano e o custo.','In Deploy, choose Files, give it a name, select the file and review the tier and cost.')}</span></li>
             <li><strong>{t('Abre o link','Open the link')}</strong><span>{t('Depois do pagamento e da autoria, abre o link numa janela nova. O explorador reconstrói e verifica os bytes.','After payment and authorship, open the link in a new window. The explorer reconstructs and verifies the bytes.')}</span></li>
           </ol>
@@ -210,25 +210,25 @@ export function DocumentationPage() {
       },
       {
         id:'nodes',group:'operate',icon:<Network size={18}/>,
-        title:t('Nós e rede','Nodes and network'),
+        title:t('Nós de armazenamento e rede','Storage nodes and network'),
         keywords:'nó público privado wss tls registo github descoberta 30 segundos replicação quota ed25519',
         body:<>
-          <p>{t('Os nós CellCloud guardam células, manifestos e recibos. Não são nós Kaspa, não mineram e não recebem KAS automaticamente.','CellCloud nodes store cells, manifests and receipts. They are not Kaspa nodes, they do not mine and they do not receive KAS automatically.')}</p>
+          <p>{t('Os nós de armazenamento CellCloud guardam células, manifestos e recibos. Não são nós Kaspa, não mineram e não recebem KAS automaticamente.','CellCloud storage nodes store cells, manifests and receipts. They are not Kaspa nodes, they do not mine and they do not receive KAS automatically.')}</p>
           <div className="doc-two-col">
-            <article><h3>{t('Nó público','Public node')}</h3><ul className="doc-list"><li>{t('Endpoint WSS com TLS válido, por exemplo wss://host/peer.','WSS endpoint with valid TLS, for example wss://host/peer.')}</li><li>{t('Registo público no GitHub com nome, URL e nodeId Ed25519.','Public GitHub registration with name, URL and Ed25519 nodeId.')}</li><li>{t('Pode aceitar uploads públicos por carteira, se o operador ativar a política.','It can accept public wallet uploads if the operator enables the policy.')}</li></ul></article>
-            <article><h3>{t('Nó privado','Private node')}</h3><ul className="doc-list"><li>{t('Corre em loopback e usa um token de operador local.','Runs on loopback and uses a local operator token.')}</li><li>{t('Não é registado publicamente e não recebe ligações externas.','It is not publicly registered and receives no external connections.')}</li><li>{t('Serve para testar armazenamento e diagnóstico neste computador.','Used to test storage and diagnostics on this computer.')}</li></ul></article>
+            <article><h3>{t('Nó de armazenamento público','Public storage node')}</h3><ul className="doc-list"><li>{t('Endpoint WSS com TLS válido, por exemplo wss://host/peer.','WSS endpoint with valid TLS, for example wss://host/peer.')}</li><li>{t('Registo público no GitHub com nome, URL e nodeId Ed25519.','Public GitHub registration with name, URL and Ed25519 nodeId.')}</li><li>{t('Pode aceitar uploads públicos por carteira, se o operador ativar a política.','It can accept public wallet uploads if the operator enables the policy.')}</li></ul></article>
+            <article><h3>{t('Nó de armazenamento privado','Private storage node')}</h3><ul className="doc-list"><li>{t('Corre em loopback e usa um token de operador local.','Runs on loopback and uses a local operator token.')}</li><li>{t('Não é registado publicamente e não recebe ligações externas.','It is not publicly registered and receives no external connections.')}</li><li>{t('Serve para testar armazenamento e diagnóstico neste computador.','Used to test storage and diagnostics on this computer.')}</li></ul></article>
           </div>
           <ul className="doc-list">
             <li>{t('A descoberta recolhe registos revistos aproximadamente a cada dois minutos. A disponibilidade é verificada a cada 30 segundos enquanto a app está visível.','Discovery collects reviewed registrations roughly every two minutes. Availability is checked every 30 seconds while the app is visible.')}</li>
-            <li>{t('Os nós podem replicar cópias completas entre até três peers configurados. A replicação é assíncrona.','Nodes can replicate full copies between up to three configured peers. Replication is asynchronous.')}</li>
+            <li>{t('Os nós de armazenamento podem replicar cópias completas entre até três peers configurados. A replicação é assíncrona.','Storage nodes can replicate full copies between up to three configured peers. Replication is asynchronous.')}</li>
             <li>{t('Não existe quórum global, PoR, recompensa automática ou resolução de conflitos entre operadores.','There is no global quorum, PoR, automatic reward or cross-operator conflict resolution.')}</li>
           </ul>
-          <Code>{`git clone https://github.com/bananaishere/kaspa-cellcloud-node.git
-cd kaspa-cellcloud-node
+          <Code>{`git clone https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node.git
+cd Kaspa-CellCloud-Storage-Node
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm verify
 node bin/cellcloud-node.mjs init --out cellcloud-node.json`}</Code>
-          <p><a className="doc-inline-link" href="https://github.com/bananaishere/kaspa-cellcloud-node/blob/main/docs/PUBLIC_TESTNET.md" target="_blank" rel="noopener noreferrer">{t('Guia completo de operadores','Full operator guide')}<ExternalLink size={13}/></a></p>
+          <p><a className="doc-inline-link" href="https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/blob/main/docs/PUBLIC_TESTNET.md" target="_blank" rel="noopener noreferrer">{t('Guia completo de operadores','Full operator guide')}<ExternalLink size={13}/></a></p>
         </>
       },
       {
@@ -317,8 +317,8 @@ pnpm build`}</Code>
           <Code>{`pnpm peer-node --network testnet-10 --port 6091 \\
   --data .local/browser-peer-node --quota 1073741824`}</Code>
           <h3>{t('Nó público','Public node')}</h3>
-          <Code>{`git clone https://github.com/bananaishere/kaspa-cellcloud-node.git
-cd kaspa-cellcloud-node
+          <Code>{`git clone https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node.git
+cd Kaspa-CellCloud-Storage-Node
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm verify
 node bin/cellcloud-node.mjs init --out cellcloud-node.json

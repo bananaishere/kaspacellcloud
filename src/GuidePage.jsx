@@ -51,7 +51,7 @@ export function GuidePage() {
       <aside className="guide-principle-card">
         <span className="eyebrow">{t('A REGRA MAIS IMPORTANTE','THE MOST IMPORTANT RULE')}</span>
         <strong>{t('A Kaspa não guarda o teu ficheiro.','Kaspa does not store your file.')}</strong>
-        <p>{t('Os bytes ficam nos nós CellCloud. A transação Kaspa regista o compromisso do manifesto e o pagamento do protocolo.','The bytes stay on CellCloud nodes. The Kaspa transaction records the manifest commitment and the protocol payment.')}</p>
+        <p>{t('Os bytes ficam nos nós de armazenamento CellCloud. A transação Kaspa regista o compromisso do manifesto e o pagamento do protocolo.','The bytes stay on CellCloud storage nodes. The Kaspa transaction records the manifest commitment and the protocol payment.')}</p>
       </aside>
     </header>
 
@@ -258,7 +258,7 @@ export function GuidePage() {
 
     <section className="guide-section" aria-labelledby="guide-nodes">
       <div className="guide-section-heading">
-        <span className="eyebrow">07 / {t('NÓS E REDE','NODES AND NETWORK')}</span>
+        <span className="eyebrow">07 / {t('NÓS DE ARMAZENAMENTO E REDE','STORAGE NODES AND NETWORK')}</span>
         <h2 id="guide-nodes">{t('Quem mantém o link disponível.','Who keeps the link available.')}</h2>
         <p>{t('Os operadores da comunidade disponibilizam armazenamento. Um nó ativo responde a um handshake assinado; isso não é uma garantia de retenção permanente.','Community operators provide storage. An active node answers a signed handshake; that is not a guarantee of permanent retention.')}</p>
       </div>
@@ -271,7 +271,7 @@ export function GuidePage() {
         <article className="surface guide-node-card">
           <Icon><GitBranch size={22}/></Icon>
           <h3>{t('Replicação','Replication')}</h3>
-          <p>{t('Os nós podem replicar cópias completas entre peers configurados. A replicação é assíncrona e não substitui um quórum global.','Nodes can replicate full copies between configured peers. Replication is asynchronous and does not replace a global quorum.')}</p>
+          <p>{t('Os nós de armazenamento podem replicar cópias completas entre peers configurados. A replicação é assíncrona e não substitui um quórum global.','Storage nodes can replicate full copies between configured peers. Replication is asynchronous and does not replace a global quorum.')}</p>
         </article>
         <article className="surface guide-node-card">
           <Icon><TriangleAlert size={22}/></Icon>
@@ -339,12 +339,12 @@ export function GuidePage() {
         <div><strong>{t('Cofres','Vaults')}</strong><span>{t('Conteúdo privado com carteira e palavra-passe.','Private content with wallet and password.')}</span></div>
         <div><strong>{t('Histórico','History')}</strong><span>{t('Recibos, transações e estado de confirmação.','Receipts, transactions and confirmation state.')}</span></div>
         <div><strong>{t('Vitrine','Showcase')}</strong><span>{t('Publicações revistas e submetidas à Vitrine do piloto.','Reviewed publications submitted to the pilot showcase.')}</span></div>
-        <div><strong>{t('Nós','Nodes')}</strong><span>{t('Operadores, disponibilidade, instalação e diagnóstico.','Operators, availability, setup and diagnostics.')}</span></div>
+        <div><strong>{t('Nós de armazenamento','Storage nodes')}</strong><span>{t('Operadores, disponibilidade, instalação e diagnóstico.','Operators, availability, setup and diagnostics.')}</span></div>
         <div><strong>KasOrbit</strong><span>{t('Camada de dados privada para apps, num nó que controlas.','Private data layer for apps, on a node you control.')}</span></div>
         <div><strong>{t('Documentação','Documentation')}</strong><span>{t('Guias completos, referência e whitepaper.','Complete guides, reference and whitepaper.')}</span></div>
       </div>
       <Callout tone="note" title={t('KasOrbit não é armazenamento de ficheiros','KasOrbit is not file storage')}>
-        <p>{t('O KasOrbit é uma base de dados privada para apps: os registos ficam num nó que controlas e a app cifra os dados no browser. Não substitui os nós CellCloud que guardam células e manifestos.','KasOrbit is a private database for apps: records stay on a node you control and the app encrypts data in the browser. It does not replace the CellCloud nodes that store cells and manifests.')}</p>
+        <p>{t('O KasOrbit é uma base de dados privada para apps: os registos ficam num nó que controlas e a app cifra os dados no browser. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','KasOrbit is a private database for apps: records stay on a node you control and the app encrypts data in the browser. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
       </Callout>
     </section>
 
@@ -354,7 +354,7 @@ export function GuidePage() {
         <h2 id="guide-faq">{t('Perguntas frequentes.','Frequently asked questions.')}</h2>
       </div>
       <div className="guide-faq">
-        <details open><summary>{t('Os ficheiros ficam na blockchain?','Are files stored on the blockchain?')}</summary><p>{t('Não. Os bytes ficam nos nós CellCloud. A transação Kaspa inclui um compromisso do manifesto e o pagamento; não transporta o ZIP.','No. The bytes stay on CellCloud nodes. The Kaspa transaction includes a manifest commitment and the payment; it does not carry the ZIP.')}</p></details>
+        <details open><summary>{t('Os ficheiros ficam na blockchain?','Are files stored on the blockchain?')}</summary><p>{t('Não. Os bytes ficam nos nós de armazenamento CellCloud. A transação Kaspa inclui um compromisso do manifesto e o pagamento; não transporta o ZIP.','No. The bytes stay on CellCloud nodes. The Kaspa transaction includes a manifest commitment and the payment; it does not carry the ZIP.')}</p></details>
         <details><summary>{t('O que acontece se um nó falhar?','What happens if a node fails?')}</summary><p>{t('Cada faixa tolera células em falta até ao limite de Reed–Solomon: quaisquer 10 posições válidas reconstroem a faixa. A disponibilidade real depende de existirem nós acessíveis com as posições necessárias.','Each stripe tolerates missing cells up to the Reed–Solomon limit: any 10 valid positions reconstruct the stripe. Real availability depends on reachable nodes holding the required positions.')}</p></details>
         <details><summary>{t('Posso atualizar sem mudar o link?','Can I update without changing the link?')}</summary><p>{t('Sim. O UPDATE mantém o endereço estável, exige um novo pagamento e uma nova assinatura de autoria. O ROLLBACK reutiliza uma versão já paga e não pede outro pagamento.','Yes. UPDATE keeps the stable address, requires a new payment and a new authorship signature. ROLLBACK reuses an already paid version and requests no new payment.')}</p></details>
         <details><summary>{t('A assinatura do pagamento envia a transação?','Does the payment signature submit the transaction?')}</summary><p>{t('Não. Assinar apenas autoriza a transação. O envio é uma confirmação separada e a app acompanha exatamente a mesma transação até às 10 confirmações.','No. Signing only authorizes the transaction. Submission is a separate confirmation and the app tracks exactly the same transaction until 10 confirmations.')}</p></details>

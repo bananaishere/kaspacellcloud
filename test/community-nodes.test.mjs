@@ -23,7 +23,7 @@ test('community profiles reject credentials, secret fields, private transports/n
  assert.throws(()=>nodeDirectory({version:1,networkId:'testnet-10',peers:[profile,profile]}),/DUPLICATE/);
  assert.throws(()=>nodeDirectory({version:1,networkId:'testnet-10',peers:Array(17).fill(profile)}),/DIRECTORY/);
  assert.throws(()=>parseNodeProfile('seed-not-json'),error=>error.message==='INVALID_PUBLIC_PROFILE_JSON');assert.throws(()=>parseNodeProfile('x'.repeat(4097)),/LIMIT/);
- const issue=new URL(nodeSubmissionUrl(profile));assert.equal(issue.hostname,'github.com');assert.equal(issue.pathname,'/bananaishere/kaspa-cellcloud-node/issues/new');assert.match(issue.searchParams.get('body'),/"networkId": "testnet-10"/);assert.match(issue.searchParams.get('body'),/not automatic admission/);
+ const issue=new URL(nodeSubmissionUrl(profile));assert.equal(issue.hostname,'github.com');assert.equal(issue.pathname,'/bananaishere/Kaspa-CellCloud-Storage-Node/issues/new');assert.match(issue.searchParams.get('body'),/"networkId": "testnet-10"/);assert.match(issue.searchParams.get('body'),/not automatic admission/);
 });
 test('local directory persists only explicitly accepted public profiles and corrupted storage cannot advertise nodes',()=>{
  const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};

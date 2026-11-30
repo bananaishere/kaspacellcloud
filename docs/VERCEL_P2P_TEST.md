@@ -54,7 +54,7 @@ num nó externo ativo e ser recuperáveis através dele. Também é necessário 
 visualizador HTTPS isolado por publicação; o endereço `.viewer.localhost:5192`
 atual depende deste computador. Ver [preparação do visualizador](P2P_VIEWER.md#vercel-preparation).
 
-O [software público do nó](https://github.com/bananaishere/kaspa-cellcloud-node)
+O [software público do nó](https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node)
 e as [instruções de operador](OPERATOR_NODE.md) estão disponíveis. A existência
 do repositório não significa que exista uma rede de operadores ativa. Não foram
 contratados serviços, criados túneis, ativados pagamentos Mainnet ou alterada a

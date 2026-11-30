@@ -112,13 +112,13 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
       }}>{t('Remover da lista','Remove from list')}</button>
      </div>}
     </section>}
-    {record.distributed&&<p>{t('Células repartidas por','Cells distributed across')} {record.peers.length} {t('nós','nodes')}</p>}
+    {record.distributed&&<p>{t('Células distribuídas por','Cells distributed across')} {record.peers.length} {t('nós de armazenamento','storage nodes')}</p>}
     {record.state==='CONFIRMED'&&!record.distributed&&onCopies&&<PeerCopyStatus report={copyReports[record.nodeId+record.id]} now={now} busy={busy} onCheck={()=>onCopies(record)}/>}
     <details className="workspace-technical">
      <summary>{t('Dados da publicação','Publication data')}</summary>
      <p>{t('Manifesto','Manifest')} <code>{record.id}</code></p>
      {record.transactionId&&<p>{t('Transação','Transaction')} <code>{record.transactionId}</code></p>}
-     <p>{t('Nó','Node')} <code>{record.url}</code></p>
+     <p>{t('Nó de armazenamento','Storage node')} <code>{record.url}</code></p>
      <button type="button" onClick={()=>copy(JSON.stringify({name:record.name,manifestId:record.id,transactionId:record.transactionId,network:record.network,url:link||undefined},null,2))}>{t('Copiar dados','Copy data')}</button>
     </details>
    </WorkspaceCard>

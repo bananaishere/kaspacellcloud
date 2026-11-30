@@ -166,7 +166,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function ensureUploadAccess(peer=session.current){
   if(peer&&!peer.socket&&peer.hello?.nodeId)peer=await connect({url:peer.url,nodeId:peer.hello.nodeId,network:peer.network},true);
   if(!uploadAccess.current.valid(peer,walletRef.current)){
-   if(peer&&new URL(peer.url).protocol==='ws:'&&!peer.hello?.publicUploads?.enabled)throw Error(t('Em Nós → O meu nó privado, autoriza o acesso com o token do teu nó.','In Nodes → My private node, authorize access with your node token.'));
+   if(peer&&new URL(peer.url).protocol==='ws:'&&!peer.hello?.publicUploads?.enabled)throw Error(t('Em Nós de Armazenamento → O meu nó de armazenamento privado, autoriza o acesso com o token do teu nó.','In Storage Nodes → My private storage node, authorize access with your node token.'));
    setNotice(t('Autoriza o armazenamento na carteira. Esta mensagem não movimenta tKAS; o pagamento é revisto depois.','Authorize storage in your wallet. This message does not move tKAS; payment is reviewed afterwards.'));
   }
   const account=await uploadAccess.current.ensure(peer);setUploadWallet({address:account.address});setAuthenticated(true);setNotice('');return account;
