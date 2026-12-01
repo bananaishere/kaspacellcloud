@@ -106,9 +106,9 @@ Confirma integridade e correspondência, não a qualidade ou a segurança do có
 
 ## Próximos passos recomendados
 
-1. PoR contínuo com amostragem/desafios e um mecanismo de recompensa ou escrow
-   para alinhar operadores e deployers. As provas de retenção datadas e a
-   exportação de evidência já existem; falta o pagamento verificável.
+1. Pagamento verificável: escrow/covenant ou distribuidor público com regras e
+   saldos. O PoR por amostragem, o monitor agendado, a exportação de evidência e
+   o planeador com política publicada já existem; falta mover KAS.
 2. Auditoria criptográfica independente e build reproduzível antes de qualquer
    mainnet. A auditoria de release já verifica integridade e correspondência.
 3. Política de abuso com prazo de resposta e contacto público por operador.

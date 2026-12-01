@@ -22,6 +22,11 @@ verifica os bytes, as duas provas e a assinatura. Prova a leitura dessas célula
 não do ficheiro inteiro. A evidência exportada usa o envelope v2 e pode ser
 verificada pelo planeador de recompensas no repositório do nó.
 
+O repositório do nó inclui um monitor agendado que repete a amostra, verifica os
+recibos e grava um ledger JSONL. O planeador pode ler esse ledger e aplicar uma
+política publicada com janela, mínimo de provas e limite por nó. Ver
+`docs/POR_MONITOR.md` e `docs/REWARDS_POLICY.md` no repositório do nó.
+
 ## O que continua em falta
 
 - PoR contínuo com amostragem aleatória e calendário de desafios.
