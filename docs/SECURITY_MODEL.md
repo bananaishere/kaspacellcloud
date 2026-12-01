@@ -1,0 +1,78 @@
+# Modelo de segurança e privacidade
+
+Este documento descreve o que a CellCloud protege, o que não protege e o que
+cada lado vê. Não é uma garantia jurídica nem uma auditoria de segurança.
+
+## Resumo
+
+A CellCloud separa quatro responsabilidades:
+
+- **Browser:** prepara, cifra Cofres e verifica o conteúdo recebido.
+- **Nós de armazenamento:** guardam células, manifestos e recibos; respondem a leituras.
+- **Kaspa Testnet-10:** regista o pagamento e o compromisso do manifesto; não guarda bytes.
+- **Carteira:** identifica a conta e assina pagamentos, autoria e autorizações.
+
+A app não é anónima. Publicações públicas são públicas. Os Cofres cifram o
+conteúdo, mas não escondem o tamanho, a carteira, o endereço IP nem a existência
+da publicação.
+
+## O que cada lado vê
+
+| Parte | Vê | Não vê |
+| --- | --- | --- |
+| Nó de armazenamento | Bytes, nomes, tamanhos, hashes e datas de ficheiros públicos; carteira que autoriza; IP, pedidos e horários. Num Cofre: blob cifrado, tamanho, carteira e horários. | A palavra-passe, a chave privada da carteira ou o conteúdo em claro de um Cofre. |
+| Deployer | O seu conteúdo e link; a chave pública da carteira; a transação de pagamento; os nós escolhidos. | A chave privada, a seed, o token do operador ou os ficheiros de outros deployers. |
+| Kaspa | Endereços, valores, taxa, ID da transação e o compromisso do manifesto. | Os bytes do ficheiro, o nome original ou a palavra-passe de um Cofre. |
+| Visitante | O conteúdo público e os metadados que o link expõe. | O token do operador, a seed ou os fatores de um Cofre. |
+
+## Proteções para o operador do nó
+
+- Uploads públicos **desligados por omissão**.
+- Quota total, limite por ficheiro, limite de bytes pendentes, limite por carteira
+  e limite total de uploads pendentes.
+- Admissão assinada pela carteira, ligada ao nó, à origem, à rede e a uma janela
+  de 120 segundos.
+- Lista `blockedAuthors` para recusar novos uploads de chaves concretas.
+- Origem da app e do visualizador limitadas; visualizador em modo só leitura.
+- Modo privado, modo só leitura e paragem do serviço.
+- TLS/WSS obrigatório para nós públicos; mainnet desativada.
+- Nenhum pagamento automático: operar é voluntário.
+
+O operador continua responsável pelo conteúdo que aceita. Deve definir uma
+política de uso aceitável, responder a denúncias, manter o software atualizado,
+guardar o token em privado e não publicar a identidade privada.
+
+## Proteções para quem publica
+
+- O browser verifica SHA-256 e provas Merkle antes de aceitar o conteúdo.
+- A identidade Ed25519 do nó é fixada no link e confirmada por handshake assinado.
+- Assinar o pagamento não envia; o envio é uma confirmação separada.
+- A autoria é uma assinatura KIP-5 separada; sem ela, a versão anterior mantém-se.
+- Cofres usam AES-256-GCM com carteira + palavra-passe; a chave não sai do browser.
+- É possível distribuir células por vários nós e verificar cópias adicionais.
+- A app mostra quantos nós foram selecionados e avisa quando o link depende de um só.
+
+O deployer deve manter uma cópia local. Um nó pode ficar offline, recusar ou
+remover conteúdo. Não há garantia de retenção, disponibilidade futura, PoR,
+recompensa automática ou recuperação sem os dois fatores de um Cofre.
+
+## Riscos residuais
+
+- Conteúdo público pode ser copiado, indexado ou reutilizado por terceiros.
+- Um operador pode receber conteúdo ilegal ou abusivo; não existe moderação global.
+- Muitas carteiras diferentes podem ocupar o espaço pendente de um nó.
+- O IP do deployer e do operador é visível para a outra parte e para a rede.
+- Um nó pode desaparecer; a recuperação depende de outros nós com as células.
+- Não há auditoria criptográfica independente nem garantia jurídica.
+- O piloto é Testnet-10; não uses mainnet, dados sensíveis ou segredos.
+
+## Próximos passos recomendados
+
+1. Recibos de retenção/PoR e um mecanismo de recompensa ou escrow para alinhar
+   operadores e deployers.
+2. Limite por IP no proxy e no nó, além dos limites por carteira.
+3. Interface de operador para remover uma publicação; o bloqueio de carteiras já
+   existe através de `blockedAuthors`.
+4. Política de abuso com prazo de resposta e contacto público por operador.
+5. Proxy ou relay para reduzir a exposição de IP.
+6. Auditoria independente antes de qualquer mainnet.

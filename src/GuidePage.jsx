@@ -181,6 +181,37 @@ export function GuidePage() {
         </table>
       </div>
       <div className="guide-kaspa-split">
+        <article className="surface guide-where-card">
+          <Icon><Database size={22}/></Icon>
+          <span className="eyebrow">{t('O NÓ VÊ','THE NODE SEES')}</span>
+          <h3>{t('Ficheiros públicos, metadados e carteira','Public files, metadata and wallet')}</h3>
+          <ul>
+            <li>{t('Bytes, nomes, tamanhos, hashes e datas dos ficheiros públicos.','Bytes, names, sizes, hashes and timestamps of public files.')}</li>
+            <li>{t('A carteira que autoriza o upload e o endereço de pagamento.','The wallet that authorises the upload and the payment address.')}</li>
+            <li>{t('Endereço IP, pedidos e horários da ligação.','IP address, requests and connection times.')}</li>
+            <li>{t('Num Cofre: conteúdo cifrado, tamanho e carteira; não a palavra-passe.','In a Vault: encrypted content, size and wallet; not the password.')}</li>
+          </ul>
+        </article>
+        <article className="surface guide-where-card">
+          <Icon><Wallet size={22}/></Icon>
+          <span className="eyebrow">{t('O DEPLOYER EXPÕE','THE DEPLOYER EXPOSES')}</span>
+          <h3>{t('Conteúdo público, carteira e link','Public content, wallet and link')}</h3>
+          <ul>
+            <li>{t('O conteúdo e o link ficam públicos para quem os tiver.','Content and link become public to anyone who has them.')}</li>
+            <li>{t('A chave pública da carteira e a transação de pagamento.','The wallet public key and the payment transaction.')}</li>
+            <li>{t('Os nós escolhidos e os metadados técnicos da publicação.','The selected nodes and the publication’s technical metadata.')}</li>
+            <li>{t('Num Cofre: o blob cifrado e o tamanho; a chave nunca sai do browser.','In a Vault: the encrypted blob and size; the key never leaves the browser.')}</li>
+          </ul>
+        </article>
+      </div>
+      <Callout tone="note" title={t('Proteções atuais e o que falta','Current protections and what is missing')}>
+        <ul>
+          <li>{t('Já existe: quotas, admissão assinada por carteira, identidade Ed25519, verificação SHA-256/Merkle e assinaturas explícitas.','Already present: quotas, wallet-signed admission, Ed25519 identity, SHA-256/Merkle verification and explicit signatures.')}</li>
+          <li>{t('O operador pode desativar uploads, limitar a quota, bloquear carteiras e correr em modo privado ou só leitura.','The operator can disable uploads, limit the quota, block wallets and run private or read-only.')}</li>
+          <li>{t('Ainda não existe: retenção garantida, PoR, recompensa automática, moderação global e ocultação do IP.','Not yet present: guaranteed retention, PoR, automatic rewards, global moderation and IP hiding.')}</li>
+        </ul>
+      </Callout>
+      <div className="guide-kaspa-split">
         <Callout tone="note" title={t('O que a Kaspa resolve','What Kaspa solves')}>
           <ul>
             <li>{t('Liquida o pagamento em tKAS e regista destinos e taxa.','Settles the tKAS payment and records recipients and fee.')}</li>

@@ -17,6 +17,9 @@ Começa por:
 - [P2P no browser](BROWSER_P2P.md)
 - [Visualizador isolado](P2P_VIEWER.md)
 - [Banner social e cartão X](SOCIAL_BANNER.md)
+- [Modelo de segurança e privacidade](SECURITY_MODEL.md)
+- [Uso aceitável](ACCEPTABLE_USE.md)
+- [Política de segurança](../SECURITY.md)
 
 ## Documentos históricos do laboratório local
 
