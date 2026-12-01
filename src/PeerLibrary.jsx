@@ -7,6 +7,7 @@ import {showcaseEntry} from './showcase-submit.js';
 import {publicationIncomplete} from './checkout-flow.js';
 import {PeerCopyStatus} from './PeerCopyStatus.jsx';
 import {RetentionStatus} from './RetentionStatus.jsx';
+import {PorStatus} from './PorStatus.jsx';
 import {WorkspaceCard} from './WorkspaceCard.jsx';
 import {copyPublicationLink} from './copy-publication-link.js';
 
@@ -24,7 +25,7 @@ function readPreferences(scope){
  }catch{return {};}
 }
 
-function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVersions,onCopies,onShowcase,copyReports={},retentionReports={},onRetention,now,kind='files'}){
+function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVersions,onCopies,onShowcase,copyReports={},retentionReports={},porReports={},onRetention,onPor,now,kind='files'}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const [query,setQuery]=useState(''),[message,setMessage]=useState('');
  const [submitting,setSubmitting]=useState(false);
@@ -118,6 +119,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
     {record.distributed&&Math.max(1,record.peers?.length||1)<2&&<p className="workspace-copy-warning" role="note">{t('Este link depende de um só nó. Mantém uma cópia local e considera replicar para outro operador.','This link depends on a single node. Keep a local copy and consider replicating to another operator.')}</p>}
     {record.state==='CONFIRMED'&&!record.distributed&&onCopies&&<PeerCopyStatus report={copyReports[record.nodeId+record.id]} now={now} busy={busy} onCheck={()=>onCopies(record)}/>}
     {record.state==='CONFIRMED'&&onRetention&&<RetentionStatus report={retentionReports[recordKey(record)]} busy={busy} onCheck={()=>onRetention(record)}/>}
+    {record.state==='CONFIRMED'&&onPor&&<PorStatus report={porReports[recordKey(record)]} busy={busy} onCheck={()=>onPor(record)}/>}
     <details className="workspace-technical">
      <summary>{t('Dados da publicação','Publication data')}</summary>
      <p>{t('Manifesto','Manifest')} <code>{record.id}</code></p>

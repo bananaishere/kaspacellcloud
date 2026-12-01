@@ -78,6 +78,15 @@ Ainda não há pagamento automático baseado nestas provas. A app pode exportar 
 recibos assinados como evidência local para uma futura fase de recompensas; essa
 exportação não é pagamento, escrow nem reserva de fundos.
 
+### Amostra PoR
+
+A app pode também pedir uma amostra: o nó lê quatro células escolhidas por um
+nonce e devolve os bytes com os caminhos Merkle. A app verifica os bytes, a prova
+da célula, a prova da faixa e a assinatura. Isto prova a leitura dessas células no
+momento indicado; não prova o ficheiro inteiro, a disponibilidade futura nem um
+pagamento. A evidência exportada pode ser verificada pelo planeador de recompensas,
+que apenas calcula um plano e nunca assina ou envia KAS.
+
 ## Auditoria de release
 
 O repositório do nó inclui `node peer/audit.mjs --release <tag>`. A ferramenta

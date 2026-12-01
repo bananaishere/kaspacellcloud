@@ -277,7 +277,8 @@ node bin/cellcloud-node.mjs init --out cellcloud-node.json`}</Code>
             <div><dt>{t('O que prova','What it proves')}</dt><dd>{t('Que o nó conseguiu ler as células no momento indicado.','That the node could read the cells at the indicated time.')}</dd></div>
             <div><dt>{t('O que não prova','What it does not prove')}</dt><dd>{t('Disponibilidade futura, retenção permanente, independência de máquinas ou pagamento.','Future availability, permanent retention, machine independence or payment.')}</dd></div>
           </dl>
-          <Note tone="note" title={t('Onde ver','Where to see it')}>{t('Em Ficheiros ou Apps, abre uma publicação concluída e usa Verificar retenção. Podes exportar os recibos assinados como evidência local. O resultado não é um registo on-chain nem um pagamento.','In Files or Apps, open a completed publication and use Check retention. You can export the signed receipts as local evidence. The result is not an on-chain record or a payment.')}</Note>
+          <p>{t('A amostra PoR lê quatro células escolhidas pelo nonce e devolve os bytes com os caminhos Merkle. Prova a leitura dessas células, não o ficheiro inteiro.','The PoR sample reads four cells chosen by the nonce and returns the bytes with Merkle paths. It proves the read of those cells, not the whole file.')}</p>
+          <Note tone="note" title={t('Onde ver','Where to see it')}>{t('Em Ficheiros ou Apps, abre uma publicação concluída e usa Verificar retenção ou Verificar amostra PoR. Podes exportar os recibos assinados como evidência local. O resultado não é um registo on-chain nem um pagamento.','In Files or Apps, open a completed publication and use Check retention or Check PoR sample. You can export the signed receipts as local evidence. The result is not an on-chain record or a payment.')}</Note>
         </>
       },
       {

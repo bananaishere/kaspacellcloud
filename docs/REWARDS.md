@@ -14,6 +14,14 @@ A exportação é feita localmente no browser. Serve para uma futura fase de
 recompensas ou para auditoria; não é uma instrução de pagamento nem reserva
 fundos.
 
+## Amostra PoR
+
+Além da prova de retenção, a app pode pedir uma **amostra PoR**: o nó lê quatro
+células escolhidas pelo nonce e devolve os bytes com os caminhos Merkle. A app
+verifica os bytes, as duas provas e a assinatura. Prova a leitura dessas células,
+não do ficheiro inteiro. A evidência exportada usa o envelope v2 e pode ser
+verificada pelo planeador de recompensas no repositório do nó.
+
 ## O que continua em falta
 
 - PoR contínuo com amostragem aleatória e calendário de desafios.
