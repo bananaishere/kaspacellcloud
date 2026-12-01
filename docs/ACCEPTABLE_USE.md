@@ -27,6 +27,7 @@ Não publiques, e os operadores não devem aceitar:
 - Aceitar apenas conteúdo que esteja disposto a alojar.
 - Definir quotas, desativar uploads ou correr em modo privado/só leitura.
 - Bloquear carteiras abusivas com `blockedAuthors`.
+- Remover uma publicação com `node bin/cellcloud-node.mjs remove --config FILE --manifest ID`.
 - Responder a denúncias e remover conteúdo quando necessário.
 - Manter o software atualizado e o token privado.
 - Não prometer retenção, disponibilidade ou pagamento que não consiga cumprir.

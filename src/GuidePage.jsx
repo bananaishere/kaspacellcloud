@@ -207,7 +207,7 @@ export function GuidePage() {
       <Callout tone="note" title={t('Proteções atuais e o que falta','Current protections and what is missing')}>
         <ul>
           <li>{t('Já existe: quotas, admissão assinada por carteira, identidade Ed25519, verificação SHA-256/Merkle e assinaturas explícitas.','Already present: quotas, wallet-signed admission, Ed25519 identity, SHA-256/Merkle verification and explicit signatures.')}</li>
-          <li>{t('O operador pode desativar uploads, limitar a quota, bloquear carteiras e correr em modo privado ou só leitura.','The operator can disable uploads, limit the quota, block wallets and run private or read-only.')}</li>
+          <li>{t('O operador pode desativar uploads, limitar a quota, bloquear carteiras, remover uma publicação e correr em modo privado ou só leitura.','The operator can disable uploads, limit the quota, block wallets, remove a publication and run private or read-only.')}</li>
           <li>{t('Ainda não existe: retenção garantida, PoR, recompensa automática, moderação global e ocultação do IP.','Not yet present: guaranteed retention, PoR, automatic rewards, global moderation and IP hiding.')}</li>
         </ul>
       </Callout>

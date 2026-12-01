@@ -33,6 +33,7 @@ da publicação.
 - Admissão assinada pela carteira, ligada ao nó, à origem, à rede e a uma janela
   de 120 segundos.
 - Lista `blockedAuthors` para recusar novos uploads de chaves concretas.
+- Remoção por publicação com `node bin/cellcloud-node.mjs remove --config FILE --manifest ID`; grava um tombstone que impede replicação e novo upload do mesmo manifesto.
 - Origem da app e do visualizador limitadas; visualizador em modo só leitura.
 - Modo privado, modo só leitura e paragem do serviço.
 - TLS/WSS obrigatório para nós públicos; mainnet desativada.
@@ -71,8 +72,8 @@ recompensa automática ou recuperação sem os dois fatores de um Cofre.
 1. Recibos de retenção/PoR e um mecanismo de recompensa ou escrow para alinhar
    operadores e deployers.
 2. Limite por IP no proxy e no nó, além dos limites por carteira.
-3. Interface de operador para remover uma publicação; o bloqueio de carteiras já
-   existe através de `blockedAuthors`.
+3. Interface gráfica para remover uma publicação; o comando `remove` e o bloqueio
+   de carteiras via `blockedAuthors` já existem.
 4. Política de abuso com prazo de resposta e contacto público por operador.
 5. Proxy ou relay para reduzir a exposição de IP.
 6. Auditoria independente antes de qualquer mainnet.
