@@ -253,6 +253,7 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .workspace-panel>.workspace-title+.workspace-grid{margin-top:var(--subcard-gap)}
 .workspace-panel>.workspace-title .status-badge{margin-inline-start:auto}
 .operations .workspace-empty{margin:0;padding:16px;color:var(--muted);border-radius:var(--radius);background:var(--canvas);overflow-wrap:anywhere}
+.workspace-copy-warning{font-size:11px;line-height:1.7;color:var(--muted);border:1px solid color-mix(in srgb,#c98b5e 40%,var(--line));background:color-mix(in srgb,#c98b5e 8%,var(--surface));border-radius:4px 10px 4px 10px;padding:12px 14px;margin:14px 0}
 .operations .workspace-search{margin:0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:center;gap:14px}
 .operations .workspace-search input{min-width:0;margin:0}
 .operations .workspace-disclosure{margin-bottom:0;min-width:0}

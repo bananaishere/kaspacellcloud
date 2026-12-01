@@ -40,6 +40,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
  const pending=filtered.filter(publicationIncomplete);
  const complete=filtered.filter(record=>!publicationIncomplete(record)&&preferences[recordKey(record)]?.status!=='archived');
  const archived=filtered.filter(record=>!publicationIncomplete(record)&&preferences[recordKey(record)]?.status==='archived');
+ const singleNode=complete.filter(record=>record.distributed&&Math.max(1,record.peers?.length||1)<2);
  const label=record=>record.state==='CONFIRMED'&&!record.application?t('Pagamento confirmado · falta autorizar a versão','Payment confirmed · authorize the version next'):record.state==='CONFIRMED'?t('Confirmação observada','Confirmation observed'):record.submitted?t('Verificar pagamento existente','Check existing payment'):record.state==='SIGNED'?t('Assinado · por enviar','Signed · not submitted'):t('Por concluir','Incomplete');
  async function copy(value,kind){try{await copyPublicationLink(value,kind);setMessage(t('Copiado.','Copied.'));}catch{setMessage(t('Não foi possível copiar.','Could not copy.'));}}
  async function submit(record,link){
@@ -113,6 +114,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
      </div>}
     </section>}
     {record.distributed&&<p>{t('Células distribuídas por','Cells distributed across')} {record.peers.length} {t('nós de armazenamento','storage nodes')}</p>}
+    {record.distributed&&Math.max(1,record.peers?.length||1)<2&&<p className="workspace-copy-warning" role="note">{t('Este link depende de um só nó. Mantém uma cópia local e considera replicar para outro operador.','This link depends on a single node. Keep a local copy and consider replicating to another operator.')}</p>}
     {record.state==='CONFIRMED'&&!record.distributed&&onCopies&&<PeerCopyStatus report={copyReports[record.nodeId+record.id]} now={now} busy={busy} onCheck={()=>onCopies(record)}/>}
     <details className="workspace-technical">
      <summary>{t('Dados da publicação','Publication data')}</summary>
@@ -132,6 +134,7 @@ function WalletLibrary({scope,records,wallet,busy,onResume,onUpdate,onNew,onVers
    </div></div>
    <button className="primary" type="button" disabled={busy} onClick={onNew}><Plus size={16} aria-hidden="true"/>{isApp?t('Publicar app','Publish app'):t('Carregar ficheiro','Upload a file')}</button>
   </div>
+  {wallet&&singleNode.length>0&&<p className="workspace-copy-warning" role="note">{t('Publicações que dependem de um só nó:','Publications that depend on a single node:')} {singleNode.length}. {t('Mantém uma cópia local e replica para outro operador quando possível.','Keep a local copy and replicate to another operator when possible.')}</p>}
   {!wallet?<section className="surface workspace-panel">
    <div className="workspace-title"><span className="node-setup-symbol"><Wallet size={20} aria-hidden="true"/></span><h3>{t('A tua carteira','Your wallet')}</h3></div>
    <p>{t('Liga a carteira no topo para consultar os teus registos P2P neste navegador.','Connect your wallet at the top to see your P2P records in this browser.')}</p>
