@@ -85,6 +85,32 @@ export function DocumentationPage() {
         </>
       },
       {
+        id:'kaspa-wallet',group:'start',icon:<Wallet size={18}/>,
+        title:t('Kaspa, carteira e assinaturas','Kaspa, wallet and signatures'),
+        keywords:'kaspa testnet-10 carteira kasware kastle kaspire assinatura pagamento autoria kip-5 schnorr sighash_all consentimento',
+        body:<>
+          <p>{t('A CellCloud usa a Kaspa como camada de liquidação e compromisso; não guarda bytes. A carteira é a identidade e o consentimento. Nenhuma destas peças substitui as outras.','CellCloud uses Kaspa as the settlement and commitment layer; it does not store bytes. The wallet is identity and consent. None of these pieces replaces the others.')}</p>
+          <dl className="doc-definitions">
+            <div><dt>{t('Browser','Browser')}</dt><dd>{t('Divide o conteúdo em células, calcula SHA-256, cifra Cofres e verifica o que recebe.','Splits content into cells, computes SHA-256, encrypts Vaults and verifies what it receives.')}</dd></div>
+            <div><dt>{t('Nós de armazenamento','Storage nodes')}</dt><dd>{t('Guardam células de 128 KiB, manifestos e recibos; respondem a leituras e podem replicar.','Store 128 KiB cells, manifests and receipts; answer reads and can replicate.')}</dd></div>
+            <div><dt>{t('Kaspa Testnet-10','Kaspa Testnet-10')}</dt><dd>{t('Regista o pagamento e o compromisso do manifesto e confirma a transação. Não guarda os bytes.','Records the payment and manifest commitment and confirms the transaction. It does not store the bytes.')}</dd></div>
+            <div><dt>{t('Carteira','Wallet')}</dt><dd>{t('Identifica a conta e a rede, assina o pagamento e as mensagens de autoria. A app nunca recebe a seed.','Identifies the account and network, signs the payment and authorship messages. The app never receives the seed.')}</dd></div>
+          </dl>
+          <h3>{t('O que assinas','What you sign')}</h3>
+          <dl className="doc-definitions">
+            <div><dt>{t('Ligar carteira','Connect wallet')}</dt><dd>{t('Não assina nada. Identifica a conta e a rede; não move fundos nem prova autoria.','Signs nothing. Identifies the account and network; it does not move funds or prove authorship.')}</dd></div>
+            <div><dt>{t('Pagamento','Payment')}</dt><dd>{t('Assina a transação Kaspa com SIGHASH_ALL: total, taxa e destinos. Assinar não envia; o envio é uma confirmação separada.','Signs the Kaspa transaction with SIGHASH_ALL: total, fee and recipients. Signing does not submit; submission is a separate confirmation.')}</dd></div>
+            <div><dt>{t('Autoria / versão','Authorship / version')}</dt><dd>{t('Assina uma mensagem KIP-5 com autor, manifesto e revisão. Ativa o link estável e reserva UPDATE/ROLLBACK ao autor. Não paga nem envia uma transação.','Signs a KIP-5 message with author, manifest and revision. Activates the stable link and reserves UPDATE/ROLLBACK to the author. It does not pay or submit a transaction.')}</dd></div>
+            <div><dt>{t('Acesso ao nó','Node access')}</dt><dd>{t('Assina o desafio de upload do operador. Autoriza o upload dentro dos limites; não é pagamento nem prova de retenção.','Signs the operator upload challenge. Authorises the upload within limits; it is not a payment or proof of retention.')}</dd></div>
+            <div><dt>{t('Cofre','Vault')}</dt><dd>{t('Assina a mensagem KIP-5 usada para derivar a chave. Combina carteira e palavra-passe; sem os dois fatores não há recuperação.','Signs the KIP-5 message used to derive the key. Combines wallet and password; without both factors there is no recovery.')}</dd></div>
+          </dl>
+          <div className="doc-two-col">
+            <Note tone="note" title={t('O que a Kaspa resolve','What Kaspa solves')}><ul className="doc-list"><li>{t('Liquida o pagamento e regista destinos e taxa.','Settles the payment and records recipients and fee.')}</li><li>{t('Compromete o manifesto na transação.','Commits the manifest in the transaction.')}</li><li>{t('Dá prova pública de controlo da chave do autor.','Gives a public proof of control of the author key.')}</li><li>{t('Permite verificar o link sem uma conta central.','Lets anyone verify the link without a central account.')}</li></ul></Note>
+            <Note tone="warning" title={t('O que a Kaspa não resolve','What Kaspa does not solve')}><ul className="doc-list"><li>{t('Não guarda bytes nem células.','Does not store bytes or cells.')}</li><li>{t('Não garante retenção, PoR ou disponibilidade futura.','Does not guarantee retention, PoR or future availability.')}</li><li>{t('Não paga automaticamente os operadores.','Does not pay operators automatically.')}</li><li>{t('Não substitui uma auditoria independente.','Does not replace an independent audit.')}</li></ul></Note>
+          </div>
+        </>
+      },
+      {
         id:'appmap',group:'start',icon:<Layers size={18}/>,
         title:t('Mapa da aplicação','Application map'),
         keywords:'página navegação overview deploy apps ficheiros cofres histórico vitrine nós kasorbit documentação',
@@ -219,7 +245,7 @@ export function DocumentationPage() {
             <article><h3>{t('Nó de armazenamento privado','Private storage node')}</h3><ul className="doc-list"><li>{t('Corre em loopback e usa um token de operador local.','Runs on loopback and uses a local operator token.')}</li><li>{t('Não é registado publicamente e não recebe ligações externas.','It is not publicly registered and receives no external connections.')}</li><li>{t('Serve para testar armazenamento e diagnóstico neste computador.','Used to test storage and diagnostics on this computer.')}</li></ul></article>
           </div>
           <ul className="doc-list">
-            <li>{t('A descoberta recolhe registos revistos aproximadamente a cada dois minutos. A disponibilidade é verificada a cada 30 segundos enquanto a app está visível.','Discovery collects reviewed registrations roughly every two minutes. Availability is checked every 30 seconds while the app is visible.')}</li>
+            <li>{t('A app lê o diretório inicial revisto e os registos públicos abertos no GitHub. Cada nó tem de responder com a sua identidade Ed25519; a disponibilidade é verificada a cada 30 segundos enquanto a app está visível.','The app reads the reviewed seed directory and open public GitHub registrations. Each node must answer with its Ed25519 identity; availability is checked every 30 seconds while the app is visible.')}</li>
             <li>{t('Os nós de armazenamento podem replicar cópias completas entre até três peers configurados. A replicação é assíncrona.','Storage nodes can replicate full copies between up to three configured peers. Replication is asynchronous.')}</li>
             <li>{t('Não existe quórum global, PoR, recompensa automática ou resolução de conflitos entre operadores.','There is no global quorum, PoR, automatic reward or cross-operator conflict resolution.')}</li>
           </ul>
@@ -247,7 +273,7 @@ node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-res
           </ul>
           <h3>{t('Peer e histórico assinado','Peer and signed history')}</h3>
           <p>{t('O percurso P2P usa scripts/peer-backup.mjs create|restore. O restauro valida hashes, identidade, assinaturas de pagamento, manifestos, autoria e todas as células. Um recibo restaurado pode voltar a verificar o mesmo transactionId, mas não pode iniciar um novo envio.','The P2P path uses scripts/peer-backup.mjs create|restore. Restore validates hashes, identity, payment signatures, manifests, authorship and every cell. A restored receipt can re-verify the same transactionId, but cannot initiate a new send.')}</p>
-          <p>{t('Para a identidade do registo de versões, usa node scripts/backup-version-identity.mjs. A recuperação apenas pública pode ser configurada com CELLCLOUD_VERSION_PUBLIC_KEY, mas fica em leitura.','For the version-registry identity, use node scripts/backup-version-identity.mjs. Public-only recovery can be configured with CELLCLOUD_VERSION_PUBLIC_KEY, but remains read-only.')}</p>
+          <p>{t('Para a identidade do registo de versões, usa o backup do nó que inclui a identidade privada e os históricos assinados. A recuperação apenas pública pode ser configurada com CELLCLOUD_VERSION_PUBLIC_KEY, mas fica em leitura.','For the version-registry identity, use the node backup that includes the private identity and signed histories. Public-only recovery can be configured with CELLCLOUD_VERSION_PUBLIC_KEY, but remains read-only.')}</p>
         </>
       },
       {
@@ -271,7 +297,7 @@ node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-res
         body:<>
           <p>{t('Os valores abaixo são os do piloto. A taxa de rede é sempre separada e depende da transação.','The values below are the pilot’s. The network fee is always separate and depends on the transaction.')}</p>
           <table className="doc-table"><caption>{t('Deploy','Deploy')}</caption><thead><tr><th>{t('Plano','Tier')}</th><th>{t('Limite','Limit')}</th><th>{t('Preço','Price')}</th></tr></thead><tbody>
-            <tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB</td></tr>
+            <tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB (above 2 GiB)</td></tr>
           </tbody></table>
           <table className="doc-table"><caption>{t('UPDATE','UPDATE')}</caption><thead><tr><th>{t('Tamanho','Size')}</th><th>{t('Preço','Price')}</th></tr></thead><tbody>
             <tr><td>≤ 100 MiB</td><td>10 tKAS</td></tr><tr><td>100–500 MiB</td><td>50 tKAS</td></tr><tr><td>500 MiB–1 GiB</td><td>100 tKAS</td></tr><tr><td>1–2 GiB</td><td>150 tKAS</td></tr><tr><td>&gt; 2 GiB</td><td>+50 tKAS/GiB</td></tr>

@@ -6,11 +6,11 @@ O arranque migra automaticamente o antigo `versions.json`, preservando UUID, his
 
 ## Backup antes de perder o coordenador
 
-No laboratório de rede, executar:
+No laboratório de rede, copiar o ficheiro de identidade para uma pasta privada fora do projeto:
 
-    node scripts/backup-version-identity.mjs
+    <CELLCLOUD_DATA_DIR>/version-identity.private.json
 
-O comando cria `.local/backups/version-identity-<data>.private.json`. Não imprime a chave. Copiar esse ficheiro para armazenamento privado separado deste computador. Uma segunda cópia no mesmo disco não protege contra perda da máquina. Para outro diretório de dados, definir `CELLCLOUD_VERSION_IDENTITY_FILE` com o caminho do ficheiro original antes de executar o comando.
+Não imprimir a chave. Copiar o ficheiro para armazenamento privado separado deste computador. Uma segunda cópia no mesmo disco não protege contra perda da máquina. Para outro diretório de dados, usar o caminho indicado por `CELLCLOUD_VERSION_IDENTITY_FILE`.
 
 A identidade fica por defeito em `<CELLCLOUD_DATA_DIR>/version-identity.private.json`; no laboratório é `lab/.local/network-lab/coordinator/version-identity.private.json`. Não a publicar nem a partilhar. A propriedade `publicKey` pode ser guardada separadamente para recuperação em leitura. Os backups e dados locais são excluídos da exportação de código; o ZIP do projeto não é um backup dos sites.
 

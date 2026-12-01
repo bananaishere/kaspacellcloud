@@ -203,6 +203,16 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .functional-app .page-heading p{margin-top:8px}
 .workspace-overview,.guide-example{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--card-gap)}
 .workspace-overview p,.guide-example p{color:var(--muted);line-height:1.75;max-width:60ch}
+.overview-intro{margin-bottom:var(--card-gap);border-top:2px solid var(--teal);background:linear-gradient(150deg,color-mix(in srgb,var(--teal) 7%,var(--surface)),var(--surface) 65%)}
+.overview-intro .eyebrow{color:var(--teal)}
+.overview-intro h2{font-size:clamp(24px,3vw,36px);letter-spacing:-1.2px;line-height:1.15;margin:12px 0 14px;max-width:22ch}
+.overview-intro p{max-width:95ch;line-height:1.85;color:var(--muted);font-size:13px}
+.overview-intro-facts{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.overview-intro-facts li{padding:12px 14px;border:1px solid var(--line);border-radius:4px 10px 4px 10px;background:var(--canvas);font-size:10px;line-height:1.6;color:var(--muted)}
+.overview-intro-facts strong{display:block;color:var(--teal);font-size:11px;margin-bottom:3px}
+.overview-intro .entry-actions{margin-top:18px}
+@media(max-width:900px){.overview-intro-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.overview-intro-facts{grid-template-columns:1fr}.overview-intro h2{max-width:none}}
 .entry-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .entry-actions a,.guide-topic a.secondary{display:inline-flex;align-items:center;text-decoration:none}
 .guide-example dd{color:var(--ink)}

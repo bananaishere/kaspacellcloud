@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /viewer/
+Disallow: /files.html
+Disallow: /peer-check.html
+Disallow: /private-drive-review.html
 
 Sitemap: https://kaspacell.cloud/sitemap.xml

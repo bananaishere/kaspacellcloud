@@ -41,7 +41,7 @@ export function GuidePage() {
       <div className="guide-hero-copy">
         <span className="eyebrow">CELLCLOUD / EXPLAINED</span>
         <h1>{t('Como funciona','How it works')}</h1>
-        <p>{t('Do ficheiro ao link verificável: o que o browser prepara, o que os nós guardam e o que a Kaspa regista.','From file to verifiable link: what the browser prepares, what nodes store, and what Kaspa records.')}</p>
+        <p>{t('Do ficheiro ao link verificável: o que a app faz, o que os nós guardam, onde entra a Kaspa e o que a tua carteira assina.','From file to verifiable link: what the app does, what nodes store, where Kaspa fits and what your wallet signs.')}</p>
         <div className="guide-badges">
           <span className="status-badge">Testnet-10</span>
           <span className="status-badge">P2P</span>
@@ -120,11 +120,11 @@ export function GuidePage() {
 
     <section className="guide-section" aria-labelledby="guide-where">
       <div className="guide-section-heading">
-        <span className="eyebrow">03 / {t('ONDE FICA','WHERE IT LIVES')}</span>
-        <h2 id="guide-where">{t('O que fica em cada sítio.','What lives where.')}</h2>
-        <p>{t('Esta separação é deliberada: reduz o que a blockchain tem de transportar e mantém o ficheiro verificável fora dela.','This separation is deliberate: it reduces what the blockchain must carry and keeps the file verifiable outside it.')}</p>
+        <span className="eyebrow">03 / {t('ONDE ENCAIXA','WHERE IT FITS')}</span>
+        <h2 id="guide-where">{t('Quatro peças, uma publicação verificável.','Four pieces, one verifiable publication.')}</h2>
+        <p>{t('O browser prepara e verifica, os nós guardam as células, a Kaspa liquida e compromete, e a carteira dá identidade e consentimento. Nenhuma peça substitui as outras.','The browser prepares and verifies, nodes store the cells, Kaspa settles and commits, and the wallet provides identity and consent. No piece replaces the others.')}</p>
       </div>
-      <div className="guide-where-grid">
+      <div className="guide-where-grid is-four">
         <article className="surface guide-where-card">
           <Icon><HardDrive size={22}/></Icon>
           <span className="eyebrow">BROWSER</span>
@@ -141,7 +141,7 @@ export function GuidePage() {
           <h3>{t('Guarda as células','Stores the cells')}</h3>
           <ul>
             <li>{t('Mantém células de 128 KiB, manifestos e recibos.','Keeps 128 KiB cells, manifests and receipts.')}</li>
-            <li>{t('Confirma tamanho, SHA-256 e provas de leitura.','Confirms size, SHA-256 and read proofs.')}</li>
+            <li>{t('Confirma tamanho, SHA-256 e provas Merkle.','Confirms size, SHA-256 and Merkle proofs.')}</li>
             <li>{t('Tem uma identidade Ed25519 própria, separada da carteira.','Has its own Ed25519 identity, separate from the wallet.')}</li>
           </ul>
         </article>
@@ -155,6 +155,49 @@ export function GuidePage() {
             <li>{t('Não guarda os bytes do ficheiro.','Does not store the file bytes.')}</li>
           </ul>
         </article>
+        <article className="surface guide-where-card">
+          <Icon><Wallet size={22}/></Icon>
+          <span className="eyebrow">{t('CARTEIRA','WALLET')}</span>
+          <h3>{t('Identifica e autoriza','Identifies and authorises')}</h3>
+          <ul>
+            <li>{t('Identifica a conta e a rede Testnet-10.','Identifies the account and Testnet-10 network.')}</li>
+            <li>{t('Assina o pagamento e as mensagens de autoria.','Signs the payment and authorship messages.')}</li>
+            <li>{t('A app nunca recebe a seed nem a chave privada.','The app never receives the seed or private key.')}</li>
+          </ul>
+        </article>
+      </div>
+      <h3 className="guide-subheading">{t('O que assinas, e porquê','What you sign, and why')}</h3>
+      <div className="guide-price-table-wrap guide-signature-wrap">
+        <table className="guide-price-table guide-signature-table">
+          <caption>{t('Assinaturas da carteira','Wallet signatures')}</caption>
+          <thead><tr><th>{t('Ação','Action')}</th><th>{t('O que é assinado','What is signed')}</th><th>{t('Para quê','Why')}</th><th>{t('O que não faz','What it does not do')}</th></tr></thead>
+          <tbody>
+            <tr><td>{t('Ligar carteira','Connect wallet')}</td><td>{t('Nada. A extensão só identifica a conta e a rede.','Nothing. The extension only identifies the account and network.')}</td><td>{t('Confirma que estás na Testnet-10 e qual é a chave pública.','Confirms you are on Testnet-10 and which public key is in use.')}</td><td>{t('Não move fundos nem prova autoria.','Does not move funds or prove authorship.')}</td></tr>
+            <tr><td>{t('Pagamento','Payment')}</td><td>{t('Transação Kaspa com SIGHASH_ALL: total, taxa e destinos.','Kaspa transaction with SIGHASH_ALL: total, fee and recipients.')}</td><td>{t('Autoriza o pagamento do plano escolhido.','Authorises the payment for the chosen tier.')}</td><td>{t('Assinar não envia. O envio é uma confirmação separada.','Signing does not submit. Submission is a separate confirmation.')}</td></tr>
+            <tr><td>{t('Autoria / versão','Authorship / version')}</td><td>{t('Mensagem KIP-5 com autor, manifesto e revisão.','KIP-5 message with author, manifest and revision.')}</td><td>{t('Ativa o link estável e reserva UPDATE/ROLLBACK ao autor.','Activates the stable link and reserves UPDATE/ROLLBACK to the author.')}</td><td>{t('Não paga, não envia transação e não altera o conteúdo.','Does not pay, submit a transaction or change the content.')}</td></tr>
+            <tr><td>{t('Acesso ao nó','Node access')}</td><td>{t('Desafio assinado pela carteira.','Challenge signed by the wallet.')}</td><td>{t('Autoriza uploads públicos dentro dos limites do operador.','Authorises public uploads within the operator limits.')}</td><td>{t('Não é pagamento nem prova de retenção.','Is not a payment or proof of retention.')}</td></tr>
+            <tr><td>{t('Cofre','Vault')}</td><td>{t('Assinatura KIP-5 para derivar a chave.','KIP-5 signature used to derive the key.')}</td><td>{t('Combina carteira + palavra-passe para cifrar e abrir.','Combines wallet + password to encrypt and open.')}</td><td>{t('Não envia dados nem paga. Sem os dois fatores não há recuperação.','Does not upload data or pay. Without both factors there is no recovery.')}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="guide-kaspa-split">
+        <Callout tone="note" title={t('O que a Kaspa resolve','What Kaspa solves')}>
+          <ul>
+            <li>{t('Liquida o pagamento em tKAS e regista destinos e taxa.','Settles the tKAS payment and records recipients and fee.')}</li>
+            <li>{t('Inclui um compromisso do manifesto na transação.','Includes a manifest commitment in the transaction.')}</li>
+            <li>{t('Dá uma prova pública de controlo da chave do autor.','Gives a public proof of control of the author key.')}</li>
+            <li>{t('Permite verificar o link estável sem uma conta central.','Lets anyone verify the stable link without a central account.')}</li>
+          </ul>
+        </Callout>
+        <Callout tone="warning" title={t('O que a Kaspa não resolve','What Kaspa does not solve')}>
+          <ul>
+            <li>{t('Não guarda os bytes nem as células.','Does not store bytes or cells.')}</li>
+            <li>{t('Não garante retenção, PoR ou disponibilidade futura.','Does not guarantee retention, PoR or future availability.')}</li>
+            <li>{t('Não paga automaticamente os operadores.','Does not pay operators automatically.')}</li>
+            <li>{t('Não torna públicos os Cofres nem privadas as publicações públicas.','Does not make Vaults public or public publications private.')}</li>
+            <li>{t('Não substitui uma auditoria independente nem ativa a mainnet.','Does not replace an independent audit or enable mainnet.')}</li>
+          </ul>
+        </Callout>
       </div>
       <Callout tone="warning" title={t('Não confundir','Do not confuse')}>
         <p>{t('Uma transação confirmada prova que o pagamento foi aceite. Não prova, por si só, que um operador vai guardar o conteúdo para sempre. Retenção, PoR e remuneração automática dos nós ainda não fazem parte deste piloto.','A confirmed transaction proves the payment was accepted. It does not, by itself, prove that an operator will keep the content forever. Retention, PoR and automatic node rewards are not part of this pilot yet.')}</p>
@@ -248,7 +291,7 @@ export function GuidePage() {
             <tr><td>Heavy</td><td>≤ 500 MiB</td><td>250</td></tr>
             <tr><td>Super Heavy</td><td>≤ 1 GiB</td><td>500</td></tr>
             <tr><td>Enterprise</td><td>≤ 2 GiB</td><td>800</td></tr>
-            <tr><td>Enterprise Plus</td><td>≤ 5 GiB</td><td>800 + 200/GiB</td></tr>
+            <tr><td>Enterprise Plus</td><td>≤ 5 GiB</td><td>{t('800 + 200/GiB acima de 2 GiB','800 + 200/GiB above 2 GiB')}</td></tr>
             <tr><td>UPDATE</td><td>{t('por faixa de tamanho','by size band')}</td><td>{t('desde 10','from 10')}</td></tr>
           </tbody>
         </table>
@@ -262,11 +305,16 @@ export function GuidePage() {
         <h2 id="guide-nodes">{t('Quem mantém o link disponível.','Who keeps the link available.')}</h2>
         <p>{t('Os operadores da comunidade disponibilizam armazenamento. Um nó ativo responde a um handshake assinado; isso não é uma garantia de retenção permanente.','Community operators provide storage. An active node answers a signed handshake; that is not a guarantee of permanent retention.')}</p>
       </div>
+      <div className="guide-limit-grid guide-node-role">
+        <div><strong>{t('O que faz','What it does')}</strong><span>{t('Recebe células de 128 KiB, confirma tamanho e SHA-256, guarda manifestos e recibos, responde a leituras e pode replicar para peers configurados.','Receives 128 KiB cells, confirms size and SHA-256, stores manifests and receipts, answers reads and can replicate to configured peers.')}</span></div>
+        <div><strong>{t('Como se liga','How it connects')}</strong><span>{t('O operador instala o nó, escolhe pasta e quota, configura WSS/TLS e a origem exata da app, inicia, verifica o nodeId e publica o registo no GitHub.','The operator installs the node, chooses a folder and quota, configures WSS/TLS and the exact app origin, starts it, checks the nodeId and publishes the GitHub registration.')}</span></div>
+        <div><strong>{t('Para que serve','What it is for')}</strong><span>{t('Fornece armazenamento comunitário sem um servidor central. O link mantém-se enquanto houver nós acessíveis com as células e o manifesto.','Provides community storage without a central server. The link stays available while reachable nodes hold the cells and manifest.')}</span></div>
+      </div>
       <div className="guide-node-grid">
         <article className="surface guide-node-card">
           <Icon><Network size={22}/></Icon>
           <h3>{t('Descoberta','Discovery')}</h3>
-          <p>{t('O diretório público é atualizado a partir de registos revistos. A disponibilidade é verificada a cada 30 segundos enquanto a app está visível.','The public directory is refreshed from reviewed registrations. Availability is checked every 30 seconds while the app is visible.')}</p>
+          <p>{t('A app lê o diretório inicial revisto e os registos públicos abertos no GitHub. Cada nó tem de responder a um handshake assinado; a disponibilidade é repetida a cada 30 segundos.','The app reads the reviewed seed directory and open public GitHub registrations. Each node must answer a signed handshake; availability is checked every 30 seconds.')}</p>
         </article>
         <article className="surface guide-node-card">
           <Icon><GitBranch size={22}/></Icon>
@@ -319,7 +367,7 @@ export function GuidePage() {
         <div><strong>{t('Mainnet','Mainnet')}</strong><span>{t('Desativada no código. Apenas Testnet-10.','Disabled in code. Testnet-10 only.')}</span></div>
         <div><strong>{t('Auditoria','Audit')}</strong><span>{t('Sem auditoria criptográfica independente.','No independent cryptographic audit.')}</span></div>
         <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento, PoR ou garantia perpétua.','No storage contract, PoR or perpetual guarantee.')}</span></div>
-        <div><strong>{t('Rede','Network')}</strong><span>{t('Testes locais; WAN e máquinas independentes ainda não validados.','Local tests; WAN and independent machines not yet validated.')}</span></div>
+        <div><strong>{t('Rede','Network')}</strong><span>{t('Nós públicos já respondem pela Internet; retenção contínua, operadores independentes e recuperação entre redes ainda não têm garantias formais.','Public nodes already answer over the Internet; continuous retention, independent operators and cross-network recovery still have no formal guarantees.')}</span></div>
         <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 95% da pool.','Operators do not automatically receive 95% of the pool.')}</span></div>
         <div><strong>{t('Privacidade','Privacy')}</strong><span>{t('Publicações públicas são públicas. Só os Cofres cifram conteúdo.','Public publications are public. Only Vaults encrypt content.')}</span></div>
       </div>

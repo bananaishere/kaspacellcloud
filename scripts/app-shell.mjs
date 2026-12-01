@@ -81,7 +81,19 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   html=html.replace('<span class="live-label">LOCAL LAB</span>','<span class="live-label">TESTNET-10</span>');
   if(!communityTestnet)html=replaceOnce(html,'<div class="section-heading">',landingSections+'<div class="section-heading">');
   html=html.replace(/<section class="page" data-section="overview">[\s\S]*?<\/section>/,`<section class="page" data-section="overview">
-    <div class="page-heading"><div><h1 data-i18n="overview">Visão geral</h1><p data-en="Check the network and pick up your publications.">Consulta a rede e retoma as tuas publicações.</p></div></div>
+    <div class="page-heading"><div><h1 data-i18n="overview">Visão geral</h1><p data-en="Publish verifiable websites and files. Check the network and resume your publications.">Publica sites e ficheiros verificáveis. Consulta a rede e retoma as tuas publicações.</p></div></div>
+    <article class="surface overview-intro">
+      <span class="eyebrow">KASPA CELLCLOUD / TESTNET-10</span>
+      <h2 data-en="Publish websites and files. Verify every byte.">Publica sites e ficheiros. Verifica cada byte.</h2>
+      <p data-en="Kaspa CellCloud is a verifiable publishing app. Your browser splits content into 128 KiB cells, community storage nodes keep the cells, and Kaspa Testnet-10 records the payment and the manifest commitment. Your wallet signs the payment and authorship; the stable link stays the same across versions.">A Kaspa CellCloud é uma app de publicação verificável. O browser divide o conteúdo em células de 128 KiB, os nós de armazenamento da comunidade guardam as células e a Kaspa Testnet-10 regista o pagamento e o compromisso do manifesto. A tua carteira assina o pagamento e a autoria; o link estável mantém-se entre versões.</p>
+      <ul class="overview-intro-facts">
+        <li data-en="Browser: prepares, encrypts and verifies."><strong>Browser</strong> prepara, cifra e verifica.</li>
+        <li data-en="Nodes: store and serve the cells."><strong>Nós</strong> guardam e servem as células.</li>
+        <li data-en="Kaspa: settles and commits."><strong>Kaspa</strong> liquida e compromete.</li>
+        <li data-en="Wallet: identifies and authorises."><strong>Carteira</strong> identifica e autoriza.</li>
+      </ul>
+      <div class="entry-actions"><button type="button" class="secondary" data-go="guide" data-en="How it works">Como funciona</button><button type="button" class="secondary" data-go="nodes" data-en="View nodes">Ver nós</button></div>
+    </article>
     <div class="workspace-overview">
       <article class="surface overview-publish">
         <h2 data-en="Publish a file or app">Publicar um ficheiro ou app</h2>

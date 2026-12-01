@@ -33,6 +33,18 @@ html[data-theme="light"] .guide-principle-card{background:linear-gradient(160deg
 .guide-timeline h3{font-size:16px;margin:0 0 6px}
 .guide-timeline p{font-size:12px;line-height:1.85;color:var(--muted);margin:0;max-width:88ch}
 .guide-where-grid,.guide-types-grid,.guide-payment-grid,.guide-node-grid,.guide-vault-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.guide-where-grid.is-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.guide-subheading{font-size:18px;font-weight:600;letter-spacing:-.3px;margin:32px 0 0}
+.guide-signature-table{table-layout:fixed}
+.guide-signature-table th,.guide-signature-table td{white-space:normal!important;overflow-wrap:anywhere;vertical-align:top}
+.guide-signature-table th:nth-child(1){width:14%}
+.guide-signature-table th:nth-child(2){width:28%}
+.guide-signature-table th:nth-child(3){width:30%}
+.guide-signature-table th:nth-child(4){width:28%}
+.guide-kaspa-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+.guide-kaspa-split .guide-callout{margin:0}
+.guide-callout ul{margin:4px 0 0;padding-left:18px;display:grid;gap:5px}
+.guide-callout li{font-size:11px;line-height:1.75;color:var(--muted)}
 .guide-types-grid,.guide-vault-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .guide-where-card,.guide-type-card,.guide-payment-card,.guide-node-card,.guide-vault-card{padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .guide-where-card ul,.guide-type-card ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
@@ -129,6 +141,7 @@ html[data-theme="light"] .guide-principle-card{background:linear-gradient(160deg
 .doc-definitions>div{display:grid;gap:4px;padding:14px 16px;background:var(--canvas)}
 .doc-definitions dt{font-size:11px;font-weight:600;color:var(--teal)}
 .doc-definitions dd{margin:0;font-size:11px;line-height:1.75;color:var(--muted)}
+.doc-definitions>div:last-child:nth-child(odd){grid-column:1/-1}
 .doc-code{padding:16px 18px;margin:14px 0;border:1px solid var(--line);border-radius:4px 12px 4px 12px;background:color-mix(in srgb,var(--canvas) 82%,transparent);overflow:auto;scrollbar-width:thin}
 .doc-code code{font:11px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);white-space:pre}
 .doc-note{display:grid;gap:5px;padding:16px 18px;margin:16px 0 0;border:1px solid var(--line);border-inline-start:3px solid var(--teal);border-radius:4px 13px 4px 13px;background:color-mix(in srgb,var(--surface2) 58%,transparent)}
@@ -177,10 +190,13 @@ html[data-theme="light"] .guide-principle-card{background:linear-gradient(160deg
   .guide-hero h1{max-width:18ch}
   .guide-principles,.guide-payment-grid,.guide-node-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .guide-limit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide-where-grid.is-four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .docs-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
   .guide-where-grid,.guide-vault-grid{grid-template-columns:1fr}
+  .guide-where-grid.is-four{grid-template-columns:1fr}
+  .guide-kaspa-split{grid-template-columns:1fr}
   .guide-version-flow{grid-template-columns:1fr}
   .guide-version-arrow{transform:rotate(90deg);justify-self:center}
   .guide-version-rules{grid-template-columns:1fr}
@@ -192,6 +208,8 @@ html[data-theme="light"] .guide-principle-card{background:linear-gradient(160deg
   .doc-two-col,.doc-version-grid,.doc-security-grid{grid-template-columns:1fr}
 }
 @media(max-width:720px){
+  .guide-signature-wrap{overflow-x:auto}
+  .guide-signature-table{min-width:760px}
   .guide-hero-copy{padding:28px 22px 24px}
   .guide-hero h1{font-size:38px;letter-spacing:-1.6px}
   .guide-principles,.guide-payment-grid,.guide-node-grid,.guide-limit-grid{grid-template-columns:1fr}

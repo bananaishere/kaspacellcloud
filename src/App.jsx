@@ -168,7 +168,7 @@ export default function App({page,openRequest,onService,onWallet}) {
 
   async function publishPrivate(file,owner,privateName){
     if(processingRef.current||paymentBusy||ownershipBusy)throw Error('Conclui a operação atual antes de criar outro cofre.');
-    if(!ownershipEnabled||service?.privateVaults?.enabled!==true||online<6)throw Error('Liga o laboratório de autoria com os seis nós disponíveis.');
+    if(!ownershipEnabled||service?.privateVaults?.enabled!==true||online<6)throw Error('Liga a carteira de autoria e confirma que há um nó público disponível.');
     const account=await walletConnection.current.current();if(account.network!=='testnet-10'||account.publicKey!==owner||!account.signingSupported)throw Error('VAULT_WALLET_CHANGED');
     const tier=recommendedTier(file.size);if(!tier||file.size>LEGACY_UPLOAD_LIMIT)throw Error('O cofre excede 500 MiB.');
     processingRef.current=true;setIsProcessing(true);setError('');
@@ -185,7 +185,7 @@ export default function App({page,openRequest,onService,onWallet}) {
       {activeProgress.historicalCompletion&&<p>A operação já foi aplicada e confirmada anteriormente. A confirmação atual do recibo está a ser revista no Histórico; não voltes a pagar nem a assinar autoria.</p>}
       {activeProgress.ownershipRequired&&!activeProgress.ownershipDone&&(activeProgress.paymentDone?<>
         <h3>Último passo: autoria</h3><p>O pagamento e a autoria têm estados separados. Esta autorização não movimenta KAS.</p>
-        {service.ownership.domain===location.origin?<OwnershipPanel compact key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name,updateIntent:activeDraft.updateIntent}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado ao laboratório local. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir laboratório de autoria →</a></div>}
+        {service.ownership.domain===location.origin?<OwnershipPanel compact key={activeDraft.id+':'+(activeDraft.appId||'new')} service={service} wallet={wallet} connection={walletConnection} refresh={refresh} selection={{manifestId:activeDraft.id,appId:activeDraft.appId||'',name:activeDraft.name,updateIntent:activeDraft.updateIntent}} onApplied={applied} onBusyChange={setOwnershipBusy}/>:<div role="status"><p>O endereço estável está vinculado a outro domínio. O conteúdo e o recibo ficam guardados; conclui a autoria no domínio original.</p><a className="app-link" href={service.ownership.domain+'/#apps'} target="_blank" rel="noopener noreferrer">Abrir domínio de autoria →</a></div>}
       </>:<p>Depois da confirmação do pagamento, a autorização de autoria aparece aqui.</p>)}
       {activeProgress.complete&&<><h3>Publicação concluída</h3><p>{activeProgress.publication?.mode==='vault'?'Cofre guardado. Abre a secção Cofres para desbloquear o conteúdo.':'Os passos pedidos foram concluídos. Encontras o conteúdo e o histórico em Ficheiros.'}</p><button type="button" onClick={finishPublication}>{activeProgress.publication?.mode==='vault'?'Ver nos Cofres':'Ver em Ficheiros'}</button></>}
       {draftWarning&&<p role="alert">{draftWarning}</p>}
@@ -314,7 +314,7 @@ export default function App({page,openRequest,onService,onWallet}) {
               )}
 
               {error&&<p role="alert" className="operation-error">{error}</p>}
-              <p className="text-xs text-slate-400">Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. Ficheiros públicos até 5 GiB usam envio retomável. São necessários os seis nós online.</p>
+              <p className="text-xs text-slate-400">Micro: até 5 MiB · Standard: até 50 MiB · Heavy: até 500 MiB. ZIP com index.html na raiz abre como site; sem index.html abre como Drive. Ficheiros públicos até 5 GiB usam envio retomável. A app escolhe um nó público compatível; se não houver, o upload fica indisponível.</p>
               {deployment && (
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
                   <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
