@@ -34,6 +34,7 @@ da publicação.
   de 120 segundos.
 - Lista `blockedAuthors` para recusar novos uploads de chaves concretas.
 - Remoção por publicação com `node bin/cellcloud-node.mjs remove --config FILE --manifest ID`; grava um tombstone que impede replicação e novo upload do mesmo manifesto.
+- A remoção é local ao nó: outros nós, backups, cópias já descarregadas e a Vitrine mantêm as suas cópias ou entradas até serem tratados separadamente.
 - Origem da app e do visualizador limitadas; visualizador em modo só leitura.
 - Modo privado, modo só leitura e paragem do serviço.
 - TLS/WSS obrigatório para nós públicos; mainnet desativada.
