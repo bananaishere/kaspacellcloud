@@ -47,7 +47,7 @@ async function loadIssues(fetcher, cache, token) {
 }
 
 async function fallbackMailDirectory(fetcher, now, token) {
-  for (const url of [MAIL_DIRECTORY_API, MAIL_DIRECTORY_GITHUB, MAIL_DIRECTORY_STATICALLY, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000), MAIL_DIRECTORY_JSDELIVR]) {
+  for (const url of [MAIL_DIRECTORY_GITHUB, MAIL_DIRECTORY_STATICALLY, MAIL_DIRECTORY_RAW + '?refresh=' + Math.floor(now() / 60_000), MAIL_DIRECTORY_JSDELIVR, MAIL_DIRECTORY_API]) {
     try {
       const api = url === MAIL_DIRECTORY_API;
       const response = await fetcher(url, {
@@ -80,13 +80,13 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   }
   let payload = null;
   try {
-    const issues = await loadIssues(fetcher, cache, token);
-    payload = await buildMailDirectoryFromIssues(issues, { fetcher, now: clock });
+    const branch = await fallbackMailDirectory(fetcher, clock, token);
+    payload = branch ? await refreshMailDirectory(branch, { fetcher, now: clock }) : null;
   } catch { payload = null; }
   if (!payload) {
     try {
-      const fallback = await fallbackMailDirectory(fetcher, clock, token);
-      payload = fallback ? await refreshMailDirectory(fallback, { fetcher, now: clock }) : null;
+      const issues = await loadIssues(fetcher, cache, token);
+      payload = await buildMailDirectoryFromIssues(issues, { fetcher, now: clock });
     } catch { payload = null; }
   }
   if (!payload) {
