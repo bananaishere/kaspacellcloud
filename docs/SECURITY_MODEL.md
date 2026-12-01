@@ -56,8 +56,26 @@ guardar o token em privado e não publicar a identidade privada.
 - A app mostra quantos nós foram selecionados e avisa quando o link depende de um só.
 
 O deployer deve manter uma cópia local. Um nó pode ficar offline, recusar ou
-remover conteúdo. Não há garantia de retenção, disponibilidade futura, PoR,
+remover conteúdo. Não há garantia de retenção, disponibilidade futura, PoR contínuo,
 recompensa automática ou recuperação sem os dois fatores de um Cofre.
+
+## Retenção e PoR
+
+Uma **prova de retenção** é um recibo assinado pelo nó depois de reler as células
+que guarda. A app envia um nonce, o nó verifica as células e assina um recibo
+com `manifestId`, transação, raiz Merkle, `checkedAt`, número de células e se a
+prova é completa ou parcial.
+
+- **Completa:** o nó tem todas as células da publicação.
+- **Parcial:** o nó tem as células que lhe foram atribuídas numa distribuição.
+- A app verifica a assinatura, a identidade, o manifesto, a transação, a raiz, o
+  nonce e a idade do recibo.
+- A prova demonstra leitura no momento indicado. **Não** garante disponibilidade
+  futura, retenção permanente, recompensa ou pagamento.
+- O resultado fica no browser por publicação e nó; não é um registo on-chain.
+
+Ainda não há pagamento automático baseado nestas provas. Elas são a base para
+futuros recibos de retenção e elegibilidade de recompensa.
 
 ## Riscos residuais
 
@@ -71,8 +89,8 @@ recompensa automática ou recuperação sem os dois fatores de um Cofre.
 
 ## Próximos passos recomendados
 
-1. Recibos de retenção/PoR e um mecanismo de recompensa ou escrow para alinhar
-   operadores e deployers.
+1. PoR contínuo com amostragem/desafios e um mecanismo de recompensa ou escrow
+   para alinhar operadores e deployers; as provas de retenção datadas já existem.
 2. Limite por IP no proxy e no nó, além dos limites por carteira.
 3. Interface gráfica para remover uma publicação; o comando `remove` e o bloqueio
    de carteiras via `blockedAuthors` já existem.

@@ -67,6 +67,6 @@ O deploy do frontend não inicia nem configura os nós de armazenamento. A dispo
 
 - Mainnet desativada.
 - Sem garantia de retenção permanente.
-- Sem Proof of Retrievability, contratos de armazenamento ou recompensas automáticas.
+- Sem PoR contínuo, contratos de armazenamento ou recompensas automáticas.
 - A disponibilidade depende dos nós de armazenamento e do visualizador.
 - Testes entre máquinas e redes independentes continuam pendentes.

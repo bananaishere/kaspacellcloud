@@ -255,7 +255,7 @@ export function DocumentationPage() {
           <ul className="doc-list">
             <li>{t('A app lê o diretório inicial revisto e os registos públicos abertos no GitHub. Cada nó tem de responder com a sua identidade Ed25519; a disponibilidade é verificada a cada 30 segundos enquanto a app está visível.','The app reads the reviewed seed directory and open public GitHub registrations. Each node must answer with its Ed25519 identity; availability is checked every 30 seconds while the app is visible.')}</li>
             <li>{t('Os nós de armazenamento podem replicar cópias completas entre até três peers configurados. A replicação é assíncrona.','Storage nodes can replicate full copies between up to three configured peers. Replication is asynchronous.')}</li>
-            <li>{t('Não existe quórum global, PoR, recompensa automática ou resolução de conflitos entre operadores.','There is no global quorum, PoR, automatic reward or cross-operator conflict resolution.')}</li>
+            <li>{t('Não existe quórum global, PoR contínuo, recompensa automática ou resolução de conflitos entre operadores.','There is no global quorum, continuous PoR, automatic reward or cross-operator conflict resolution.')}</li>
           </ul>
           <Code>{`git clone https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node.git
 cd Kaspa-CellCloud-Storage-Node
@@ -263,6 +263,21 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm verify
 node bin/cellcloud-node.mjs init --out cellcloud-node.json`}</Code>
           <p><a className="doc-inline-link" href="https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/blob/main/docs/PUBLIC_TESTNET.md" target="_blank" rel="noopener noreferrer">{t('Guia completo de operadores','Full operator guide')}<ExternalLink size={13}/></a></p>
+        </>
+      },
+      {
+        id:'retention',group:'operate',icon:<ShieldCheck size={18}/>,
+        title:t('Retenção e cópias','Retention and copies'),
+        keywords:'retenção prova retenção por leitura cópia nó completa parcial disponibilidade',
+        body:<>
+          <p>{t('Uma prova de retenção é um recibo assinado pelo nó depois de reler as células que guarda. A app envia um nonce e verifica a assinatura, a identidade, o manifesto, a transação, a raiz Merkle e a idade do recibo.','A retention proof is a receipt signed by the node after re-reading the cells it stores. The app sends a nonce and verifies the signature, identity, manifest, transaction, Merkle root and receipt age.')}</p>
+          <dl className="doc-definitions">
+            <div><dt>{t('Prova completa','Complete proof')}</dt><dd>{t('O nó tem todas as células da publicação e relê-as antes de assinar.','The node has every cell in the publication and re-reads them before signing.')}</dd></div>
+            <div><dt>{t('Prova parcial','Partial proof')}</dt><dd>{t('O nó tem apenas as células que lhe foram atribuídas numa distribuição.','The node has only the cells assigned to it in a placement.')}</dd></div>
+            <div><dt>{t('O que prova','What it proves')}</dt><dd>{t('Que o nó conseguiu ler as células no momento indicado.','That the node could read the cells at the indicated time.')}</dd></div>
+            <div><dt>{t('O que não prova','What it does not prove')}</dt><dd>{t('Disponibilidade futura, retenção permanente, independência de máquinas ou pagamento.','Future availability, permanent retention, machine independence or payment.')}</dd></div>
+          </dl>
+          <Note tone="note" title={t('Onde ver','Where to see it')}>{t('Em Ficheiros ou Apps, abre uma publicação concluída e usa Verificar retenção. O resultado fica neste navegador e não é um registo on-chain.','In Files or Apps, open a completed publication and use Check retention. The result stays in this browser and is not an on-chain record.')}</Note>
         </>
       },
       {
@@ -378,7 +393,7 @@ node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-res
             <div><dt>WSS</dt><dd>{t('WebSocket seguro sobre TLS. Obrigatório para nós públicos.','Secure WebSocket over TLS. Required for public nodes.')}</dd></div>
             <div><dt>KIP-5</dt><dd>{t('Formato de assinatura de mensagens Kaspa usado na autoria e nos Cofres.','Kaspa message-signing format used for authorship and Vaults.')}</dd></div>
             <div><dt>SIGHASH_ALL</dt><dd>{t('Modo de assinatura que cobre toda a transação.','Signature mode covering the entire transaction.')}</dd></div>
-            <div><dt>PoR</dt><dd>{t('Proof of Retrievability: prova de que um nó ainda consegue devolver o conteúdo. Ainda não implementado.','Proof of Retrievability: proof that a node can still return the content. Not implemented yet.')}</dd></div>
+            <div><dt>PoR</dt><dd>{t('Proof of Retrievability contínuo. As provas de retenção atuais são leituras datadas, não um PoR contínuo com incentivos.','Continuous Proof of Retrievability. Current retention proofs are dated reads, not continuous PoR with incentives.')}</dd></div>
             <div><dt>Mainnet</dt><dd>{t('Rede principal Kaspa. Nesta versão está desativada para uploads e pagamentos.','Kaspa main network. In this version it is disabled for uploads and payments.')}</dd></div>
           </dl>
         </>

@@ -208,7 +208,7 @@ export function GuidePage() {
         <ul>
           <li>{t('Já existe: quotas, admissão assinada por carteira, identidade Ed25519, verificação SHA-256/Merkle e assinaturas explícitas.','Already present: quotas, wallet-signed admission, Ed25519 identity, SHA-256/Merkle verification and explicit signatures.')}</li>
           <li>{t('O operador pode desativar uploads, limitar a quota, bloquear carteiras, remover uma publicação e correr em modo privado ou só leitura.','The operator can disable uploads, limit the quota, block wallets, remove a publication and run private or read-only.')}</li>
-          <li>{t('Ainda não existe: retenção garantida, PoR, recompensa automática, moderação global e ocultação do IP.','Not yet present: guaranteed retention, PoR, automatic rewards, global moderation and IP hiding.')}</li>
+          <li>{t('Ainda não existe: retenção garantida, PoR contínuo, recompensa automática, moderação global e ocultação do IP.','Not yet present: guaranteed retention, continuous PoR, automatic rewards, global moderation and IP hiding.')}</li>
         </ul>
       </Callout>
       <div className="guide-kaspa-split">
@@ -223,7 +223,7 @@ export function GuidePage() {
         <Callout tone="warning" title={t('O que a Kaspa não resolve','What Kaspa does not solve')}>
           <ul>
             <li>{t('Não guarda os bytes nem as células.','Does not store bytes or cells.')}</li>
-            <li>{t('Não garante retenção, PoR ou disponibilidade futura.','Does not guarantee retention, PoR or future availability.')}</li>
+            <li>{t('Não garante retenção contínua, PoR contínuo ou disponibilidade futura.','Does not guarantee continuous retention, continuous PoR or future availability.')}</li>
             <li>{t('Não paga automaticamente os operadores.','Does not pay operators automatically.')}</li>
             <li>{t('Não torna públicos os Cofres nem privadas as publicações públicas.','Does not make Vaults public or public publications private.')}</li>
             <li>{t('Não substitui uma auditoria independente nem ativa a mainnet.','Does not replace an independent audit or enable mainnet.')}</li>
@@ -231,7 +231,7 @@ export function GuidePage() {
         </Callout>
       </div>
       <Callout tone="warning" title={t('Não confundir','Do not confuse')}>
-        <p>{t('Uma transação confirmada prova que o pagamento foi aceite. Não prova, por si só, que um operador vai guardar o conteúdo para sempre. Retenção, PoR e remuneração automática dos nós ainda não fazem parte deste piloto.','A confirmed transaction proves the payment was accepted. It does not, by itself, prove that an operator will keep the content forever. Retention, PoR and automatic node rewards are not part of this pilot yet.')}</p>
+        <p>{t('Uma transação confirmada prova que o pagamento foi aceite. Não prova, por si só, que um operador vai guardar o conteúdo para sempre. Retenção contínua, PoR contínuo e remuneração automática dos nós ainda não fazem parte deste piloto.','A confirmed transaction proves the payment was accepted. It does not, by itself, prove that an operator will keep the content forever. Continuous retention, continuous PoR and automatic node rewards are not part of this pilot yet.')}</p>
       </Callout>
     </section>
 
@@ -355,9 +355,12 @@ export function GuidePage() {
         <article className="surface guide-node-card">
           <Icon><TriangleAlert size={22}/></Icon>
           <h3>{t('Limites atuais','Current limits')}</h3>
-          <p>{t('Não há PoR, recompensa automática, consenso aberto ou resolução de conflitos entre operadores. O piloto não promete retenção perpétua.','There is no PoR, automatic reward, open consensus or cross-operator conflict resolution. The pilot does not promise perpetual retention.')}</p>
+          <p>{t('As provas de retenção são leituras datadas; não há PoR contínuo, recompensa automática, consenso aberto ou resolução de conflitos entre operadores. O piloto não promete retenção perpétua.','Retention proofs are dated reads; there is no continuous PoR, automatic reward, open consensus or cross-operator conflict resolution. The pilot does not promise perpetual retention.')}</p>
         </article>
       </div>
+      <Callout tone="note" title={t('Prova de retenção','Retention proof')}>
+        <p>{t('O nó pode assinar uma prova depois de reler as células que guarda. A app verifica a assinatura, o manifesto, a transação, a raiz Merkle e o nonce. A prova demonstra leitura no momento indicado; não garante disponibilidade futura nem pagamento.','The node can sign a proof after re-reading the cells it stores. The app verifies the signature, manifest, transaction, Merkle root and nonce. The proof demonstrates a read at the indicated time; it does not guarantee future availability or payment.')}</p>
+      </Callout>
     </section>
 
     <section className="guide-section" aria-labelledby="guide-vaults">
@@ -397,7 +400,7 @@ export function GuidePage() {
       <div className="guide-limit-grid">
         <div><strong>{t('Mainnet','Mainnet')}</strong><span>{t('Desativada no código. Apenas Testnet-10.','Disabled in code. Testnet-10 only.')}</span></div>
         <div><strong>{t('Auditoria','Audit')}</strong><span>{t('Sem auditoria criptográfica independente.','No independent cryptographic audit.')}</span></div>
-        <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento, PoR ou garantia perpétua.','No storage contract, PoR or perpetual guarantee.')}</span></div>
+        <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento, PoR contínuo ou garantia perpétua.','No storage contract, continuous PoR or perpetual guarantee.')}</span></div>
         <div><strong>{t('Rede','Network')}</strong><span>{t('Nós públicos já respondem pela Internet; retenção contínua, operadores independentes e recuperação entre redes ainda não têm garantias formais.','Public nodes already answer over the Internet; continuous retention, independent operators and cross-network recovery still have no formal guarantees.')}</span></div>
         <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 95% da pool.','Operators do not automatically receive 95% of the pool.')}</span></div>
         <div><strong>{t('Privacidade','Privacy')}</strong><span>{t('Publicações públicas são públicas. Só os Cofres cifram conteúdo.','Public publications are public. Only Vaults encrypt content.')}</span></div>

@@ -40,7 +40,7 @@ Os bytes ficam nos nós de armazenamento. A transação Kaspa inclui o pagamento
 - **Público + privado:** podem coexistir, mas são dois nós independentes, com pastas, portas, identidades, tokens e quotas separados.
 - **KASorbit:** a app pode usar um projeto num nó controlado pelo operador; os utilizadores não precisam de instalar um nó.
 
-A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. Não há ainda Proof of Retrievability, contratos de armazenamento, recompensas automáticas ou garantia de retenção permanente.
+A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. As provas de retenção são leituras datadas; não há ainda PoR contínuo, contratos de armazenamento, recompensas automáticas ou garantia de retenção permanente.
 
 ## Limites do piloto
 
@@ -125,4 +125,4 @@ A suite cobre checkout, carteiras, versões assinadas, reconstrução, Cofres, e
 
 ## Estado
 
-Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, KASorbit e Vitrine estão implementados e testados localmente. Mainnet, retenção garantida, Proof of Retrievability, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
+Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, KASorbit, Vitrine e provas de retenção datadas estão implementados e testados localmente. Mainnet, retenção garantida, PoR contínuo, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
