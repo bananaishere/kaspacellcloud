@@ -33,7 +33,7 @@ da publicação.
 - Admissão assinada pela carteira, ligada ao nó, à origem, à rede e a uma janela
   de 120 segundos.
 - Lista `blockedAuthors` para recusar novos uploads de chaves concretas.
-- Remoção por publicação com `node bin/cellcloud-node.mjs remove --config FILE --manifest ID`; grava um tombstone que impede replicação e novo upload do mesmo manifesto.
+- Remoção por publicação com `node bin/cellcloud-node.mjs remove --config FILE --manifest ID` ou **Publicações no nó** no `.exe`; grava um tombstone que impede replicação e novo upload do mesmo manifesto.
 - A remoção é local ao nó: outros nós, backups, cópias já descarregadas e a Vitrine mantêm as suas cópias ou entradas até serem tratados separadamente.
 - Limite de 8 ligações por IP e 128 desafios de upload por minuto por IP; atrás de Caddy, o nó usa o primeiro IP válido de `X-Forwarded-For`. O limite global continua a ser 16 ligações.
 - Origem da app e do visualizador limitadas; visualizador em modo só leitura.

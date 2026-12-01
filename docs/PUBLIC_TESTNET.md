@@ -256,8 +256,10 @@ node bin/cellcloud-node.mjs remove --config cellcloud-node.json --manifest <ROOT
 
 The command removes the root and its revisions, cells not shared by another
 publication, the head chain and any conflict, and writes a tombstone that blocks
-replication and re-upload of the same manifest. It does not delete copies on
-other nodes, backups or content already downloaded by third parties.
+replication and re-upload of the same manifest. In the Windows program, stop the
+node and use **Publications on this node → Refresh list → Remove publication**.
+It does not delete copies on other nodes, backups or content already downloaded
+by third parties.
 
 - Acceptable use: <https://github.com/bananaishere/kaspacellcloud/blob/main/docs/ACCEPTABLE_USE.md>
 - Security model: <https://github.com/bananaishere/kaspacellcloud/blob/main/docs/SECURITY_MODEL.md>
