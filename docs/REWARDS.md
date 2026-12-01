@@ -27,6 +27,14 @@ recibos e grava um ledger JSONL. O planeador pode ler esse ledger e aplicar uma
 política publicada com janela, mínimo de provas e limite por nó. Ver
 `docs/POR_MONITOR.md` e `docs/REWARDS_POLICY.md` no repositório do nó.
 
+## Distribuição pública
+
+O caminho de pagamento do piloto é um **distribuidor público**, não um escrow. O
+operador assina o endereço de pagamento com a chave do nó; o distribuidor publica
+um manifesto com montantes e `txId`; qualquer pessoa verifica as transações. O
+distribuidor continua a custodyar os fundos e pode recusar pagar. Ver
+`docs/DISTRIBUTION.md` no repositório do nó.
+
 ## O que continua em falta
 
 - PoR contínuo com amostragem aleatória e calendário de desafios.
