@@ -94,6 +94,13 @@ verifica o release, o `.sha256`, o tamanho do instalador, o bundle servido em
 `kaspacell.cloud`, o Worker desativado, o Worker de mail e o manifesto local.
 Confirma integridade e correspondência, não a qualidade ou a segurança do código.
 
+## Mainnet desativada na app
+
+A app força `testnet-10` mesmo quando um link pede `network=mainnet` e mostra um
+aviso. Uma carteira mainnet pode ser lida, mas não pode assinar nem publicar:
+`signingSupported` só é verdadeiro em Testnet-10. O CI do nó corre
+`pnpm mainnet-readiness` e falha se o gate for removido.
+
 ## Riscos residuais
 
 - Conteúdo público pode ser copiado, indexado ou reutilizado por terceiros.

@@ -60,7 +60,7 @@ export class WalletConnection {
     const rawKey=wallet.id==='kastle'?account?.publicKey:typeof wallet.provider.getPublicKey==='function'?await wallet.provider.getPublicKey():null;
     const publicKey=rawKey?ownershipPublicKey(address,rawKey):null;
     if(normalizeNetwork(await wallet.provider.getNetwork())!==network)throw Error('A rede mudou durante a leitura da carteira.');
-    accountScript(address);return {id:wallet.id,name:wallet.name,address,network,publicKey,messageSigningSupported:Boolean(publicKey)&&typeof wallet.provider.signMessage==='function',signingSupported:wallet.id==='kastle'?typeof wallet.provider.signTx==='function':typeof wallet.provider.signPskt==='function'};
+    accountScript(address);return {id:wallet.id,name:wallet.name,address,network,publicKey,messageSigningSupported:Boolean(publicKey)&&typeof wallet.provider.signMessage==='function',signingSupported:network==='testnet-10'&&(wallet.id==='kastle'?typeof wallet.provider.signTx==='function':typeof wallet.provider.signPskt==='function')};
   }
   async connect(id){
     this.clear();const epoch=this.epoch,wallet=detectWallets(this.host).find(w=>w.id===id);if(!wallet)throw Error('Carteira não detetada neste navegador.');

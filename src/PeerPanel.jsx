@@ -55,7 +55,7 @@ const peerError=(code,t)=>({NO_VAULT_UPLOAD_NODE:t('Ainda não há um nó públi
 function contentLink({id,name,url,nodeId,network}){
  const link=new URL(location.pathname,location.origin);link.hash='nodes';link.search=new URLSearchParams({peer:url,pin:nodeId,manifest:id,name,network}).toString();return link.href;
 }
-const initialLink=()=>{const args=new URLSearchParams(location.search);return {url:args.get('peer')||'ws://127.0.0.1:6091/peer',pin:args.get('pin')||'',manifest:args.get('manifest')||'',network:args.get('network')==='mainnet'?'mainnet':'testnet-10'};};
+const initialLink=()=>{const args=new URLSearchParams(location.search);return {url:args.get('peer')||'ws://127.0.0.1:6091/peer',pin:args.get('pin')||'',manifest:args.get('manifest')||'',network:'testnet-10',mainnetRequested:args.get('network')==='mainnet'};};
 const previewError=(code,t)=>({LOCAL_PREVIEW_TESTNET_ONLY:t('Este preview só permite Testnet-10.','This preview only allows Testnet-10.'),LOCAL_PREVIEW_CONSENT_REQUIRED:t('Autoriza o acesso aos teus nós locais na configuração da ligação.','Allow access to your local nodes in the connection settings.'),LOCAL_PREVIEW_PIN_REQUIRED:t('Introduz a identidade esperada do nó antes de ligar.','Enter the expected node identity before connecting.')})[code];
 
 export function PeerPanel({wallet,connection,page,destination='files',deployVisible,onDeploy,onLibrary,onBusyChange}){
@@ -583,6 +583,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  return <>{createPortal(<div className="operations">
   <CommunityNodes busy={busy} onProfiles={setDeployNodes} showMailAvailability={publicMode&&page==='nodes'}>
    <PrivateNodeCard local={!publicMode} wallet={wallet} connected={privateLinked&&trusted&&authenticated} resumePending={pendingResume?.address===walletAddress}>
+    {initial.mainnetRequested&&<div className="access-note" role="status"><strong>{t('Mainnet não está ativada.','Mainnet is not enabled.')}</strong> {t('Esta app mantém a ligação em Testnet-10. Pagamentos e publicações mainnet continuam bloqueados.','This app keeps the connection on Testnet-10. Mainnet payments and publications remain blocked.')}</div>}
     {nodeSettings}
    </PrivateNodeCard>
   </CommunityNodes>
