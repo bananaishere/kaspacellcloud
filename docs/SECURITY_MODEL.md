@@ -74,8 +74,16 @@ prova é completa ou parcial.
   futura, retenção permanente, recompensa ou pagamento.
 - O resultado fica no browser por publicação e nó; não é um registo on-chain.
 
-Ainda não há pagamento automático baseado nestas provas. Elas são a base para
-futuros recibos de retenção e elegibilidade de recompensa.
+Ainda não há pagamento automático baseado nestas provas. A app pode exportar os
+recibos assinados como evidência local para uma futura fase de recompensas; essa
+exportação não é pagamento, escrow nem reserva de fundos.
+
+## Auditoria de release
+
+O repositório do nó inclui `node peer/audit.mjs --release <tag>`. A ferramenta
+verifica o release, o `.sha256`, o tamanho do instalador, o bundle servido em
+`kaspacell.cloud`, o Worker desativado, o Worker de mail e o manifesto local.
+Confirma integridade e correspondência, não a qualidade ou a segurança do código.
 
 ## Riscos residuais
 
@@ -90,10 +98,11 @@ futuros recibos de retenção e elegibilidade de recompensa.
 ## Próximos passos recomendados
 
 1. PoR contínuo com amostragem/desafios e um mecanismo de recompensa ou escrow
-   para alinhar operadores e deployers; as provas de retenção datadas já existem.
-2. Limite por IP no proxy e no nó, além dos limites por carteira.
-3. Interface gráfica para remover uma publicação; o comando `remove` e o bloqueio
-   de carteiras via `blockedAuthors` já existem.
-4. Política de abuso com prazo de resposta e contacto público por operador.
-5. Proxy ou relay para reduzir a exposição de IP.
-6. Auditoria independente antes de qualquer mainnet.
+   para alinhar operadores e deployers. As provas de retenção datadas e a
+   exportação de evidência já existem; falta o pagamento verificável.
+2. Auditoria criptográfica independente e build reproduzível antes de qualquer
+   mainnet. A auditoria de release já verifica integridade e correspondência.
+3. Política de abuso com prazo de resposta e contacto público por operador.
+4. Relay/Tor e limites por IP adicionais para reduzir a exposição; o relay
+   libp2p e os limites por IP já existem, a ocultação forte do IP não.
+5. Resistência a Sybil e regras públicas de elegibilidade antes de recompensas.

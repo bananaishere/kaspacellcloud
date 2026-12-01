@@ -50,7 +50,7 @@ The public app is **https://kaspacell.cloud/#nodes**. Operators run their
 own CellCloud storage processes. The app creator may also run a public node;
 each operator remains independent and is verified separately.
 Mainnet uploads and payments remain disabled. Operation is voluntary; automated
-operator rewards are not implemented.
+operator rewards are not implemented. See [Retention evidence and rewards](REWARDS.md).
 
 ## 1. Install the node
 
@@ -293,7 +293,8 @@ not become a CellCloud storage node automatically.
 ### Will I earn KAS for starting it?
 
 Automated operator rewards are not implemented. This is voluntary Testnet testing.
-Do not join on the assumption of income or promise permanent storage.
+Do not join on the assumption of income or promise permanent storage. See
+[Retention evidence and rewards](REWARDS.md).
 
 ### Why do I still see zero nodes?
 

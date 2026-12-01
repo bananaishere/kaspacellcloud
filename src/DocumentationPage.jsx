@@ -277,7 +277,7 @@ node bin/cellcloud-node.mjs init --out cellcloud-node.json`}</Code>
             <div><dt>{t('O que prova','What it proves')}</dt><dd>{t('Que o nó conseguiu ler as células no momento indicado.','That the node could read the cells at the indicated time.')}</dd></div>
             <div><dt>{t('O que não prova','What it does not prove')}</dt><dd>{t('Disponibilidade futura, retenção permanente, independência de máquinas ou pagamento.','Future availability, permanent retention, machine independence or payment.')}</dd></div>
           </dl>
-          <Note tone="note" title={t('Onde ver','Where to see it')}>{t('Em Ficheiros ou Apps, abre uma publicação concluída e usa Verificar retenção. O resultado fica neste navegador e não é um registo on-chain.','In Files or Apps, open a completed publication and use Check retention. The result stays in this browser and is not an on-chain record.')}</Note>
+          <Note tone="note" title={t('Onde ver','Where to see it')}>{t('Em Ficheiros ou Apps, abre uma publicação concluída e usa Verificar retenção. Podes exportar os recibos assinados como evidência local. O resultado não é um registo on-chain nem um pagamento.','In Files or Apps, open a completed publication and use Check retention. You can export the signed receipts as local evidence. The result is not an on-chain record or a payment.')}</Note>
         </>
       },
       {
