@@ -32,8 +32,10 @@ política publicada com janela, mínimo de provas e limite por nó. Ver
 O caminho de pagamento do piloto é um **distribuidor público**, não um escrow. O
 operador assina o endereço de pagamento com a chave do nó; o distribuidor publica
 um manifesto com montantes e `txId`; qualquer pessoa verifica as transações. O
-distribuidor continua a custodyar os fundos e pode recusar pagar. Ver
-`docs/DISTRIBUTION.md` no repositório do nó.
+distribuidor continua a custodiar os fundos e pode recusar pagar. A política pode
+exigir um saldo mínimo por endereço de pagamento; isso aumenta o custo de criar
+identidades, mas não é resistência a Sybil. Ver `docs/DISTRIBUTION.md` no
+repositório do nó.
 
 ## O que continua em falta
 

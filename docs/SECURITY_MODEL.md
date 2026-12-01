@@ -114,4 +114,7 @@ Confirma integridade e correspondência, não a qualidade ou a segurança do có
 3. Política de abuso com prazo de resposta e contacto público por operador.
 4. Relay/Tor e limites por IP adicionais para reduzir a exposição; o relay
    libp2p e os limites por IP já existem, a ocultação forte do IP não.
-5. Resistência a Sybil e regras públicas de elegibilidade antes de recompensas.
+5. Resistência a Sybil. A regra de saldo mínimo por endereço e a unicidade de
+   endereços já existem, mas representam um custo, não uma prova de independência. O
+   relatório `peer/mainnet-readiness.mjs` mantém a mainnet desativada e lista os
+   bloqueios restantes.
