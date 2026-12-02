@@ -24,7 +24,7 @@ export async function probeNode(profile,{makePeer=options=>new PeerClient(option
   try{const report=await peer.request('replicaStatus');if(report?.networkId!=='testnet-10'||!Array.isArray(report.peers)||report.peers.length>3)throw Error('INVALID_REPLICA_STATUS');sync={available:true,configured:report.peers.length,online:report.peers.filter(p=>p.online===true).length,pending:report.peers.filter(p=>p.pending===true).length};}catch{}
   if(signal?.aborted)throw Error('NODE_CHECK_CANCELLED');
   if(!peer.socket||peer.socket.readyState!==1)throw Error('PEER_DISCONNECTED');
-  return {nodeId:profile.nodeId,url:profile.url,online:true,checkedAt:now(),identityVerified:true,writesEnabled:hello.writesEnabled===true,publicUploads:hello.publicUploads?.enabled===true,cellPlacementVersion:hello.cellPlacementVersion===1?1:0,quotaBytes:hello.quotaBytes,freeBytes:hello.quotaBytes-hello.usedBytes,sync,neighbours};
+  return {nodeId:profile.nodeId,url:profile.url,online:true,checkedAt:now(),startedAt:Number.isSafeInteger(hello.startedAt)?hello.startedAt:null,paymentContext:typeof hello.paymentContext==='string'?hello.paymentContext:null,identityVerified:true,writesEnabled:hello.writesEnabled===true,publicUploads:hello.publicUploads?.enabled===true,cellPlacementVersion:hello.cellPlacementVersion===1?1:0,quotaBytes:hello.quotaBytes,freeBytes:hello.quotaBytes-hello.usedBytes,sync,neighbours};
  }finally{signal?.removeEventListener('abort',abort);peer.close();}
 }
 
