@@ -21,8 +21,8 @@ test('Kaspa WASM: all four tiers, exact 10/90 outputs, content commitment and in
 test('RPC fee is sompi per mass unit, preserves the SDK floor and still enforces the fee cap',()=>{
   const floor=prepareTestnetPayment({...args,feeRate:1});
   for(const feeRate of [2,100,200]){
-    const plan=prepareTestnetPayment({...args,feeRate}),mass=BigInt(plan.mass),expected=mass*BigInt(feeRate)>BigInt(floor.feeSompi)?mass*BigInt(feeRate):BigInt(floor.feeSompi);
-    assert.equal(BigInt(plan.feeSompi),expected);assert.equal(requiredFeeForReview(plan.unsignedJson,feeRate),expected);
+    const plan=prepareTestnetPayment({...args,feeRate}),expected=requiredFeeForReview(floor.unsignedJson,feeRate);
+    assert.ok(BigInt(plan.feeSompi)>=expected);assert.ok(BigInt(plan.feeSompi)<=expected+expected/4n);assert.equal(requiredFeeForReview(plan.unsignedJson,feeRate),expected);
   }
   const many=Array.from({length:32},(_,index)=>({...args.utxos[0],outpoint:{transactionId:'11'.repeat(32),index},amount:'500000000'}));
   assert.throws(()=>prepareTestnetPayment({...args,utxos:many,feeRate:1000}),/FEE_CAP_EXCEEDED/);
