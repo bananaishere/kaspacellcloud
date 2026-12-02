@@ -88,6 +88,9 @@ A pool Testnet-10 atual é
 O saldo pode ser consultado em
 `https://api-tn10.kaspa.org/addresses/kaspatest:qq33w2hqc6te7t90vry9n2l4lylz8ktpp96tvn806hqccxjusgnzzdp9l4z38/balance`.
 
+A tesouraria da plataforma é
+`kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y`.
+
 ## Primeira ronda
 
 Em 2 de dezembro de 2026, a primeira ronda Testnet-10 pagou **100 tKAS** ao nó
