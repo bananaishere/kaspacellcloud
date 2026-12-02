@@ -1,7 +1,9 @@
 # Cópias verificadas e restauro P2P
 
-Etapa local de 5 novembro 2026. Não altera preços, outputs 95/5, Cofres nem as
-travas de Mainnet. O laboratório continua em 5191, viewer em 5192 e peers 6091/6092.
+Etapa local de 5 novembro 2026. Registo histórico: nessa data os outputs eram
+95/5. Desde dezembro de 2026 a divisão ativa é **90% pool / 10% plataforma**.
+Este documento não altera preços, Cofres nem as travas de Mainnet. O laboratório
+continua em 5191, viewer em 5192 e peers 6091/6092.
 
 ## Verificar a cópia de uma publicação
 

@@ -40,7 +40,16 @@ Os bytes ficam nos nós de armazenamento. A transação Kaspa inclui o pagamento
 - **Público + privado:** podem coexistir, mas são dois nós independentes, com pastas, portas, identidades, tokens e quotas separados.
 - **KASorbit:** a app pode usar um projeto num nó controlado pelo operador; os utilizadores não precisam de instalar um nó.
 
-A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. As provas de retenção são leituras datadas; não há ainda PoR contínuo, contratos de armazenamento, recompensas automáticas ou garantia de retenção permanente.
+A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. As provas de retenção são leituras datadas. Existe amostragem PoR e um monitor agendado, mas não há cobertura contínua 24/7, contratos de armazenamento, recompensas automáticas nem garantia de retenção permanente.
+
+## Estado do piloto (dezembro 2026)
+
+- Dois nós públicos conhecidos: Banana e `stp`.
+- Banana tem payout assinado e duas rondas pagas de **100 tKAS** cada.
+- A segunda ronda usou a pool atual e foi verificada com `sourceFromPool: true`.
+- `stp` está online, mas ainda sem attestation, endpoint estável e provas PoR.
+- Instalador Windows atual: **testnet.31**, com tema escuro e claro.
+- Mainnet desativada; sem auditoria independente e sem resistência a Sybil.
 
 ## Limites do piloto
 

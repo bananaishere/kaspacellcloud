@@ -7,6 +7,11 @@ registados no GitHub. O browser prepara e verifica o conteúdo; os nós guardam 
 células; a Kaspa Testnet-10 regista o pagamento e o compromisso do manifesto; a
 carteira assina o pagamento e a autoria. Os bytes não ficam na blockchain.
 
+Estado em dezembro de 2026: dois nós públicos conhecidos, dois pagamentos de
+100 tKAS verificados (incluindo a origem na pool), instalador Windows
+**testnet.31** com tema claro/escuro. O segundo nó ainda não tem payout assinado,
+endpoint estável nem provas PoR. Mainnet desativada.
+
 Começa por:
 
 - [Publicação e deployment](DEPLOYMENT.md)

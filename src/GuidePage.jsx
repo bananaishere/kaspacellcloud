@@ -208,7 +208,7 @@ export function GuidePage() {
         <ul>
           <li>{t('Já existe: quotas, admissão assinada por carteira, identidade Ed25519, verificação SHA-256/Merkle e assinaturas explícitas.','Already present: quotas, wallet-signed admission, Ed25519 identity, SHA-256/Merkle verification and explicit signatures.')}</li>
           <li>{t('O operador pode desativar uploads, limitar a quota, bloquear carteiras, remover uma publicação e correr em modo privado ou só leitura.','The operator can disable uploads, limit the quota, block wallets, remove a publication and run private or read-only.')}</li>
-          <li>{t('Ainda não existe: retenção garantida, PoR contínuo, recompensa automática, moderação global e ocultação do IP.','Not yet present: guaranteed retention, continuous PoR, automatic rewards, global moderation and IP hiding.')}</li>
+          <li>{t('Ainda não existe: retenção garantida, cobertura PoR contínua 24/7, recompensa automática, moderação global e ocultação do IP. A amostragem PoR agendada já existe.','Not yet present: guaranteed retention, continuous 24/7 PoR coverage, automatic rewards, global moderation and IP hiding. Scheduled PoR sampling exists.')}</li>
         </ul>
       </Callout>
       <div className="guide-kaspa-split">
@@ -223,7 +223,7 @@ export function GuidePage() {
         <Callout tone="warning" title={t('O que a Kaspa não resolve','What Kaspa does not solve')}>
           <ul>
             <li>{t('Não guarda os bytes nem as células.','Does not store bytes or cells.')}</li>
-            <li>{t('Não garante retenção contínua, PoR contínuo ou disponibilidade futura.','Does not guarantee continuous retention, continuous PoR or future availability.')}</li>
+            <li>{t('Não garante retenção contínua, cobertura PoR contínua ou disponibilidade futura.','Does not guarantee continuous retention, continuous PoR coverage or future availability.')}</li>
             <li>{t('Não paga automaticamente os operadores.','Does not pay operators automatically.')}</li>
             <li>{t('Não torna públicos os Cofres nem privadas as publicações públicas.','Does not make Vaults public or public publications private.')}</li>
             <li>{t('Não substitui uma auditoria independente nem ativa a mainnet.','Does not replace an independent audit or enable mainnet.')}</li>
@@ -231,7 +231,7 @@ export function GuidePage() {
         </Callout>
       </div>
       <Callout tone="warning" title={t('Não confundir','Do not confuse')}>
-        <p>{t('Uma transação confirmada prova que o pagamento foi aceite. Não prova, por si só, que um operador vai guardar o conteúdo para sempre. Retenção contínua, PoR contínuo e remuneração automática dos nós ainda não fazem parte deste piloto.','A confirmed transaction proves the payment was accepted. It does not, by itself, prove that an operator will keep the content forever. Continuous retention, continuous PoR and automatic node rewards are not part of this pilot yet.')}</p>
+        <p>{t('Uma transação confirmada prova que o pagamento foi aceite. Não prova, por si só, que um operador vai guardar o conteúdo para sempre. A amostragem PoR, o monitor agendado e as rondas já existem; a retenção contínua garantida e a remuneração automática não.','A confirmed transaction proves the payment was accepted. It does not, by itself, prove that an operator will keep the content forever. PoR sampling, the scheduled monitor and rounds exist; guaranteed continuous retention and automatic rewards do not.')}</p>
       </Callout>
     </section>
 
@@ -397,12 +397,15 @@ export function GuidePage() {
         <h2 id="guide-limits">{t('O que ainda não está resolvido.','What is not solved yet.')}</h2>
         <p>{t('A documentação distingue o que foi implementado do que ainda é experimental. Esta distinção faz parte do produto.','The documentation separates what is implemented from what is still experimental. This distinction is part of the product.')}</p>
       </div>
+      <Callout tone="note" title={t('Piloto hoje','Pilot today')}>
+        <p>{t('Dois nós públicos conhecidos. Um tem payout assinado e rondas pagas; o segundo está online mas ainda sem attestation, endpoint estável e provas. Duas rondas de 100 tKAS foram pagas e verificadas na Testnet-10, incluindo a origem dos fundos. O instalador Windows atual é testnet.31. Mainnet continua desligada.','Two public nodes are known. One has a signed payout and paid rounds; the second is online but still lacks an attestation, a stable endpoint and proofs. Two 100 tKAS rounds were paid and verified on Testnet-10, including the source of funds. The current Windows installer is testnet.31. Mainnet remains disabled.')}</p>
+      </Callout>
       <div className="guide-limit-grid">
         <div><strong>{t('Mainnet','Mainnet')}</strong><span>{t('Desativada no código. Apenas Testnet-10.','Disabled in code. Testnet-10 only.')}</span></div>
         <div><strong>{t('Auditoria','Audit')}</strong><span>{t('Sem auditoria criptográfica independente.','No independent cryptographic audit.')}</span></div>
-        <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento, PoR contínuo ou garantia perpétua.','No storage contract, continuous PoR or perpetual guarantee.')}</span></div>
+        <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento nem garantia perpétua. Existe PoR por amostragem.','No storage contract or perpetual guarantee. Sampled PoR exists.')}</span></div>
         <div><strong>{t('Rede','Network')}</strong><span>{t('Nós públicos já respondem pela Internet; retenção contínua, operadores independentes e recuperação entre redes ainda não têm garantias formais.','Public nodes already answer over the Internet; continuous retention, independent operators and cross-network recovery still have no formal guarantees.')}</span></div>
-        <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 90% da pool.','Operators do not automatically receive 90% of the pool.')}</span></div>
+        <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 90% da pool. Só rondas com PoR válido e payout assinado pagam.','Operators do not automatically receive 90% of the pool. Only rounds with valid PoR and a signed payout pay.')}</span></div>
         <div><strong>{t('Privacidade','Privacy')}</strong><span>{t('Publicações públicas são públicas. Só os Cofres cifram conteúdo.','Public publications are public. Only Vaults encrypt content.')}</span></div>
       </div>
     </section>

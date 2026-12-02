@@ -34,14 +34,15 @@ operador assina o endereço de pagamento com a chave do nó; o distribuidor publ
 um manifesto com montantes e `txId`; qualquer pessoa verifica as transações. O
 distribuidor continua a custodiar os fundos e pode recusar pagar. A política pode
 exigir um saldo mínimo por endereço de pagamento; isso aumenta o custo de criar
-identidades, mas não é resistência a Sybil. Ver `docs/DISTRIBUTION.md` no
-repositório do nó.
+identidades, mas não é resistência a Sybil. O verificador confirma também que o
+pagamento saiu da pool, resolvendo as entradas da transação. Ver
+`docs/DISTRIBUTION.md` no repositório do nó.
 
 ## O que continua em falta
 
-- PoR contínuo com amostragem aleatória e calendário de desafios.
+- Cobertura PoR contínua 24/7 e desafios independentes; a amostragem agendada já existe.
 - Um escrow ou covenant que liberte KAS apenas contra provas válidas.
-- Fórmula de recompensa publicada, prazo de disputa e processo de recurso.
+- Prazo de disputa e processo de recurso formais; a política e as rondas já são públicas.
 - Resistência a Sybil, para que uma máquina não reivindique muitas identidades.
 - Privacidade do deployer e do operador antes de ligar qualquer recompensa a um IP.
 

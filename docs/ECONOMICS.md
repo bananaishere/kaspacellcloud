@@ -91,17 +91,22 @@ O saldo pode ser consultado em
 A tesouraria da plataforma é
 `kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y`.
 
-## Primeira ronda
+## Rondas publicadas
 
 Em 2 de dezembro de 2026, a primeira ronda Testnet-10 pagou **100 tKAS** ao nó
-Banana depois de duas provas PoR:
+Banana depois de duas provas PoR. Essa ronda usou a pool antiga `qzqcp…` e fica
+como registo histórico: `rounds/banana-2026-12`.
 
-- transação `3265f350efb1bf13679d951831f1926d3d9a815c0b971264a4c25e500bb2d433`;
-- relatório: `ok: true`, `paidSompi: 10000000000`;
-- registo público no repositório do nó: `rounds/banana-2026-12`;
+A segunda ronda pagou outros **100 tKAS** a partir da pool atual:
 
-A ronda usou `qzqcp…` como pool de financiamento. A pool predefinida da app
-continua `qzjc…` até à migração com compatibilidade para registos antigos.
+- pool: `kaspatest:qq33w2hqc6te7t90vry9n2l4lylz8ktpp96tvn806hqccxjusgnzzdp9l4z38`;
+- transação `64758ba97aa64a786e15528e9ff65765262440ad20bb8fcfa8afda6610c130fe`;
+- relatório: `ok: true`, `paidSompi: 10000000000`, `sourceFromPool: true`;
+- registo público: `rounds/banana-2026-12-newpool`.
+
+As pools antigas `qzjc…` e `qzqcp…` estão abandonadas. Pagamentos novos usam a pool
+atual e a divisão 90/10. O verificador confirma o valor, o endereço assinado e que
+cada transação de pagamento tem uma entrada vinda da pool.
 
 ## Mainnet
 

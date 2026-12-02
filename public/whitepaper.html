@@ -59,7 +59,7 @@
       <p class="wp-subtitle">Publicação, recuperação e autoria de conteúdo digital sem confiar o ficheiro à blockchain.</p>
       <div class="wp-meta"><span>Versão 1.0</span><span>Novembro de 2026</span><span>Testnet-10</span><span>Piloto · Mainnet desativada</span></div>
 
-      <div class="wp-abstract"><strong>Resumo</strong><p>A Kaspa CellCloud é um protocolo experimental para publicar, versionar e recuperar conteúdo digital de forma verificável. O browser divide cada ficheiro em células de 128 KiB, codifica-as com Reed–Solomon 10+20 e distribui-as por nós de armazenamento independentes. Um manifesto SHA-256 liga nomes, tamanhos, hashes e provas Merkle. A rede Kaspa Testnet-10 regista o pagamento e o compromisso do manifesto, mas não armazena os bytes. Uma cadeia de mensagens KIP-5 assinada pelo autor resolve um link estável para a revisão ativa e autoriza UPDATE e ROLLBACK. O desenho separa assinatura, envio e confirmação, isola cada publicação numa origem própria e mantém o utilizador no controlo das chaves. Mainnet, retenção garantida, Proof of Retrievability e recompensas automáticas para operadores permanecem fora do âmbito desta versão.</p></div>
+      <div class="wp-abstract"><strong>Resumo</strong><p>A Kaspa CellCloud é um protocolo experimental para publicar, versionar e recuperar conteúdo digital de forma verificável. O browser divide cada ficheiro em células de 128 KiB, codifica-as com Reed–Solomon 10+20 e distribui-as por nós de armazenamento independentes. Um manifesto SHA-256 liga nomes, tamanhos, hashes e provas Merkle. A rede Kaspa Testnet-10 regista o pagamento e o compromisso do manifesto, mas não armazena os bytes. Uma cadeia de mensagens KIP-5 assinada pelo autor resolve um link estável para a revisão ativa e autoriza UPDATE e ROLLBACK. O desenho separa assinatura, envio e confirmação, isola cada publicação numa origem própria e mantém o utilizador no controlo das chaves. Mainnet, retenção garantida e recompensas automáticas permanecem fora do âmbito desta versão. O piloto inclui PoR por amostragem e rondas manuais com payout assinado.</p></div>
 
       <h2 id="pt-problem">1. O problema</h2>
       <p>A publicação na web depende hoje de servidores cuja disponibilidade, integridade e longevidade não são verificáveis pelo leitor. Um link pode deixar de responder porque o fornecedor encerrou, porque o domínio expirou ou porque o conteúdo foi alterado sem qualquer prova pública. As blockchains resolvem parte do problema de compromisso, mas não são um meio eficiente de guardar ficheiros: o custo, o tamanho dos blocos e a permanência do estado não foram desenhados para armazenamento de dados arbitrários.</p>
@@ -102,14 +102,14 @@
 
       <h2 id="pt-storage">5. Armazenamento, nós e replicação</h2>
       <p>Os nós CellCloud são operados de forma independente. Guardam células endereçadas por conteúdo, manifestos e recibos. Cada nó tem uma identidade Ed25519, uma quota de disco e uma lista explícita de origens autorizadas. Um nó público exige um endpoint WSS com TLS válido. Um nó privado corre em loopback e usa um token de operador local.</p>
-      <p>A replicação é opcional e configurada entre pares. Um nó pode replicar cópias completas para até três peers, com identidades fixadas. A replicação é assíncrona: a confirmação de um upload não é um acknowledgement de quórum entre nós. O piloto não implementa consenso global, resolução de conflitos entre operadores, retenção contratual ou Proof of Retrievability.</p>
+      <p>A replicação é opcional e configurada entre pares. Um nó pode replicar cópias completas para até três peers, com identidades fixadas. A replicação é assíncrona: a confirmação de um upload não é um acknowledgement de quórum entre nós. O piloto não implementa consenso global, resolução de conflitos entre operadores nem retenção contratual; inclui PoR por amostragem e um monitor agendado.</p>
       <div class="wp-note is-warning"><strong>Disponibilidade não é permanência</strong><p>Uma publicação abre enquanto existirem nós acessíveis com as células necessárias. A app verifica a disponibilidade, mas não promete retenção perpétua. O link estável e o manifesto continuam verificáveis; a sua abertura depende da rede de armazenamento.</p></div>
 
       <h2 id="pt-protocol">6. Protocolo de publicação</h2>
       <p>O protocolo é sequencial e cada passo tem uma consequência distinta:</p>
       <ol>
         <li><strong>Inspeção local.</strong> O browser lê o ficheiro e valida a estrutura do ZIP. Nada é enviado.</li>
-        <li><strong>Plano.</strong> O Deploy P2P calcula o plano pelo tamanho do ficheiro ou ZIP enviado. Nos Cofres, conta o envelope cifrado. Os limites de conteúdo expandido são verificados em separado. O preço, a taxa e a divisão 95/5 são apresentados.</li>
+        <li><strong>Plano.</strong> O Deploy P2P calcula o plano pelo tamanho do ficheiro ou ZIP enviado. Nos Cofres, conta o envelope cifrado. Os limites de conteúdo expandido são verificados em separado. O preço, a taxa e a divisão 90/10 são apresentados.</li>
         <li><strong>Codificação.</strong> O ficheiro é dividido e codificado em células. O manifesto e a raiz Merkle são calculados.</li>
         <li><strong>Upload e verificação.</strong> O nó guarda as células, confirma tamanho e hash e devolve provas. O conteúdo fica staged, não público.</li>
         <li><strong>Revisão e assinatura.</strong> O utilizador revê o plano e assina a transação na carteira. Assinar não envia.</li>
@@ -119,7 +119,7 @@
       </ol>
 
       <h2 id="pt-payments">7. Pagamentos e liquidação</h2>
-      <p>Os pagamentos usam tKAS de Testnet-10. A divisão é fixa: 95% para a pool, 5% para a tesouraria, mais a taxa de rede. O fee cap do piloto é 0,1 KAS. A transação inclui o compromisso do manifesto e é verificada independentemente pelo browser e pelo nó.</p>
+      <p>Os pagamentos usam tKAS de Testnet-10. A divisão é fixa: 90% para a pool, 10% para a plataforma, mais a taxa de rede. O fee cap do piloto é 0,1 KAS. A transação inclui o compromisso do manifesto e é verificada independentemente pelo browser e pelo nó.</p>
       <div class="wp-table-wrap"><table class="wp-table"><caption style="caption-side:top;text-align:left;padding:10px 12px;font:9px ui-monospace,monospace;color:var(--wp-muted);text-transform:uppercase;letter-spacing:1px">Planos de Deploy</caption><thead><tr><th>Plano</th><th>Limite</th><th>Preço</th></tr></thead><tbody><tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB</td></tr></tbody></table></div>
       <p>O UPDATE tem preços próprios: 10 tKAS até 100 MiB, 50 até 500 MiB, 100 até 1 GiB, 150 até 2 GiB e +50 por GiB adicional. Um ROLLBACK não pede novo pagamento. A pool é um endereço de teste: não é um contrato de remuneração automática dos operadores.</p>
 
@@ -162,19 +162,19 @@
       </tbody></table></div>
 
       <h2 id="pt-economics">12. Economia e incentivos</h2>
-      <p>O piloto tem preços por tamanho e uma divisão fixa 95/5, mas não tem ainda uma economia de armazenamento completa. Os 95% vão para um endereço de pool; não são distribuídos automaticamente pelos operadores. Não existe Proof of Retrievability, contrato de retenção, seguro, escrow ou mecanismo de penalização. A contribuição dos operadores é voluntária e a disponibilidade é observada, não garantida.</p>
+      <p>O piloto tem preços por tamanho e uma divisão fixa 90/10, mas não tem ainda uma economia de armazenamento completa. Os 90% vão para um endereço de pool e são distribuídos em rondas com provas PoR por amostragem e payout assinado. Não há retenção garantida, contrato, seguro, escrow ou mecanismo de penalização. A contribuição dos operadores é voluntária e a disponibilidade é observada, não garantida.</p>
       <p>Uma economia completa exige responder a três perguntas: como provar que um nó ainda guarda o conteúdo, como remunerar esse serviço de forma verificável e como resolver conflitos sem um operador central. Estas questões estão identificadas no roteiro e não são apresentadas como resolvidas.</p>
 
       <h2 id="pt-limits">13. Limitações e roteiro</h2>
       <ul>
         <li><strong>Mainnet desativada.</strong> Apenas Testnet-10; não há destinos mainnet auditados.</li>
         <li><strong>Sem auditoria independente.</strong> O codec, o SDK, o protocolo de autoria e os Cofres não foram auditados por terceiros.</li>
-        <li><strong>Sem retenção garantida.</strong> Não há PoR, contrato de armazenamento ou recompensa automática.</li>
+        <li><strong>Sem retenção garantida.</strong> Não há contrato de armazenamento ou recompensa automática; existe PoR por amostragem e rondas agendadas.</li>
         <li><strong>Sem validação WAN.</strong> Os testes principais correm em ambiente local; máquinas e redes independentes ainda não foram validadas.</li>
         <li><strong>Sem consenso global.</strong> A réplica é assíncrona e não há resolução de conflitos entre operadores.</li>
         <li><strong>Sem privacidade de metadados.</strong> Tamanho, carteira e existência do conteúdo são observáveis.</li>
       </ul>
-      <p>O roteiro inclui auditoria, PoR, incentivos, retenção, resolução de conflitos, validação WAN, melhoria da experiência móvel e preparação de mainnet. Nenhum destes itens deve ser inferido como concluído a partir deste documento.</p>
+      <p>O roteiro inclui auditoria independente, cobertura PoR contínua, escrow, incentivos, retenção, resolução de conflitos, validação WAN, melhoria da experiência móvel e preparação de mainnet. Nenhum destes itens deve ser inferido como concluído a partir deste documento.</p>
 
       <h2 id="pt-conclusion">14. Conclusão</h2>
       <p>A CellCloud demonstra uma separação viável entre armazenamento verificável e liquidação na Kaspa. O ficheiro não precisa de entrar na blockchain para ser verificável; o compromisso e o pagamento podem estar on-chain, enquanto os bytes permanecem numa rede de nós. A autoria assinada acrescenta uma noção de continuidade: o mesmo link pode evoluir por revisões sem perder a raiz original.</p>
@@ -199,7 +199,7 @@
         <div><strong>Faixa</strong><span>1,25 MiB</span></div>
         <div><strong>Código</strong><span>Reed–Solomon 10+20</span></div>
         <div><strong>Confirmações</strong><span>10 blocos</span></div>
-        <div><strong>Divisão</strong><span>95% pool · 5% tesouraria</span></div>
+        <div><strong>Divisão</strong><span>90% pool · 10% plataforma</span></div>
         <div><strong>Fee cap</strong><span>0,1 KAS</span></div>
         <div><strong>Upload</strong><span>5 GiB</span></div>
         <div><strong>Cofres</strong><span>500 MiB</span></div>
@@ -215,7 +215,7 @@
       <p class="wp-subtitle">Publishing, retrieving and authoring digital content without handing the file to a blockchain.</p>
       <div class="wp-meta"><span>Version 1.0</span><span>November 2026</span><span>Testnet-10</span><span>Pilot · Mainnet disabled</span></div>
 
-      <div class="wp-abstract"><strong>Abstract</strong><p>Kaspa CellCloud is an experimental protocol for publishing, versioning and retrieving digital content verifiably. The browser splits each file into 128 KiB cells, encodes them with Reed–Solomon 10+20 and distributes them across independent storage nodes. A SHA-256 manifest binds names, sizes, hashes and Merkle proofs. The Kaspa Testnet-10 network records the payment and the manifest commitment, but does not store the bytes. A chain of KIP-5 messages signed by the author resolves a stable link to the active revision and authorises UPDATE and ROLLBACK. The design separates signature, submission and confirmation, isolates every publication on its own origin, and keeps the user in control of the keys. Mainnet, guaranteed retention, Proof of Retrievability and automatic operator rewards remain outside this version’s scope.</p></div>
+      <div class="wp-abstract"><strong>Abstract</strong><p>Kaspa CellCloud is an experimental protocol for publishing, versioning and retrieving digital content verifiably. The browser splits each file into 128 KiB cells, encodes them with Reed–Solomon 10+20 and distributes them across independent storage nodes. A SHA-256 manifest binds names, sizes, hashes and Merkle proofs. The Kaspa Testnet-10 network records the payment and the manifest commitment, but does not store the bytes. A chain of KIP-5 messages signed by the author resolves a stable link to the active revision and authorises UPDATE and ROLLBACK. The design separates signature, submission and confirmation, isolates every publication on its own origin, and keeps the user in control of the keys. Mainnet, guaranteed retention and automatic operator rewards remain outside this version's scope; the pilot includes sampled PoR and manual rounds with a signed payout.</p></div>
 
       <h2 id="en-problem">1. The problem</h2>
       <p>Publishing on the web still depends on servers whose availability, integrity and longevity the reader cannot verify. A link may stop responding because the provider closed, the domain expired, or the content changed without any public proof. Blockchains solve part of the commitment problem, but they are not an efficient medium for storing files: cost, block size and state permanence were not designed for arbitrary data.</p>
@@ -258,14 +258,14 @@
 
       <h2 id="en-storage">5. Storage, nodes and replication</h2>
       <p>CellCloud nodes are independently operated. They store content-addressed cells, manifests and receipts. Each node has an Ed25519 identity, a disk quota and an explicit origin allowlist. A public node requires a WSS endpoint with a valid TLS certificate. A private node runs on loopback and uses a local operator token.</p>
-      <p>Replication is optional and configured between peers. A node can replicate full copies to up to three peers with pinned identities. Replication is asynchronous: an upload confirmation is not a quorum acknowledgement between nodes. The pilot has no global consensus, cross-operator conflict resolution, contractual retention or Proof of Retrievability.</p>
+      <p>Replication is optional and configured between peers. A node can replicate full copies to up to three peers with pinned identities. Replication is asynchronous: an upload confirmation is not a quorum acknowledgement between nodes. The pilot has no global consensus, cross-operator conflict resolution or contractual retention; it includes sampled PoR and a scheduled monitor.</p>
       <div class="wp-note is-warning"><strong>Availability is not permanence</strong><p>A publication opens while reachable nodes hold the required cells. The app checks availability, but does not promise perpetual retention. The stable link and manifest remain verifiable; opening them depends on the storage network.</p></div>
 
       <h2 id="en-protocol">6. Publication protocol</h2>
       <p>The protocol is sequential and every step has a distinct consequence:</p>
       <ol>
         <li><strong>Local inspection.</strong> The browser reads the file and validates ZIP structure. Nothing is uploaded.</li>
-        <li><strong>Tier.</strong> P2P Deploy uses the uploaded file or ZIP size. Vaults use the encrypted envelope size. Expanded content limits are checked separately. Price, fee and the 95/5 split are shown.</li>
+        <li><strong>Tier.</strong> P2P Deploy uses the uploaded file or ZIP size. Vaults use the encrypted envelope size. Expanded content limits are checked separately. Price, fee and the 90/10 split are shown.</li>
         <li><strong>Encoding.</strong> The file is split and encoded into cells. The manifest and Merkle root are computed.</li>
         <li><strong>Upload and verification.</strong> The node stores cells, confirms size and hash, and returns proofs. Content remains staged, not public.</li>
         <li><strong>Review and signature.</strong> The user reviews the plan and signs the transaction in the wallet. Signing does not submit.</li>
@@ -275,7 +275,7 @@
       </ol>
 
       <h2 id="en-payments">7. Payments and settlement</h2>
-      <p>Payments use Testnet-10 tKAS. The split is fixed: 95% to the pool, 5% to the treasury, plus the network fee. The pilot fee cap is 0.1 KAS. The transaction includes the manifest commitment and is independently verified by the browser and the node.</p>
+      <p>Payments use Testnet-10 tKAS. The split is fixed: 90% to the pool, 10% to the platform, plus the network fee. The pilot fee cap is 0.1 KAS. The transaction includes the manifest commitment and is independently verified by the browser and the node.</p>
       <div class="wp-table-wrap"><table class="wp-table"><caption style="caption-side:top;text-align:left;padding:10px 12px;font:9px ui-monospace,monospace;color:var(--wp-muted);text-transform:uppercase;letter-spacing:1px">Deploy tiers</caption><thead><tr><th>Tier</th><th>Limit</th><th>Price</th></tr></thead><tbody><tr><td>Micro</td><td>5 MiB</td><td>50 tKAS</td></tr><tr><td>Standard</td><td>50 MiB</td><td>100 tKAS</td></tr><tr><td>Heavy</td><td>500 MiB</td><td>250 tKAS</td></tr><tr><td>Super Heavy</td><td>1 GiB</td><td>500 tKAS</td></tr><tr><td>Enterprise</td><td>2 GiB</td><td>800 tKAS</td></tr><tr><td>Enterprise Plus</td><td>5 GiB</td><td>800 + 200/GiB</td></tr></tbody></table></div>
       <p>UPDATE has its own pricing: 10 tKAS up to 100 MiB, 50 up to 500 MiB, 100 up to 1 GiB, 150 up to 2 GiB and +50 per additional GiB. ROLLBACK requests no new payment. The pool is a test address: it is not an automatic operator-reward contract.</p>
 
@@ -318,19 +318,19 @@
       </tbody></table></div>
 
       <h2 id="en-economics">12. Economics and incentives</h2>
-      <p>The pilot has size-based pricing and a fixed 95/5 split, but not a complete storage economy. The 95% go to a pool address; they are not automatically distributed to operators. There is no Proof of Retrievability, retention contract, insurance, escrow or penalty mechanism. Operator contribution is voluntary and availability is observed, not guaranteed.</p>
+      <p>The pilot has size-based pricing and a fixed 90/10 split, but not a complete storage economy. The 90% go to a pool address and are distributed in rounds with sampled PoR proofs and a signed payout. There is no guaranteed retention, contract, insurance, escrow or penalty mechanism. Operator contribution is voluntary and availability is observed, not guaranteed.</p>
       <p>A complete economy must answer three questions: how to prove that a node still holds the content, how to reward that service verifiably and how to resolve conflicts without a central operator. These questions are on the roadmap and are not presented as solved.</p>
 
       <h2 id="en-limits">13. Limitations and roadmap</h2>
       <ul>
         <li><strong>Mainnet disabled.</strong> Testnet-10 only; there are no audited mainnet destinations.</li>
         <li><strong>No independent audit.</strong> The codec, SDK, authorship protocol and Vaults have not been reviewed by third parties.</li>
-        <li><strong>No guaranteed retention.</strong> There is no PoR, storage contract or automatic reward.</li>
+        <li><strong>No guaranteed retention.</strong> There is no storage contract or automatic reward; sampled PoR and scheduled rounds exist.</li>
         <li><strong>No WAN validation.</strong> Main tests run locally; independent machines and networks have not been validated.</li>
         <li><strong>No global consensus.</strong> Replication is asynchronous and there is no cross-operator conflict resolution.</li>
         <li><strong>No metadata privacy.</strong> Size, wallet and existence of content are observable.</li>
       </ul>
-      <p>The roadmap includes audit, PoR, incentives, retention, conflict resolution, WAN validation, mobile improvements and mainnet preparation. None of these items should be inferred as complete from this document.</p>
+      <p>The roadmap includes an independent audit, continuous PoR coverage, escrow, incentives, retention, conflict resolution, WAN validation, mobile improvements and mainnet preparation. None of these items should be inferred as complete from this document.</p>
 
       <h2 id="en-conclusion">14. Conclusion</h2>
       <p>CellCloud demonstrates a viable separation between verifiable storage and Kaspa settlement. A file does not need to enter the blockchain to be verifiable; the commitment and payment can be on-chain while bytes remain in a node network. Signed authorship adds a notion of continuity: the same link can evolve through revisions without losing the original root.</p>
@@ -355,7 +355,7 @@
         <div><strong>Stripe</strong><span>1.25 MiB</span></div>
         <div><strong>Code</strong><span>Reed–Solomon 10+20</span></div>
         <div><strong>Confirmations</strong><span>10 blocks</span></div>
-        <div><strong>Split</strong><span>95% pool · 5% treasury</span></div>
+        <div><strong>Split</strong><span>90% pool · 10% platform</span></div>
         <div><strong>Fee cap</strong><span>0.1 KAS</span></div>
         <div><strong>Upload</strong><span>5 GiB</span></div>
         <div><strong>Vaults</strong><span>500 MiB</span></div>
