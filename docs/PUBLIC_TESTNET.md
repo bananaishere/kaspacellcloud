@@ -165,7 +165,7 @@ A node can be active for reads without accepting writes.
 
 Deploy can distribute cells directly when at least two public upload nodes
 advertise support and can accept the file. Update a Windows operator to
-`windows-testnet.17` or update the terminal node from its corresponding release.
+`windows-testnet.31` or update the terminal node from its corresponding release.
 Keep the existing data directory, public identity and upload setting. No peer
 pairing is required for this upload path. The review shows the actual number of
 participants, or that the initial upload went to one node. Wallet storage
@@ -183,7 +183,7 @@ to the operator.
 After payment confirmation, open **Vaults** in the same browser and unlock
 with the original wallet and password. The receipt stays in this browser.
 The pilot uses one compatible node per vault, without a public explorer
-link. Use Windows `windows-testnet.17` or the updated terminal node to
+link. Use Windows `windows-testnet.31` or the updated terminal node to
 accept new encrypted vaults. Existing local vaults use their original
 storage and opening flow.
 
@@ -217,7 +217,7 @@ In the public node JSON, add `https://kaspacell.cloud` to `origins` and
 The viewer template grants read-only access to published sites. Keep any previous
 origins you still use. The WSS endpoint, node ID, storage directory and GitHub
 registration stay the same. With the Windows installer, stop and exit the old
-app, install `windows-testnet.17`, then start the public node with the same storage
+app, install `windows-testnet.31`, then start the public node with the same storage
 folder.
 
 ## Em português

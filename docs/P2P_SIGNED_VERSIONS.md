@@ -166,7 +166,7 @@ Deploy mantém os escalões existentes. UPDATE usa o tamanho do novo ficheiro:
 | Acima de 1 até 2 GiB | 150 tKAS |
 | Acima de 2 até 5 GiB | +50 tKAS por GiB adicional iniciado |
 
-Mantêm-se 95% para a pool e 5% para a tesouraria testnet configurada, com taxa
+Mantêm-se 90% para a pool e 10% para a tesouraria testnet configurada, com taxa
 de rede separada. O pagamento de UPDATE inclui o identificador da aplicação,
 raiz original, versão anterior, autor e revisão seguinte no payload verificado.
 O peer calcula o contexto e verifica o pagamento independentemente do browser.
