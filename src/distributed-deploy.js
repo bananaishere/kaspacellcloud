@@ -27,11 +27,12 @@ export function createDistributedDeploy({connectionRef,origin,primary,makePeer=o
    return peer;
   }catch(error){peer.close();throw error;}
  }
- async function choose(candidates,size){
+ async function choose(candidates,size,{preferred=[]}={}){
   const first=primary();
   const result=first&&canDistribute(first,size)?[{url:first.url,nodeId:first.hello.nodeId}]:[];
   const hosts=new Set(result.map(peer=>new URL(peer.url).hostname));
-  for(const descriptor of candidates.slice(0,16)){
+  const pool=preferred.length?candidates.filter(candidate=>preferred.includes(candidate.nodeId)):candidates;
+  for(const descriptor of pool.slice(0,16)){
    if(descriptor.cellPlacementVersion!==1||!publicPeerRecord({...descriptor,network:'testnet-10'})||hosts.has(new URL(descriptor.url).hostname)||
       descriptor.nodeId===first?.hello.nodeId||result.some(peer=>peer.nodeId===descriptor.nodeId))continue;
    try{
