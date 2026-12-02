@@ -21,6 +21,6 @@ export function PorStatus({report,busy,onCheck}) {
     <button type="button" disabled={busy} onClick={onCheck}>{t('Verificar amostra PoR','Check PoR sample')}</button>
     {report?.verified>0&&<button type="button" className="secondary" onClick={downloadEvidence}>{t('Exportar evidência PoR','Export PoR evidence')}</button>}
     {report?.verified>0&&<p className="muted">{t('A exportação contém os recibos assinados da amostra. É evidência local para uma futura fase de recompensas; não é um pagamento nem um escrow.','The export contains the signed sample receipts. It is local evidence for a future rewards phase; it is not a payment or an escrow.')}</p>}
-    {report&&<details><summary>{t('Detalhes do PoR','PoR details')}</summary>{report.nodes.map(node=><p key={node.nodeId+node.url}>{node.url} · {node.verified?t('amostra verificada','sample verified'):t('sem amostra recente','no recent sample')}{node.samples!==undefined?' · '+node.samples+' '+t('células','cells'):''}{node.error?' · '+node.error:''}</p>)}</details>}
+    {report&&<details><summary>{t('Detalhes do PoR','PoR details')}</summary>{report.nodes.map(node=><p key={node.nodeId+node.url}>{node.url} · {node.verified?t('amostra verificada','sample verified'):t('sem amostra recente','no recent sample')}{node.samples!==undefined?' · '+node.samples+' '+t('células','cells'):''}{node.error?' · '+(node.error==='UPLOAD_AUTHORIZATION_REQUIRED'?t('o nó precisa de atualização para PoR','the node needs a PoR update'):node.error):''}</p>)}</details>}
   </section>;
 }
