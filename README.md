@@ -126,3 +126,8 @@ A suite cobre checkout, carteiras, versões assinadas, reconstrução, Cofres, e
 ## Estado
 
 Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, KASorbit, Vitrine e provas de retenção datadas estão implementados e testados localmente. Mainnet, retenção garantida, PoR contínuo, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
+
+## Licença
+
+MIT. Ver [LICENSE](LICENSE). Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md).
+
