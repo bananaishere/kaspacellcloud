@@ -20,7 +20,7 @@ test('English consent keeps signing separate from explicit testnet broadcast and
   assert.equal(translate('Enviar na testnet-10','en'),'Send on testnet-10');
   assert.match(translate('Confirmei os valores, os destinos e o manifesto. Assinar não confirma nem envia um pagamento.','en'),/does not confirm or send a payment/);
   assert.match(translate('Confirmo enviar estes KAS de teste na testnet-10, para os destinos acima, com a taxa apresentada.','en'),/confirm sending these test KAS/);
-  for(const value of ['100.00000000 KAS','0.00282800 KAS','87970df486a1ad24d05502c14e48f115dba461d573e7960ccf61288180e2fa69','kaspatest:qzjcjy6emyjjayp44tqzdaflqja54ckxkqrcvwfejqyhgpkq8ukj6hmdrrqa2'])assert.equal(translate(value,'en'),value);
+  for(const value of ['100.00000000 KAS','0.00282800 KAS','87970df486a1ad24d05502c14e48f115dba461d573e7960ccf61288180e2fa69','kaspatest:qq33w2hqc6te7t90vry9n2l4lylz8ktpp96tvn806hqccxjusgnzzdp9l4z38'])assert.equal(translate(value,'en'),value);
   assert.equal(translate('Preparar revisão testnet','pt'),'Preparar revisão testnet');
   assert.equal(translate('Copiar dados','en'),'Copy data');
 });

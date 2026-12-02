@@ -84,9 +84,9 @@ As recompensas em Testnet são um ensaio, não rendimento:
 contratual, uma taxa fixa nem a garantia de que a ronda acontece.
 
 A pool Testnet-10 atual é
-`kaspatest:qzjcjy6emyjjayp44tqzdaflqja54ckxkqrcvwfejqyhgpkq8ukj6hmdrrqa2`.
+`kaspatest:qq33w2hqc6te7t90vry9n2l4lylz8ktpp96tvn806hqccxjusgnzzdp9l4z38`.
 O saldo pode ser consultado em
-`https://api-tn10.kaspa.org/addresses/kaspatest:qzjcjy6emyjjayp44tqzdaflqja54ckxkqrcvwfejqyhgpkq8ukj6hmdrrqa2/balance`.
+`https://api-tn10.kaspa.org/addresses/kaspatest:qq33w2hqc6te7t90vry9n2l4lylz8ktpp96tvn806hqccxjusgnzzdp9l4z38/balance`.
 
 ## Primeira ronda
 
