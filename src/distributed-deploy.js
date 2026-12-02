@@ -1,13 +1,14 @@
 import {PeerClient} from './peer-client.js';
 import {createUploadAccess} from './upload-access-client.js';
 import {publicPeerRecord} from './public-testnet.js';
+import {paymentContext} from '../protocol/network.js';
 import {canonicalJson} from '../protocol/integrity.js';
 import {verifyPlacementReceipts} from '../protocol/cell-placement.js';
 import {verifyRecoveredReceipt} from './peer-recovery.js';
 
 function canDistribute(peer,size){
  return peer.trusted&&peer.socket&&peer.network==='testnet-10'&&new URL(peer.url).protocol==='wss:'&&
-  peer.hello.cellPlacementVersion===1&&peer.hello.writesEnabled&&peer.hello.publicUploads?.enabled&&
+  peer.hello.cellPlacementVersion===1&&peer.hello.paymentContext===paymentContext(peer.network)&&peer.hello.writesEnabled&&peer.hello.publicUploads?.enabled&&
   size<=peer.hello.publicUploads.maxFileBytes;
 }
 
