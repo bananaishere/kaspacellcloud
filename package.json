@@ -14,7 +14,9 @@
     "preview": "node serve.mjs",
     "lab": "node lab/server.mjs",
     "test": "node --test lab/test/lab.test.mjs test/*.test.mjs",
-    "test:http": "node lab/test/verify-http.mjs"
+    "test:http": "node lab/test/verify-http.mjs",
+    "update-check": "node scripts/update-check.mjs",
+    "update-manifest": "node scripts/update-manifest.mjs"
   },
   "engines": {
     "node": "24.x"
