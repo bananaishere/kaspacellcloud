@@ -25,3 +25,10 @@ test('historical recovery still rejects changed accounts, unsigned receipts, mod
  assert.throws(()=>verifyRecoveredReceipt({...restored,signedJson:null},record,wallet));
  const changed=JSON.parse(restored.signedJson);changed.outputs[0].value='1';assert.throws(()=>verifyRecoveredReceipt({...restored,signedJson:JSON.stringify(changed)},record,wallet));
 });
+test('historical 95/5 receipts remain readable after the 90/10 change',async()=>{
+ const {restored,record,wallet}=await fixture(),plan=restored.plan,total=BigInt(plan.totalSompi);
+ plan.split='95/5';plan.treasurySompi=String(total*5n/100n);plan.poolSompi=String(total-BigInt(plan.treasurySompi));
+ for(const [target,field] of [[plan,'unsignedJson'],[restored,'signedJson']]){const tx=JSON.parse(target[field]);tx.outputs[0].value=plan.treasurySompi;tx.outputs[1].value=plan.poolSompi;target[field]=JSON.stringify(tx);}
+ const result=verifyRecoveredReceipt(restored,record,wallet);
+ assert.equal(result.expected.split,'95/5');
+});

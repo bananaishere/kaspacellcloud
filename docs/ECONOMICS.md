@@ -88,6 +88,18 @@ A pool Testnet-10 atual é
 O saldo pode ser consultado em
 `https://api-tn10.kaspa.org/addresses/kaspatest:qzjcjy6emyjjayp44tqzdaflqja54ckxkqrcvwfejqyhgpkq8ukj6hmdrrqa2/balance`.
 
+## Primeira ronda
+
+Em 2 de dezembro de 2026, a primeira ronda Testnet-10 pagou **100 tKAS** ao nó
+Banana depois de duas provas PoR:
+
+- transação `3265f350efb1bf13679d951831f1926d3d9a815c0b971264a4c25e500bb2d433`;
+- relatório: `ok: true`, `paidSompi: 10000000000`;
+- registo público no repositório do nó: `rounds/banana-2026-12`;
+
+A ronda usou `qzqcp…` como pool de financiamento. A pool predefinida da app
+continua `qzjc…` até à migração com compatibilidade para registos antigos.
+
 ## Mainnet
 
 A mesma divisão 90/10 e a mesma tabela destinam-se à mainnet. Os pagamentos

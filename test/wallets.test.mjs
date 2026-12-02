@@ -134,5 +134,10 @@ test('independent browser review rejects modified prices, recipients, funding, p
   oldSplit.treasurySompi=String(BigInt(oldSplit.totalSompi)*3n/100n);oldSplit.poolSompi=String(BigInt(oldSplit.totalSompi)-BigInt(oldSplit.treasurySompi));
   oldTx.outputs[0].value=oldSplit.treasurySompi;oldTx.outputs[1].value=oldSplit.poolSompi;oldSplit.unsignedJson=JSON.stringify(oldTx);
   assert.throws(()=>verifyPaymentReview(oldSplit,expected));
+  const legacy=fixture(),legacyTx=JSON.parse(legacy.unsignedJson);
+  legacy.split='95/5';legacy.treasurySompi=String(BigInt(legacy.totalSompi)*5n/100n);legacy.poolSompi=String(BigInt(legacy.totalSompi)-BigInt(legacy.treasurySompi));
+  legacyTx.outputs[0].value=legacy.treasurySompi;legacyTx.outputs[1].value=legacy.poolSompi;legacy.unsignedJson=JSON.stringify(legacyTx);
+  assert.equal(verifyPaymentReview(legacy,{...expected,split:'95/5'}).verified,true);
+  assert.throws(()=>verifyPaymentReview(legacy,expected));
   for(const mutate of [p=>p.tier='UPDATE',p=>p.expiresAt=0,p=>p.networkId='mainnet',p=>p.poolAddress=address,p=>p.totalSompi='1',p=>{const tx=JSON.parse(p.unsignedJson);tx.outputs.push(tx.outputs[0]);p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.payload='';p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.inputs[0].utxo.scriptPublicKey='000051';p.unsignedJson=JSON.stringify(tx);},p=>p.signInputs[0].sighashType=2]){const plan=fixture();mutate(plan);assert.throws(()=>verifyPaymentReview(plan,expected));}
 });

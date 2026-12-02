@@ -18,6 +18,13 @@ export function verifyRecoveredReceipt(restored,record,wallet){
   if(prior.manifestId!==update.previousManifestId||prior.revision+1!==update.revision||canonicalJson(update)!==canonicalJson(record.update))throw Error('UPDATE_CONTEXT_CHANGED');
  }else if(record.update)throw Error('UPDATE_CONTEXT_CHANGED');
  const expected={address:record.address,manifestId:record.id,sizeBytes:metadata.sizeBytes,tier:update?'UPDATE':recommendedTier(metadata.sizeBytes),treasuryAddress:NETWORKS[record.network].treasury,poolAddress:NETWORKS[record.network].pool,...(update?{updateIntent:update}:{})};
+ if(restored.plan&&restored.plan.totalSompi&&restored.plan.treasurySompi){
+  const total=BigInt(restored.plan.totalSompi),treasury=BigInt(restored.plan.treasurySompi);
+  const split=restored.plan.split||(total>0n&&treasury*100n/total===5n?'95/5':'90/10');
+  expected.split=split;
+  expected.treasuryAddress=restored.plan.treasuryAddress||expected.treasuryAddress;
+  expected.poolAddress=restored.plan.poolAddress||expected.poolAddress;
+ }
  if(restored.plan){
   // Expiry protects NEW approvals/submissions, not read-only history. Validate
   // historical transaction fields with a temporary clock window; never return
