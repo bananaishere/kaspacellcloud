@@ -18,7 +18,7 @@ publicErrors.add('INVALID_STORAGE_RECEIPT');
 for(const code of ['INVALID_CELL_PLACEMENT','CELL_PLACEMENT_UNAVAILABLE','CELL_PLACEMENT_CHANGED','CELL_ASSIGNED_TO_ANOTHER_NODE','PLACEMENT_RECEIPTS_REQUIRED','INVALID_PLACEMENT_RECEIPT','PLACEMENT_COORDINATOR_REQUIRED','INVALID_PLACEMENT_HEAD','REPLICA_PARTIAL_STORAGE'])publicErrors.add(code);
 publicErrors.add('ROLLBACK_TARGET_NOT_IN_HISTORY');
 publicErrors.add('RECOVERY_VERIFICATION_ONLY');
-for(const code of ['PUBLIC_UPLOADS_DISABLED','PUBLIC_UPLOADS_TESTNET_ONLY','UPLOAD_SIGNATURE_INVALID','INVALID_UPLOAD_CHALLENGE','UPLOAD_CHALLENGE_CONTEXT_CHANGED','UPLOAD_OWNER_REQUIRED','UPLOAD_SESSION_EXPIRED','UPLOAD_AUTH_RATE_LIMIT','PUBLIC_UPLOAD_SIZE_LIMIT','PUBLIC_UPLOAD_PENDING_LIMIT','PUBLIC_UPLOAD_PENDING_BYTES_LIMIT'])publicErrors.add(code);
+for(const code of ['PUBLIC_UPLOADS_DISABLED','PUBLIC_UPLOADS_TESTNET_ONLY','UPLOAD_SIGNATURE_INVALID','INVALID_UPLOAD_CHALLENGE','UPLOAD_CHALLENGE_EXPIRED','UPLOAD_CHALLENGE_WALLET_MISMATCH','UPLOAD_CHALLENGE_CONTEXT_CHANGED','UPLOAD_OWNER_REQUIRED','UPLOAD_SESSION_EXPIRED','UPLOAD_AUTH_RATE_LIMIT','PUBLIC_UPLOAD_SIZE_LIMIT','PUBLIC_UPLOAD_PENDING_LIMIT','PUBLIC_UPLOAD_PENDING_BYTES_LIMIT'])publicErrors.add(code);
 export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],viewerOrigins=[],tls,log=()=>{}}){
  const replicas=new ReplicaData(store);let authWindow=0,authCount=0;
  const allowed=new Set(origins.map(origin=>{const parsed=new URL(origin);if(parsed.origin!==origin||parsed.username||parsed.password||!['https:','http:'].includes(parsed.protocol)||parsed.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw Error('INVALID_ALLOWED_ORIGIN');return origin;}));
@@ -73,7 +73,7 @@ export async function startPeerServer({store,host='127.0.0.1',port=0,origins=[],
        if(readOnly||!store.publicUploads.enabled||store.recoveryReadOnly||!store.rpc)throw Error('PUBLIC_UPLOADS_DISABLED');
        if(++authAttempts>8)throw Error('UPLOAD_AUTH_RATE_LIMIT');
        if(store.now()-authWindow>=60000){authWindow=store.now();authCount=0;}if(++authCount>64)throw Error('UPLOAD_AUTH_RATE_LIMIT');
-       const now=store.now(),body={protocol:'cellcloud-upload-access',version:1,networkId:store.network,nodeId:store.nodeId,origin,address:args.address,author_pubkey:args.author_pubkey,policy:store.publicUploads,issuedAt:now,expiresAt:now+120000,nonce:randomBytes(32).toString('hex')};
+       const now=store.now(),body={protocol:'cellcloud-upload-access',version:1,networkId:store.network,nodeId:store.nodeId,origin,address:args.address,author_pubkey:args.author_pubkey,policy:store.publicUploads,issuedAt:now,expiresAt:now+300000,nonce:randomBytes(32).toString('hex')};
        const challenge={body,message:uploadAdmissionMessage(body)};verifyUploadChallenge(challenge,{nodeId:store.nodeId,origin,address:args.address,author_pubkey:args.author_pubkey},{now});uploadChallenge=challenge;result=uploadChallenge;
       }
       else if(request.operation==='uploadAuth'){
