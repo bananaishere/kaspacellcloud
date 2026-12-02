@@ -6,9 +6,9 @@ const address=n=>new sdk.PrivateKey(n.repeat(32)).toPublicKey().toAddress('testn
 const publication={id:manifestId,recommendedTier:'MICRO',sizeBytes:1000,url:'http://'+manifestId.slice(0,32)+'.localhost:6071/'};
 const config={rpcConfigured:true,destinationsConfigured:true,treasuryAddress:treasury,poolAddress:pool};
 function plan(){return {...prepareTestnetPayment({networkId:'testnet-10',address:owner,treasuryAddress:treasury,poolAddress:pool,manifestId,tier:'MICRO',virtualDaaScore:'100',utxos:[{outpoint:{transactionId:'11'.repeat(32),index:0},amount:'100000000000',scriptPublicKey:sdk.payToAddressScript(owner).toJSON(),blockDaaScore:'10',isCoinbase:false}]}),mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:'PUBLISH',manifestId,tier:'MICRO',sizeBytes:1000}};}
-test('linked Deploy prepares exactly the stored publication and 95/5 review without requesting signing or broadcast',async()=>{
+test('linked Deploy prepares exactly the stored publication and 90/10 review without requesting signing or broadcast',async()=>{
   const calls=[],connection={async current(){return {address:owner,network:'testnet-10'};},signReview(){assert.fail('MUST_NOT_SIGN');}},request=async(route,expected)=>{calls.push(route);assert.equal(expected.manifestId,manifestId);assert.equal(expected.tier,'MICRO');return plan();};
-  const result=await prepareLinkedPayment({connection,request,publication,config});assert.deepEqual(calls,['kaspa/prepare']);assert.equal(result.plan.treasurySompi,'250000000');assert.equal(result.plan.poolSompi,'4750000000');
+  const result=await prepareLinkedPayment({connection,request,publication,config});assert.deepEqual(calls,['kaspa/prepare']);assert.equal(result.plan.treasurySompi,'500000000');assert.equal(result.plan.poolSompi,'4500000000');
 });
 test('treasury and pool accounts cannot prepare a payment: explain the recipient collision before requesting a transaction',async()=>{
   for(const address of [treasury,pool]){

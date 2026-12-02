@@ -5,11 +5,11 @@ import {sdk as k,prepareTestnetPayment,validateSignedPaymentShape,validateSigned
 const key=new k.PrivateKey('01'.repeat(32)),address=key.toPublicKey().toAddress('testnet').toString();
 const treasuryAddress=new k.PrivateKey('02'.repeat(32)).toPublicKey().toAddress('testnet').toString(),poolAddress=new k.PrivateKey('03'.repeat(32)).toPublicKey().toAddress('testnet').toString();
 const args={networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId:'ab'.repeat(32),tier:'STANDARD',virtualDaaScore:'100',utxos:[{outpoint:{transactionId:'11'.repeat(32),index:0},amount:'100000000000',scriptPublicKey:k.payToAddressScript(address).toJSON(),blockDaaScore:'10',isCoinbase:false}]};
-test('Kaspa WASM: all four tiers, exact 5/95 outputs, content commitment and integer accounting',()=>{
+test('Kaspa WASM: all four tiers, exact 10/90 outputs, content commitment and integer accounting',()=>{
   for(const [tier,total] of Object.entries({MICRO:50,STANDARD:100,HEAVY:250,UPDATE:10})){
     const plan=prepareTestnetPayment({...args,tier}),tx=k.Transaction.deserializeFromSafeJSON(plan.unsignedJson);
     assert.equal(plan.totalSompi,String(BigInt(total)*100000000n));assert.equal(BigInt(plan.treasurySompi)+BigInt(plan.poolSompi),BigInt(plan.totalSompi));
-    assert.equal(BigInt(plan.treasurySompi),BigInt(total)*5000000n);assert.equal(BigInt(plan.poolSompi),BigInt(total)*95000000n);
+    assert.equal(BigInt(plan.treasurySompi),BigInt(total)*10000000n);assert.equal(BigInt(plan.poolSompi),BigInt(total)*90000000n);
     assert.equal(tx.outputs[0].value,BigInt(plan.treasurySompi));assert.equal(tx.outputs[1].value,BigInt(plan.poolSompi));assert.equal(tx.outputs[2].value,BigInt(plan.changeSompi));
     assert.equal(tx.outputs.reduce((n,o)=>n+o.value,0n)+BigInt(plan.feeSompi),100000000000n);
     assert.equal(JSON.parse(Buffer.from(tx.payload,'hex').toString()).manifest,args.manifestId);assert.ok(BigInt(plan.mass)>0n);assert.equal(plan.chainVerified,false);assert.equal(plan.broadcastEnabled,false);

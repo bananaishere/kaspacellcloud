@@ -64,7 +64,7 @@ A disponibilidade é observada a partir do browser. Estar online não prova rete
 | Enterprise | 2 GiB | 800 tKAS |
 | Enterprise Plus | 5 GiB | 800 + 200/GiB |
 
-Divisão fixa: **95% para a pool · 5% para a tesouraria**, mais a taxa de rede. A pool é um endereço de teste; **não paga automaticamente aos operadores**.
+Divisão fixa: **90% para a pool · 10% para a plataforma**, mais a taxa de rede. A pool é distribuída por rondas com provas PoR; **não paga automaticamente aos operadores**.
 
 ## Carteiras
 

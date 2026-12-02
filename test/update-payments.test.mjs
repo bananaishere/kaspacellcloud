@@ -18,9 +18,9 @@ function fixture(){
   const review=new TestnetReview({rpc:{url:'ws://127.0.0.1',async snapshot(){return snapshot;}},storage:{async manifest(){return manifest;}},treasuryAddress,poolAddress,updatePolicy:args=>updateBilling({...args,apps:[app],receipts:base})});
   return {app,base,intent,manifest,snapshot,review,args:{address,manifestId:next,tier:'UPDATE',updateIntent:intent}};
 }
-test('paid UPDATE binds owner, current parent and revision; review independently checks the exact 10 and 95/5 outputs',async()=>{
+test('paid UPDATE binds owner, current parent and revision; review independently checks the exact 10 and 90/10 outputs',async()=>{
   const f=fixture(),plan=await f.review.prepare(f.args),expected={address,manifestId:next,tier:'UPDATE',sizeBytes:123,treasuryAddress,poolAddress,updateIntent:f.intent};
-  assert.equal(plan.totalSompi,'1000000000');assert.equal(plan.treasurySompi,'50000000');assert.equal(plan.poolSompi,'950000000');
+  assert.equal(plan.totalSompi,'1000000000');assert.equal(plan.treasurySompi,'100000000');assert.equal(plan.poolSompi,'900000000');
   assert.equal(verifyPaymentReview(plan,expected).verified,true);
   assert.throws(()=>verifyPaymentReview(plan,{...expected,updateIntent:{...f.intent,revision:3}}),/UPDATE_CONTEXT_CHANGED/);
   const signed=sdk.signTransaction(sdk.Transaction.deserializeFromSafeJSON(plan.unsignedJson),[key],true).serializeToSafeJSON();
@@ -45,7 +45,7 @@ test('same parent UPDATE reservation is durable, blocks different candidate vers
 test('large UPDATE price boundary is shared with the transaction builder without changing the same application intent',()=>{
   const f=fixture();assert.equal(updatePrice(100*1048576),10);assert.equal(updatePrice(100*1048576+1),50);
   const plan=prepareTestnetPayment({...f.snapshot,networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId:next,tier:'UPDATE',update:{...f.intent,sizeBytes:100*1048576+1}});
-  assert.equal(plan.totalSompi,'5000000000');assert.equal(plan.treasurySompi,'250000000');assert.equal(plan.poolSompi,'4750000000');
+  assert.equal(plan.totalSompi,'5000000000');assert.equal(plan.treasurySompi,'500000000');assert.equal(plan.poolSompi,'4500000000');
   assert.throws(()=>updatePrice(5*1024**3+1),/UPDATE_SIZE_LIMIT/);
 });
 

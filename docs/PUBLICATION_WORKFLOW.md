@@ -145,7 +145,7 @@ conteúdo guardado; isso não representa pagamento confirmado.
 | Até 100 MiB inclusive | 10 tKAS |
 | Acima de 100 até 500 MiB | 50 tKAS |
 
-A taxa de rede é adicional, com outputs de 5% tesouraria e 95% pool.
+A taxa de rede é adicional, com outputs de 10% plataforma e 90% pool.
 Considera-se o maior entre arquivo e conteúdo expandido, não o aumento de tamanho.
 **O transporte local aceita agora até 500 MiB**, incluindo o tamanho total
 expandido do ZIP. O ciclo UPDATE com extensão real ainda requer ensaio manual.

@@ -30,7 +30,7 @@ test('testnet send requires explicit approval, a fresh verified draft and the ex
 });
 test('durable reservation precedes submission; concurrent clicks and restart never duplicate a write',async()=>{
   const f=await fixture(),[a,b]=await Promise.all([f.book.send(f.args),f.book.send(f.args)]);
-  assert.equal(f.writes(),1);assert.deepEqual(a,b);assert.equal(a.paymentConfirmed,false);assert.equal(a.state,'SUBMITTED');assert.equal(a.treasurySompi,'500000000');assert.equal(a.poolSompi,'9500000000');assert.equal(a.inputs,undefined);assert.equal(a.signedJson,undefined);
+  assert.equal(f.writes(),1);assert.deepEqual(a,b);assert.equal(a.paymentConfirmed,false);assert.equal(a.state,'SUBMITTED');assert.equal(a.treasurySompi,'1000000000');assert.equal(a.poolSompi,'9000000000');assert.equal(a.inputs,undefined);assert.equal(a.signedJson,undefined);
   const restart=f.create();await restart.load();f.advance(120001);assert.equal((await restart.send(f.args)).transactionId,a.transactionId);assert.equal(f.writes(),1);
 });
 test('uncertain network writes stay reserved after restart; same publication and overlapping inputs cannot be repaid',async()=>{

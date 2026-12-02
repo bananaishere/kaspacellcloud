@@ -278,11 +278,11 @@ export default function App({page,openRequest,onService,onWallet}) {
                   <span className="text-white font-bold">{currentPrice} tKAS</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>Recompensa Nós P2P (95%):</span>
+                  <span>Recompensa Nós P2P (90%):</span>
                   <span className="text-emerald-400">{p2pFee} tKAS</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>Comissão Protocolo (5%):</span>
+                  <span>Comissão Plataforma (10%):</span>
                   <span className="text-cyan-400">{founderFee} tKAS</span>
                 </div>
               </div>

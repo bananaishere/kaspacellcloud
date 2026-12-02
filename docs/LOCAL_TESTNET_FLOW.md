@@ -11,7 +11,7 @@ Carteira real KasWare/Kastle e transação real na testnet-10, com armazenamento
 gateway locais. Os ficheiros são fatiados em células de 128 KiB e guardados pelos
 seis nós locais. A transação compromete o hash do manifesto, que contém as raízes
 Merkle; não armazena o ZIP completo na blockchain nem contrata automaticamente
-mineradores para guardar ficheiros. O envio de 95% para a pool não implementa a
+mineradores para guardar ficheiros. O envio de 90% para a pool não implementa a
 distribuição de recompensas ou retenção contratada aos operadores.
 
 Uma rede comunitária precisa de participantes a executar nós CellCloud e de
@@ -36,7 +36,7 @@ seed ou chave privada. Repetir com Kastle usando outro fixture novo, se necessá
 ## Percurso no formulário
 
 1. Dar um nome e escolher o ZIP gerado. A seleção automática deve mostrar MICRO,
-   50 KAS de teste: 47,5 para pool e 2,5 para tesouraria, mais a taxa apresentada
+   50 KAS de teste: 45 para pool e 5 para plataforma, mais a taxa apresentada
    na revisão. O tamanho do ZIP e dos recursos expandidos continuam validados.
 2. Manter **Preparar pagamento testnet após guardar** e clicar
    **Deploy · assinar na carteira**. O conteúdo é guardado/reconstruído e o

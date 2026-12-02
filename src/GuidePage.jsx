@@ -93,7 +93,7 @@ export function GuidePage() {
         </li>
         <li>
           <span className="guide-step-number">02</span>
-          <div><h3>{t('Calcular o plano','Calculate the tier')}</h3><p>{t('O plano P2P segue o tamanho enviado. Num ZIP, conta o arquivo. Num Cofre, conta o envelope cifrado. A app mostra o preço, a taxa de rede e a divisão 95/5 antes de pedir uma assinatura.','The P2P tier uses the uploaded size. For a ZIP, it uses the archive. For a Vault, it uses the encrypted envelope. The app shows the price, network fee and 95/5 split before requesting a signature.')}</p></div>
+          <div><h3>{t('Calcular o plano','Calculate the tier')}</h3><p>{t('O plano P2P segue o tamanho enviado. Num ZIP, conta o arquivo. Num Cofre, conta o envelope cifrado. A app mostra o preço, a taxa de rede e a divisão 90/10 antes de pedir uma assinatura.','The P2P tier uses the uploaded size. For a ZIP, it uses the archive. For a Vault, it uses the encrypted envelope. The app shows the price, network fee and 90/10 split before requesting a signature.')}</p></div>
         </li>
         <li>
           <span className="guide-step-number">03</span>
@@ -326,7 +326,7 @@ export function GuidePage() {
             <tr><td>UPDATE</td><td>{t('por faixa de tamanho','by size band')}</td><td>{t('desde 10','from 10')}</td></tr>
           </tbody>
         </table>
-        <p className="guide-table-note">{t('Divisão fixa: 95% para a pool, 5% para a tesouraria, mais a taxa de rede. A pool é um endereço de teste; não é um contrato de remuneração automática dos nós.','Fixed split: 95% to the pool, 5% to the treasury, plus the network fee. The pool is a test address; it is not an automatic node-reward contract.')}</p>
+        <p className="guide-table-note">{t('Divisão fixa: 90% para a pool, 10% para a plataforma, mais a taxa de rede. A pool de Testnet-10 é distribuída por rondas depois de provas PoR; não é um contrato de remuneração automática.','Fixed split: 90% to the pool, 10% to the platform, plus the network fee. The Testnet-10 pool is distributed in rounds after PoR proofs; it is not an automatic node-reward contract.')}</p>
       </div>
     </section>
 
@@ -402,7 +402,7 @@ export function GuidePage() {
         <div><strong>{t('Auditoria','Audit')}</strong><span>{t('Sem auditoria criptográfica independente.','No independent cryptographic audit.')}</span></div>
         <div><strong>{t('Retenção','Retention')}</strong><span>{t('Sem contrato de armazenamento, PoR contínuo ou garantia perpétua.','No storage contract, continuous PoR or perpetual guarantee.')}</span></div>
         <div><strong>{t('Rede','Network')}</strong><span>{t('Nós públicos já respondem pela Internet; retenção contínua, operadores independentes e recuperação entre redes ainda não têm garantias formais.','Public nodes already answer over the Internet; continuous retention, independent operators and cross-network recovery still have no formal guarantees.')}</span></div>
-        <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 95% da pool.','Operators do not automatically receive 95% of the pool.')}</span></div>
+        <div><strong>{t('Recompensas','Rewards')}</strong><span>{t('Os operadores não recebem automaticamente 90% da pool.','Operators do not automatically receive 90% of the pool.')}</span></div>
         <div><strong>{t('Privacidade','Privacy')}</strong><span>{t('Publicações públicas são públicas. Só os Cofres cifram conteúdo.','Public publications are public. Only Vaults encrypt content.')}</span></div>
       </div>
     </section>
@@ -443,7 +443,7 @@ export function GuidePage() {
         <details><summary>{t('O que preciso para abrir um link?','What do I need to open a link?')}</summary><p>{t('Um nó acessível com as células e o manifesto, e o visualizador ou explorador correto. O link completo inclui os peers e as identidades fixadas.','A reachable node with the cells and manifest, and the correct viewer or explorer. The complete link includes peers and pinned identities.')}</p></details>
         <details><summary>{t('Os Cofres funcionam com Kastle?','Do Vaults work with Kastle?')}</summary><p>{t('Não nesta versão. A Kastle devolveu assinaturas diferentes para a mesma mensagem no ensaio de derivação. O fluxo é recusado antes de cifrar ou enviar.','Not in this version. Kastle returned different signatures for the same message in the derivation test. The flow is refused before encrypting or uploading.')}</p></details>
         <details><summary>{t('Isto já serve para produção?','Is this production-ready?')}</summary><p>{t('Não. É um piloto Testnet-10 sem auditoria independente, sem contratos de armazenamento e sem garantia de retenção. Não uses para dados sensíveis ou pagamentos mainnet.','No. It is a Testnet-10 pilot without an independent audit, storage contracts or retention guarantees. Do not use it for sensitive data or mainnet payments.')}</p></details>
-        <details><summary>{t('O que é a pool de 95%?','What is the 95% pool?')}</summary><p>{t('É um endereço de teste que recebe 95% do valor da publicação. Não é um pagamento automático aos operadores nem prova de armazenamento.','It is a test address that receives 95% of the publication value. It is not an automatic payment to operators and not proof of storage.')}</p></details>
+        <details><summary>{t('O que é a pool de 90%?','What is the 90% pool?')}</summary><p>{t('É um endereço de Testnet-10 que recebe 90% do valor da publicação. É distribuído por rondas com provas PoR verificadas; não é um pagamento imediato aos operadores nem prova de armazenamento.','It is a Testnet-10 address that receives 90% of the publication value. It is distributed in rounds with verified PoR proofs; it is not an immediate payment to operators and not proof of storage.')}</p></details>
       </div>
     </section>
 

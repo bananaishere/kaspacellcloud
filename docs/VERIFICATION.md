@@ -1,5 +1,8 @@
 # Verificação local — 1 novembro 2026
 
+> Nota: as entradas históricas abaixo registam a divisão 95/5 então ativa. A
+> divisão atual é **90% pool / 10% plataforma**; ver [ECONOMICS.md](ECONOMICS.md).
+
 ## Reorientação para UX local e carteira — 2 novembro 2026
 
 - Preparação de VPS cancelada; plano privado `plan-juOUwL` marcado como cancelado.

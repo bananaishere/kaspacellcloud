@@ -2,8 +2,8 @@ import {verifyPaymentReview} from './wallet-verifier.js';
 export const DISTINCT_PAYMENT_MESSAGE='O pagador, a tesouraria e o pool precisam de endereços diferentes. Seleciona outra conta testnet-10 na carteira e inicia um novo Deploy com essa conta.';
 export function paymentAddressConflict(address,config){
   if(!address||!config)return '';
-  if(address===config.treasuryAddress)return 'A conta ligada é a tesouraria que recebe os 5%. '+DISTINCT_PAYMENT_MESSAGE;
-  if(address===config.poolAddress)return 'A conta ligada é o pool que recebe os 95%. '+DISTINCT_PAYMENT_MESSAGE;
+  if(address===config.treasuryAddress)return 'A conta ligada é a tesouraria que recebe os 10%. '+DISTINCT_PAYMENT_MESSAGE;
+  if(address===config.poolAddress)return 'A conta ligada é o pool que recebe os 90%. '+DISTINCT_PAYMENT_MESSAGE;
   return '';
 }
 export async function prepareLinkedPayment({connection,request,publication,config,updateIntent}){

@@ -3,7 +3,7 @@
 Etapa local de 4 novembro 2026, no transporte direto browser → peer. O par do
 laboratório está em **6091 / 6092**, com diretórios, identidades e logs separados.
 O frontend continua em **5191** e o visualizador estático em **5192**. As regras
-de preço, divisão 95/5, assinaturas nativas e bloqueio de Mainnet foram preservadas.
+de preço, divisão 90/10, assinaturas nativas e bloqueio de Mainnet foram preservadas.
 
 ## O que está implementado
 
@@ -94,7 +94,7 @@ Para importar uma publicação nova, B:
 
 1. Valida o hash do manifesto e a ligação entre autor e endereço da carteira.
 2. Deriva localmente o escalão/preço e os destinos configurados, verificando o
-   payload PUBLISH/UPDATE e todos os outputs, incluindo os 95%/5%.
+   payload PUBLISH/UPDATE e todos os outputs, incluindo os 90%/10%.
 3. Verifica as assinaturas da transação e o seu ID com o SDK. Consulta o **seu
    próprio RPC** para observar a aceitação e a profundidade mínima de dez blocos.
    Não volta a procurar UTXOs spendable: a transação aceite já os consumiu.

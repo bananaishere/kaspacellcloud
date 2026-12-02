@@ -16,7 +16,7 @@ does not provision public peers, a public viewer domain or a Cloudflare deployme
    expandable connection section. Connect KasWare/Kastle using the top bar on
    Testnet-10. The private operator grant is never persisted in the browser.
 2. Name the publication and select a public file or ZIP. Its raw uploaded size
-   selects the tier automatically; the existing price rules and 95/5 split are
+   selects the tier automatically; the existing price rules and 90/10 split are
    unchanged. The form displays prices, size limits and website-viewing limits.
 3. **Prepare deploy and review payment** analyses the file in the worker and
    obtains durable cell acknowledgements before creating the payment review.

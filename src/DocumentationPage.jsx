@@ -177,7 +177,7 @@ export function DocumentationPage() {
       {
         id:'payment',group:'publish',icon:<Wallet size={18}/>,
         title:t('Revisão, assinatura e pagamento','Review, signature and payment'),
-        keywords:'pagar assinar enviar confirmação 10 blocos 95 5 tesouraria pool taxa recibo retoma',
+        keywords:'pagar assinar enviar confirmação 10 blocos 90 10 plataforma pool taxa recibo retoma',
         body:<>
           <p>{t('O pagamento é uma transação Kaspa Testnet-10. A assinatura não envia; o envio é confirmado separadamente. A app acompanha a mesma transação até às 10 confirmações.','Payment is a Kaspa Testnet-10 transaction. The signature does not submit; submission is confirmed separately. The app tracks the same transaction until 10 confirmations.')}</p>
           <div className="doc-flow">
@@ -190,8 +190,8 @@ export function DocumentationPage() {
             <li>{t('Uma transação só é considerada confirmada quando o ID aparece numa cadeia aceite e passam pelo menos 10 blocos.','A transaction is only considered confirmed when its ID appears in an accepted chain and at least 10 blocks follow.')}</li>
             <li>{t('Se a janela fechar, o recibo fica guardado. Retoma com a mesma carteira e nó; não repitas o upload nem o pagamento.','If the window closes, the receipt is saved. Resume with the same wallet and node; do not repeat the upload or payment.')}</li>
           </ul>
-          <div className="doc-split"><div><span>95%</span><strong>Pool</strong></div><div><span>5%</span><strong>{t('Tesouraria','Treasury')}</strong></div><div><span>+</span><strong>{t('Taxa de rede','Network fee')}</strong></div></div>
-          <Note tone="warning" title={t('A pool não paga nós automaticamente','The pool does not pay nodes automatically')}>{t('Os 95% vão para um endereço de teste. Não são um contrato de armazenamento, uma prova de retenção ou uma recompensa automática por nó.','The 95% go to a test address. They are not a storage contract, a retention proof or an automatic per-node reward.')}</Note>
+          <div className="doc-split"><div><span>90%</span><strong>Pool</strong></div><div><span>10%</span><strong>{t('Plataforma','Platform')}</strong></div><div><span>+</span><strong>{t('Taxa de rede','Network fee')}</strong></div></div>
+          <Note tone="warning" title={t('A pool paga por rondas verificadas','The pool pays in verified rounds')}>{t('Os 90% vão para a pool de Testnet-10. Não são um pagamento imediato por nó: são distribuídos em rondas depois de provas PoR verificadas. Não há garantia de retenção nem de rendimento.','The 90% go to the Testnet-10 pool. They are not an immediate per-node payment: they are distributed in rounds after verified PoR proofs. There is no retention or income guarantee.')}</Note>
         </>
       },
       {
@@ -331,8 +331,10 @@ node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-res
             <li>{t('ZIP: até 1.000 entradas, diretório central até 4 MiB, métodos STORE/DEFLATE e ZIP64.','ZIP: up to 1,000 entries, central directory up to 4 MiB, STORE/DEFLATE and ZIP64.')}</li>
             <li>{t('Site: conteúdo expandido até 500 MiB e 64 MiB por recurso.','Site: expanded content up to 500 MiB and 64 MiB per resource.')}</li>
             <li>{t('PDF: 32 MiB, 1.000 páginas e 8 milhões de pixels por canvas.','PDF: 32 MiB, 1,000 pages and 8 million pixels per canvas.')}</li>
-            <li>{t('Divisão 95% pool / 5% tesouraria, mais taxa de rede; fee cap de 0,1 KAS.','95% pool / 5% treasury split, plus network fee; fee cap of 0.1 KAS.')}</li>
+            <li>{t('Divisão 90% pool / 10% plataforma, mais taxa de rede; fee cap de 0,1 KAS.','90% pool / 10% platform split, plus network fee; fee cap of 0.1 KAS.')}</li>
+            <li>{t('Nó privado: publicar no teu próprio nó é gratuito; a plataforma ganha em publicações públicas e UPDATE pagos.','Private node: publishing to your own node is free; the platform earns on public publications and paid updates.')}</li>
           </ul>
+          <Note tone="note" title={t('Recompensas em Testnet','Testnet rewards')}>{t('Os 90% da pool são distribuídos por rondas depois de provas PoR verificadas. Um nó sem provas válidas não recebe. tKAS não tem valor monetário e não há garantia de rendimento.','The 90% pool is distributed in rounds after verified PoR proofs. A node without valid proofs receives nothing. tKAS has no monetary value and there is no income guarantee.')}</Note>
         </>
       },
       {

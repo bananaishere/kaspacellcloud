@@ -47,6 +47,6 @@ repositório do nó.
 
 ## Regra atual
 
-Os 95% enviados para a pool **não** são distribuídos automaticamente pelos nós.
+Os 90% enviados para a pool **não** são distribuídos automaticamente pelos nós.
 Não há pagamento automático, escrow on-chain nem garantia de retenção. Não
 anuncies ganhos e não aceites ficheiros de terceiros com base nesta preparação.

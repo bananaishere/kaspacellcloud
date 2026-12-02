@@ -81,7 +81,7 @@ test('signed P2P head activates only confirmed author-bound payments, preserves 
  const update=context(head),v2=await upload(f.store,'<h1>Version two</h1>',update);
  assert.throws(()=>f.store.heads.challenge({manifestId:v2.id,rootManifestId:v1.id}),/CONFIRMED_PAYMENT/);
  await assert.rejects(()=>upload(f.store,'<h1>A conflicting version</h1>',update),/ALREADY_STAGED/);
- const payment=await pay(f,v2,update);assert.equal(payment.plan.tier,'UPDATE');assert.equal(payment.plan.totalSompi,'1000000000');assert.equal(payment.plan.treasurySompi,'50000000');assert.equal(payment.plan.poolSompi,'950000000');
+ const payment=await pay(f,v2,update);assert.equal(payment.plan.tier,'UPDATE');assert.equal(payment.plan.totalSompi,'1000000000');assert.equal(payment.plan.treasurySompi,'100000000');assert.equal(payment.plan.poolSompi,'900000000');
  assert.equal(f.store.heads.current(v1.id).manifestId,v1.id,'payment alone must not change the active version');
  const next=f.store.heads.challenge({manifestId:v2.id,rootManifestId:v1.id});
  const changed={body:{...next.body,previousProof:'ab'.repeat(32)},signature:next.signature};changed.signature=k.signMessage({message:headMessage(changed.body),privateKey:key});await assert.rejects(()=>f.store.heads.authorize(changed),/SEQUENCE_CONFLICT/);

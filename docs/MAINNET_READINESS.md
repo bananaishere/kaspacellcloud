@@ -54,7 +54,7 @@ como se já suportasse pagamentos públicos.
 
 | Área | Evidência atual | Falta antes de avaliar mainnet |
 | --- | --- | --- |
-| Carteiras e pagamentos | KasWare e Kastle: MICRO, 95/5, assinaturas verificadas e confirmação RPC; recusa de repetição | Revisão independente de segurança e percurso mainnet com destinos/configuração próprios |
+| Carteiras e pagamentos | KasWare e Kastle: MICRO, 90/10, assinaturas verificadas e confirmação RPC; recusa de repetição | Revisão independente de segurança e percurso mainnet com destinos/configuração próprios |
 | Autoria | CREATE, UPDATE e rollback reais; propagação automática e verificação independente nos seis nós testadas localmente | Validar entre operadores, aprovisionamento de confiança, autenticação individual e faturação UPDATE |
 | Conteúdo | Drive e Web, células, hashes, ZIP original exato e quatro nós desligados | Retenção e operação em máquinas independentes; política de capacidade e disponibilidade |
 | Gateway | Dois gateways locais, failover A→B, estado assinado propagado e router recuperado sem histórico | Tratamento de partições/quórum, redundância do ponto de entrada e operação HTTPS em máquinas independentes |
@@ -63,7 +63,7 @@ como se já suportasse pagamentos públicos.
 | Backups | Restauro isolado com duas aplicações, oito publicações, seis provas e dois recibos | Cópia externa protegida e restauro numa máquina diferente |
 | Dependências | adm-zip atualizado de 0.5.18 para 0.6.1; auditoria de produção sem avisos conhecidos | Revisão do código/codec/SDK e monitorização contínua; auditoria de dependências não prova segurança completa |
 | Confirmação | Histórico separado, recuperação após reinício, backoff e falhas de processo testados sem reenvio | Fonte histórica adequada para recibos antigos, escala e verificação independente |
-| Economia | Split atómico para tesouraria e endereço do pool | Retenção contratada, responsabilidade, incentivos/pagamentos aos operadores e regras de recuperação |
+| Economia | Split atómico 90/10 e pool distribuída por rondas PoR | Retenção contratada, responsabilidade, incentivos/pagamentos aos operadores e regras de recuperação |
 
 ### Próximas fases verificáveis
 
@@ -103,7 +103,7 @@ Não é necessário gastar KAS de teste em todos os cenários negativos: transa�
 
 1. **Cobrança e propriedade:** manter a vinculação implementada de preço/tamanho/manifesto; comprovar propriedade por utilizador nas atualizações/rollback; definir idempotência económica e regras de recuperação de reservas incertas.
 2. **Confirmação duradoura:** acompanhamento persistente, recuperação e histórico limitado já implementados e testados localmente. Falta resolver limites de histórico do RPC, escala e verificação independente. Uma política de 10 blocos num RPC não é garantia de finalidade económica.
-3. **Protocolo de armazenamento:** definir retenção, responsabilidade dos nós, remuneração, PoR e mecanismos contratuais. Hoje, mandar 95% para um endereço não paga automaticamente aos operadores nem garante permanência. Covenant/escrow ainda não implementados.
+3. **Protocolo de armazenamento:** definir retenção, responsabilidade dos nós, remuneração, PoR e mecanismos contratuais. Hoje, mandar 90% para um endereço não paga automaticamente aos operadores nem garante permanência. Covenant/escrow ainda não implementados.
 4. **Infraestrutura real:** operar nós em máquinas/falhas independentes, backend persistente, backups externos e gateway HTTPS/wildcard DNS. Seis processos neste computador não toleram perda da máquina. Publicar só o frontend na Cloudflare não cria esta infraestrutura.
 5. **Segurança e operação:** autorização por utilizador, quotas, proteção de recursos/uploads, revisão independente de transações e codec, observabilidade e procedimento de recuperação. O piloto atual é de operador único por token.
 

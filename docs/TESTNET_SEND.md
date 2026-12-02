@@ -1,6 +1,6 @@
 # Envio controlado na testnet-10
 
-O envio é opcional, desativado por defeito e exclusivo de testnet-10. O piloto continua sem pagamentos mainnet, contratos de armazenamento ou distribuição periódica aos nós. Enviar 95% para um endereço de pool não implementa esse sistema económico.
+O envio é opcional, desativado por defeito e exclusivo de testnet-10. O piloto continua sem pagamentos mainnet, contratos de armazenamento ou distribuição periódica aos nós. Enviar 90% para um endereço de pool não implementa esse sistema económico.
 
 ## Configuração e teste manual
 
@@ -9,7 +9,7 @@ Configurar RPC sincronizado com índice UTXO, os dois destinos kaspatest distint
     node --env-file=.env.testnet.local scripts/dev-network.mjs
 
 1. Abrir a app em 5190 no navegador que tem a extensão. Ligar uma conta testnet-10 distinta da tesouraria/pool.
-2. Escolher publicação e escalão; preparar revisão. Conferir preço, 5%/95%, taxa e troco.
+2. Escolher publicação e escalão; preparar revisão. Conferir preço, 90%/10%, taxa e troco.
 3. Confirmar os dados e usar **Assinar e verificar (sem envio)**. Aprovar na extensão.
 4. Após verificação criptográfica, a secção **Envio controlado** repete os montantes, destinos, manifesto e ID. Marcar a confirmação de envio e clicar **Enviar na testnet-10**. Este clique transmite a transação já assinada; não abre uma segunda assinatura na carteira.
 5. Acompanhar o recibo. Resposta de submit não equivale a confirmação. O painel só mostra confirmação após encontrar o ID entre os aceites de um bloco da cadeia selecionada, com pelo menos 10 blocos posteriores.

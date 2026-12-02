@@ -19,8 +19,8 @@ test('tier boundaries, automatic upgrades, manual downgrade blocking and pilot t
   assert.equal(uploadValidation(TIER_LIMITS.HEAVY+1,'HEAVY').blocked,true);
   assert.equal(uploadValidation(11,'STANDARD',10).blocked,true);
 });
-test('prices and treasury remain fixed while the new distribution is 95/5',()=>{
+test('prices and treasury remain fixed while the new distribution is 90/10',()=>{
   assert.deepEqual(PROTOCOL_CONFIG.PRICING_TIERS,{MICRO:50,STANDARD:100,HEAVY:250,SUPER_HEAVY:500,ENTERPRISE:800,ENTERPRISE_PLUS:1000,UPDATE:10});
-  assert.equal(PROTOCOL_CONFIG.FOUNDER_FEE_PERCENTAGE,0.05);assert.equal(PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE,0.95);
+  assert.equal(PROTOCOL_CONFIG.FOUNDER_FEE_PERCENTAGE,0.10);assert.equal(PROTOCOL_CONFIG.P2P_POOL_PERCENTAGE,0.90);
   assert.equal(PROTOCOL_CONFIG.TREASURY_WALLET,'kaspa:qypy2qak6dcrp4vdspea0rvv27z4tea5gtugd4jvxmhtz9k5wzj9jyc9572x0m2');
 });

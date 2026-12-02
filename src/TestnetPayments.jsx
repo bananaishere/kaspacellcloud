@@ -42,8 +42,8 @@ export function TestnetPayments({visible,enabled,signedReview,currentWallet,onCo
     {!historyOnly&&enabled&&!signedReview&&!available.length&&<p>Revê os valores acima e assina. Depois confirma o envio nesta página.</p>}
     {!historyOnly&&enabled&&signedReview&&<div className="space-y-3">
       <p>Assinatura verificada. Enviar esta transação transfere {kas(signedReview.plan.totalSompi)} de teste, mais {kas(signedReview.plan.feeSompi)} de taxa.</p>
-      <details className="technical-details"><summary>Destinos e dados da transação</summary><p>Tesouraria (5%): {kas(signedReview.plan.treasurySompi)}</p><code>{signedReview.plan.treasuryAddress}</code>
-      <p>Pool (95%): {kas(signedReview.plan.poolSompi)}</p><code>{signedReview.plan.poolAddress}</code>
+      <details className="technical-details"><summary>Destinos e dados da transação</summary><p>Plataforma (10%): {kas(signedReview.plan.treasurySompi)}</p><code>{signedReview.plan.treasuryAddress}</code>
+      <p>Pool (90%): {kas(signedReview.plan.poolSompi)}</p><code>{signedReview.plan.poolAddress}</code>
       <p>Troco para a tua carteira: {kas(signedReview.plan.changeSompi)}</p><code>Manifesto: {signedReview.plan.manifestId}</code><code>Transação: {signedReview.transactionId}</code></details>
       <label className="wallet-confirm"><input type="checkbox" checked={approved} disabled={busy} onChange={e=>setApproved(e.target.checked)}/>Confirmo enviar estes KAS de teste na testnet-10, para os destinos acima, com a taxa apresentada.</label>
       {clock<signedReview.plan.expiresAt&&<button type="button" disabled={busy||!approved} onClick={send}>{busy?'A enviar…':'Enviar na testnet-10'}</button>}

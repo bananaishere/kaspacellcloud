@@ -14,7 +14,7 @@ descomprimidos. A cobrança usa o maior destes valores.
 | Enterprise Plus | 5 GiB | 800 + 200 por GiB adicional, arredondado para cima |
 
 Exemplos: 3 GiB custa 1000; 4 GiB custa 1200; 5 GiB custa 1400 tKAS.
-A divisão continua 95% pool e 5% tesouraria, além da taxa da rede.
+A divisão continua 90% pool e 10% plataforma, além da taxa da rede.
 
 O UPDATE mantém o endereço e as regras existentes para ficheiros menores:
 10 tKAS até 100 MiB, 50 até 500 MiB. Para os novos tamanhos: 100 até 1 GiB,

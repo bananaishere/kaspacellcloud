@@ -122,7 +122,7 @@ The node fails closed instead of guessing whether a live owner can be replaced.
    on **testnet-10**, using a payer distinct from treasury and pool.
 2. Select a small public file/ZIP and name it; **Prepare P2P deploy**. The worker
    analyses and transfers first. The review then shows the size-derived tier,
-   total, fee, 5/95 recipients, manifest and aggregate Merkle root.
+   total, fee, 10/90 recipients, manifest and aggregate Merkle root.
 3. Review and sign in the extension. No send occurs from signing. Explicitly
    confirm **Submit test payment**, then **Check confirmation** until >=10 blocks.
 4. Open the named **P2P content** link in a fresh tab. The isolated viewer connects

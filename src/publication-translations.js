@@ -54,7 +54,7 @@ export const publicationEnglish={
   'Pagamentos de teste':'Test payments','Fluxo opcional e separado da publicação e da autoria. Assinar uma autorização de versão não paga KAS. Aqui podes rever, assinar e enviar uma transação testnet com confirmações separadas.':'An optional flow, separate from publication and authorship. Signing a version authorization does not pay KAS. Here you can review, sign and send a testnet transaction with separate confirmations.',
   'Conteúdo para o pagamento de teste':'Content for the test payment','Ligar carteira':'Connect wallet',
   'Preparar pagamento testnet após guardar':'Prepare testnet payment after storing',
-  'Deploy guarda e verifica o ficheiro, depois abre a revisão 95%/5%. A assinatura na carteira e o envio são confirmados por ti.':'Deploy stores and verifies the file, then opens the 95%/5% review. You confirm wallet signing and sending.',
+  'Deploy guarda e verifica o ficheiro, depois abre a revisão 90%/10%. A assinatura na carteira e o envio são confirmados por ti.':'Deploy stores and verifies the file, then opens the 90%/10% review. You confirm wallet signing and sending.',
   'Deploy · rever pagamento testnet':'Deploy · review testnet payment',
   'Liga uma carteira compatível em Testnet-10 antes de preparar o Deploy.':'Connect a supported wallet on Testnet-10 before preparing Deploy.',
   'O pagamento UPDATE continua desativado. Desmarca a preparação do pagamento para testar apenas autoria.':'UPDATE payment remains disabled. Uncheck payment preparation to test authorship only.',

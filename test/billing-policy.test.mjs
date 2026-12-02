@@ -51,12 +51,12 @@ test('archive upload size is hash-bound and survives reload; unchanged HTML keep
   const file=path.join(root,archive.id+'.json');manifest.uploadBytes=1;await fs.writeFile(file,JSON.stringify(manifest));await assert.rejects(()=>reloaded.manifest(archive.id),/TAMPERED/);
 });
 
-test('5 GiB billing reaches the atomic transaction and independent browser verifier with 1400 total and exact 95/5',()=>{
+test('5 GiB billing reaches the atomic transaction and independent browser verifier with 1400 total and exact 10/90',()=>{
   const sizeBytes=5*1024**3,tier='ENTERPRISE_PLUS';
   assert.equal(publicationBilling({files:[{length:sizeBytes}]},tier).tier,tier);
   const args={networkId:'testnet-10',address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes,virtualDaaScore:'100',utxos:[{outpoint:{transactionId:'11'.repeat(32),index:0},amount:'300000000000',scriptPublicKey:k.payToAddressScript(address).toJSON(),blockDaaScore:'10',isCoinbase:false}]};
   const plan={...prepareTestnetPayment(args),chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:'PUBLISH',manifestId,tier,sizeBytes}};
-  assert.equal(plan.totalSompi,'140000000000');assert.equal(plan.treasurySompi,'7000000000');assert.equal(plan.poolSompi,'133000000000');
+  assert.equal(plan.totalSompi,'140000000000');assert.equal(plan.treasurySompi,'14000000000');assert.equal(plan.poolSompi,'126000000000');
   assert.equal(verifyPaymentReview(plan,{address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes}).verified,true);
   assert.throws(()=>verifyPaymentReview({...plan,totalSompi:'100000000000'},{address,treasuryAddress,poolAddress,manifestId,tier,sizeBytes}));
 });

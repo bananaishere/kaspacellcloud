@@ -10,6 +10,7 @@ carteira assina o pagamento e a autoria. Os bytes não ficam na blockchain.
 Começa por:
 
 - [Publicação e deployment](DEPLOYMENT.md)
+- [Economia e preços](ECONOMICS.md)
 - [Guia público da Testnet-10](PUBLIC_TESTNET.md)
 - [Repositório e versão do nó](NODE_REPOSITORY.md)
 - [Operação de um nó](OPERATOR_NODE.md)

@@ -8,7 +8,7 @@ anteriores, incluindo os escalões UPDATE.
 ## Publicação P2P numa janela com cinco passos
 
 1. **Rever**: nome, ficheiro, tamanho, plano, preço, taxa e total calculado em
-   sompi inteiros. A distribuição 95/5 fica visível; os endereços completos,
+   sompi inteiros. A distribuição 90/10 fica visível; os endereços completos,
    manifesto, Merkle root e transação ficam nos dados expansíveis com cópia.
 2. **Assinar pagamento**: uma ação abre a carteira. Recusar mantém este passo;
    uma revisão expirada pode ser atualizada sem repetir o upload.
