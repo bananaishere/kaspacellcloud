@@ -371,7 +371,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    let confirmed=result.state==='CONFIRMED';
    const peerFailures=[];
    if(confirmed&&record.distributed){
-    const targets=await distributed.current.targets(record,write,{prompt:false});
+    let targets=[];
+    try{targets=await distributed.current.targets(record,write,{prompt:false});}catch(error){peerFailures.push({nodeId:'secondary',error:error.message||String(error)});}
     for(const target of targets.slice(1)){
      try{
       const other=checkPlacementResult(await target.request('confirm',{manifestId:id}),record);
