@@ -386,7 +386,19 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    setReceipt({...result,state});remember({state,transactionId:result.transactionId});
    setTracking({checking:false,lastCheckedAt:Date.now(),...(peerFailures.length?{peerFailures}:{})});
    if(confirmed){
-    if(record.kind!=='vault'){setLink(contentLink(record));setOpenId(id);}setHeadReview(null);setStage(record.kind==='vault'||record.application?'done':'paid');
+    headTransaction.current=result.transactionId;headName.current=record.name||headName.current;
+    let application=record.application;
+    if(!application){
+     try{
+      const resolved=await peer.request('resolve',{rootManifestId:id});
+      const head=verifyResolvedHead(resolved,{rootManifestId:id,author:record.author});
+      if(head.manifestId===id){
+       application={rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof};
+       journal.current={...record,application};remember({application});
+      }
+     }catch{}
+    }
+    if(record.kind!=='vault'){setLink(contentLink(record));setOpenId(id);}setHeadReview(null);setStage(record.kind==='vault'||application?'done':'paid');
    }else setStage('pending');
    return state;
   }catch(error){if(current())setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:!peer.socket||error.message==='PLACEMENT_RECONNECT_REQUIRED'}));throw error;}
