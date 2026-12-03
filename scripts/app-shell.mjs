@@ -50,23 +50,6 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
     const orbitPage=`<section class="page" data-section="orbit">
       <div class="page-heading"><div><h1>Orbit</h1><p data-i18n="orbitDescription">Base de dados privada para as tuas apps, no teu nó. Os utilizadores entram com a carteira Kaspa; o dono vê metadados, nunca o conteúdo.</p><p class="muted" data-en="250 tKAS per project for six months on Testnet-10. Mainnet: 250 KAS per six months; mainnet payments remain disabled.">250 tKAS por projeto e por 6 meses na Testnet-10. Na mainnet: 250 KAS por 6 meses; pagamentos mainnet continuam desativados.</p></div></div>
       <div id="operations-orbit"></div>
-      <article class="surface page-help" aria-labelledby="orbit-guide-title">
-        <h2 id="orbit-guide-title" data-i18n="orbitGuideTitle">Como funciona o Orbit</h2>
-        <p class="page-help-purpose" data-i18n="orbitGuidePurpose">Uma alternativa a Supabase ou Firebase para guardar dados privados. O projeto corre no teu nó, a app é publicada na CellCloud e cada utilizador entra com a carteira Kaspa. O conteúdo é cifrado no browser; o dono vê apenas metadados.</p>
-        <ol class="orbit-steps orbit-placeholder">
-          <li><strong data-i18n="orbitStepProject">Liga o nó e cria o projeto</strong><p data-i18n="orbitStepProjectBody">Abre o painel Orbit, liga ao WSS do teu nó com o token de operador e cria um projeto com a carteira do dono e a origem da app.</p></li>
-          <li><strong data-i18n="orbitStepDeploy">Publica a app com o SDK</strong><p data-i18n="orbitStepDeployBody">Inclui o orbit-client.js na app, copia a configuração pública e publica a app na origem autorizada.</p></li>
-          <li><strong data-i18n="orbitStepAccess">Os utilizadores entram com a carteira</strong><p data-i18n="orbitStepAccessBody">Cada pessoa liga a carteira Kaspa, assina o login e usa o perfil e as coleções. A chave fica no browser.</p></li>
-        </ol>
-      </article>
-      <div class="node-install-options workspace-help orbit-guide-options">
-        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><strong data-i18n="orbitPrivacyTitle">Quem pode ver os dados?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="node-setup-body"><p data-i18n="orbitPrivacyBody">O nó guarda ciphertext AES-256-GCM, a carteira, a coleção, o id, o tamanho e as datas. O dono vê contagens e metadados, mas não o conteúdo nem a lista individual de carteiras. A chave é derivada de uma assinatura da carteira do utilizador e nunca sai do browser.</p></div>
-        </details>
-        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#library"/></svg></span><strong data-i18n="orbitBackupTitle">Como mudo de servidor?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="node-setup-body"><p data-i18n="orbitBackupBody">Guarda o backup cifrado do nó num local privado. Restaura-o com a mesma identidade e autoriza novamente a origem da app. Cada utilizador continua a usar a sua carteira original; sem ela não há recuperação do conteúdo.</p></div>
-        </details>
-      </div>
     </section>`;
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+orbitPage);
     html=replaceOnce(html,orbitPage,orbitPage+`<section class="page" data-section="documentation"><div id="documentation-root"></div></section>`);

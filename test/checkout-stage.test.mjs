@@ -17,7 +17,8 @@ test('workspace contains the requested navigation order and a dedicated node mou
  assert.match(html,/id="page-help-guide"/);
  const production=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),{publicTestnet:true});
  assert.match(production,/id="operations-orbit"/);
- assert.match(production,/data-i18n="orbitBackupTitle"/);
+ assert.match(production,/data-i18n="orbitDescription"/);
+ assert.doesNotMatch(production,/data-i18n="orbitBackupTitle"/);
  const config=frontendConfig({VITE_PUBLIC_TESTNET:'true',VITE_KASMAIL_URL:'https://mail.example.com',VITE_KASMAIL_PREVIOUS_URL:'https://old-mail.example.com',VITE_KASMAIL_LEGACY_URL:'https://first-mail.example.com'});
  const hosted=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);
  for(const page of [html,production,hosted]){

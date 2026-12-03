@@ -1,7 +1,7 @@
 import {useContext,useEffect,useState} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PeerClient} from './peer-client.js';
-import {Database,Copy,KeyRound,Plus,RefreshCw,ShieldCheck,Trash2,Wallet,User} from 'lucide-react';
+import {Database,Copy,Plus,RefreshCw,Trash2,Wallet,User} from 'lucide-react';
 import {WalletConnection,detectWallets} from './wallets.js';
 import {BrowserKaspaClient} from './peer-kaspa.js';
 import {NETWORKS} from '../protocol/network.js';
@@ -48,11 +48,13 @@ export function OrbitPanel(){
  const [wallet,setWallet]=useState(null);
  const [walletConnection]=useState(()=>typeof window==='undefined'?null:new WalletConnection(window,setWallet));
  const [orbitProfile,setOrbitProfile]=useState(null);
+ const [showCreate,setShowCreate]=useState(false);
+ const [tab,setTab]=useState('summary');
  useEffect(()=>()=>{peer?.close();},[peer]);
  useEffect(()=>()=>{walletConnection?.dispose();},[walletConnection]);
- useEffect(()=>{setOrbitProfile(null);},[selected?.id]);
+ useEffect(()=>{setOrbitProfile(null);setTab('summary');},[selected?.id]);
  const report=error=>setMessage((errors[error?.message]||[])[en?1:0]||error?.message||String(error));
- const reset=()=>{setPeer(null);setHello(null);setTrusted(false);setAuthed(false);setProjects([]);setSelected(null);setMessage('');};
+ const reset=()=>{setPeer(null);setHello(null);setTrusted(false);setAuthed(false);setProjects([]);setSelected(null);setShowCreate(false);setTab('summary');setMessage('');};
  async function connect(){
   if(busy)return;setBusy(true);setMessage('');peer?.close();
   try{
@@ -79,7 +81,7 @@ export function OrbitPanel(){
   event.preventDefault();if(!peer||busy)return;setBusy(true);setMessage('');
   try{
    const result=await peer.request('orbitProjectCreate',{name,owner:owner.trim(),appOrigin:appOrigin.trim()});
-   setName('');await loadProjects();setSelected(result.project);setMessage(t('Projeto criado com licença de piloto de 6 meses.','Project created with a six-month pilot licence.'));
+   setName('');setShowCreate(false);await loadProjects();setSelected(result.project);setTab('summary');setMessage(t('Projeto criado com licença de piloto de 6 meses.','Project created with a six-month pilot licence.'));
   }catch(error){report(error);}finally{setBusy(false);}
  }
  async function useWallet(){
@@ -149,28 +151,38 @@ export function OrbitPanel(){
   try{await navigator.clipboard.writeText(JSON.stringify(config,null,2));setCopied(project.id);setTimeout(()=>setCopied(''),3000);}catch{setMessage(t('Não foi possível copiar.','Could not copy.'));}
  }
  const date=value=>{try{return new Date(value).toLocaleDateString(en?'en-GB':'pt-PT');}catch{return '—';}};
- return <div className="orbit-panel">
-  <section className="surface">
-   <div className="surface-title"><h2>Orbit</h2><span className="status-badge">{t('250 tKAS / 6 meses','250 tKAS / 6 months')}</span></div>
-   <p className="muted">{t('Base de dados privada para apps, no teu nó. O dono vê apenas metadados; o conteúdo fica cifrado com a chave da carteira de cada utilizador.','Private app database on your node. The owner sees metadata only; content is encrypted with each user’s wallet-derived key.')}</p>
-   <div className="peer-fields orbit-connection">
-    <label>{t('URL do nó','Node URL')}<input value={url} onChange={event=>setUrl(event.target.value)} placeholder="wss://o-teu-no/peer"/></label>
-    <label>{t('Token de operador','Operator token')}<input type="password" value={token} onChange={event=>setToken(event.target.value)} autoComplete="off"/></label>
-    <button type="button" disabled={busy} onClick={connect}>{t('Ligar ao nó','Connect node')}</button>
-   </div>
-   <small className="muted">{t('O token de operador fica em storage/upload-token.private.json na pasta de dados do nó. Nunca o publiques.','The operator token is in storage/upload-token.private.json inside the node data folder. Never publish it.')}</small>
-   {hello&&<div className="orbit-connection-status"><span className="muted">nodeId</span><code>{hello.nodeId}</code>{!trusted?<button type="button" className="secondary" disabled={busy} onClick={trust}>{t('Confiar neste nó','Trust this node')}</button>:<span className="status-badge">{t('Nó verificado','Node verified')}</span>}</div>}
-   {trusted&&!authed&&<div className="peer-fields"><label>{t('Token do nó','Node token')}<input type="password" value={token} onChange={event=>setToken(event.target.value)} autoComplete="off"/></label><button type="button" disabled={busy} onClick={authenticate}>{t('Entrar','Sign in')}</button></div>}
+﻿ return <div className="orbit-panel">
+  <ol className="orbit-steps" aria-label={t('Passos do Orbit','Orbit steps')}>
+   <li className={authed?'is-done':hello?'is-current':''}><b>1</b><span>{t('Ligar nó','Connect node')}</span></li>
+   <li className={authed?(selected?'is-done':'is-current'):''}><b>2</b><span>{t('Projeto','Project')}</span></li>
+   <li className={authed&&selected?'is-current':''}><b>3</b><span>{t('App e licença','App and licence')}</span></li>
+  </ol>
+
+  <section className={'surface orbit-step'+(authed?' is-done':'')}>
+   <div className="surface-title"><h2>{authed?t('Nó ligado','Node connected'):t('1. Ligar ao nó','1. Connect the node')}</h2>{authed?<span className="status-badge">{t('Ligado','Connected')}</span>:<span className="status-badge">{t('Passo 1','Step 1')}</span>}</div>
+   {authed
+    ?<div className="orbit-connected"><p className="muted">{t('Ligado a','Connected to')} <code>{hello?.nodeId}</code></p><button type="button" className="secondary small" onClick={reset}>{t('Trocar nó','Switch node')}</button></div>
+    :<>
+      <p className="muted">{t('Usa o endereço WSS do teu nó e o token de operador. Esta ligação fica só no teu browser.','Use your node WSS address and operator token. This connection stays in your browser.')}</p>
+      <div className="peer-fields orbit-connection">
+       <label>{t('URL do nó','Node URL')}<input value={url} onChange={event=>setUrl(event.target.value)} placeholder="wss://o-teu-no/peer"/></label>
+       <label>{t('Token de operador','Operator token')}<input type="password" value={token} onChange={event=>setToken(event.target.value)} autoComplete="off"/></label>
+       <button type="button" disabled={busy} onClick={connect}>{t('Ligar ao nó','Connect node')}</button>
+      </div>
+      <details className="orbit-help"><summary>{t('Onde encontro o token?','Where do I find the token?')}</summary><p className="muted">{t('Na pasta de dados do nó, abre storage/upload-token.private.json e copia o valor de token. Nunca o publiques.','In the node data folder, open storage/upload-token.private.json and copy the token value. Never publish it.')}</p></details>
+      {hello&&<div className="orbit-connection-status"><span className="muted">nodeId</span><code>{hello.nodeId}</code>{!trusted?<button type="button" className="secondary" disabled={busy} onClick={trust}>{t('Confiar neste nó','Trust this node')}</button>:<span className="status-badge">{t('Nó verificado','Node verified')}</span>}</div>}
+      {trusted&&!authed&&<div className="publication-actions"><button type="button" className="primary" disabled={busy||!token} onClick={authenticate}>{t('Entrar com o token','Sign in with the token')}</button><span className="muted">{t('O mesmo token do passo anterior.','The same token as above.')}</span></div>}
+     </>}
   </section>
 
   {message&&<p className="access-note" role="status">{message}</p>}
 
   {authed&&<>
    <section className="surface">
-    <div className="surface-title"><h2>{t('Projetos','Projects')}</h2><button type="button" className="secondary" disabled={busy} onClick={()=>loadProjects()}><RefreshCw size={14}/>{t('Atualizar','Refresh')}</button></div>
-    <div className="orbit-project-grid">{projects.map(project=><button type="button" key={project.id} aria-pressed={selected?.id===project.id} onClick={()=>setSelected(project)}><Database size={18}/><span><strong>{project.name}</strong><small>{project.license.status==='active'?t('Licença ativa','Active licence'):t('Licença de piloto','Pilot licence')} · {date(project.license.expiresAt)}</small></span></button>)}</div>
-    {!projects.length&&<p className="muted">{t('Ainda não há projetos. Cria o primeiro abaixo.','No projects yet. Create the first one below.')}</p>}
-    <form className="orbit-create" onSubmit={createProject}>
+    <div className="surface-title"><h2>{t('2. Projetos','2. Projects')}</h2><div className="publication-actions"><button type="button" className="secondary small" disabled={busy} onClick={()=>loadProjects()}><RefreshCw size={14}/>{t('Atualizar','Refresh')}</button><button type="button" className="secondary small" disabled={busy} onClick={()=>setShowCreate(value=>!value)}><Plus size={14}/>{t('Novo projeto','New project')}</button></div></div>
+    <p className="muted">{t('Cada projeto é uma base de dados independente. O primeiro projeto inclui 6 meses de piloto.','Each project is an independent database. The first project includes six months of pilot access.')}</p>
+    {projects.length?<div className="orbit-project-grid">{projects.map(project=><button type="button" key={project.id} aria-pressed={selected?.id===project.id} onClick={()=>{setSelected(project);setTab('summary');}}><Database size={18}/><span><strong>{project.name}</strong><small>{project.license.status==='active'?t('Licença ativa','Active licence'):t('Licença de piloto','Pilot licence')} · {t('até','until')} {date(project.license.expiresAt)}</small></span></button>)}</div>:<p className="muted">{t('Ainda não há projetos. Cria o primeiro.','No projects yet. Create the first one.')}</p>}
+    {showCreate&&<form className="orbit-create" onSubmit={createProject}>
      <h3>{t('Novo projeto','New project')}</h3>
      <div className="peer-fields">
       <label>{t('Nome','Name')}<input required maxLength={80} value={name} onChange={event=>setName(event.target.value)} placeholder="Notas"/></label>
@@ -178,43 +190,62 @@ export function OrbitPanel(){
       <label>{t('Origem da app','App origin')}<input required value={appOrigin} onChange={event=>setAppOrigin(event.target.value)} placeholder="https://kaspacell.cloud"/></label>
       <button type="submit" disabled={busy}><Plus size={15}/>{t('Criar projeto','Create project')}</button>
      </div>
-    </form>
+     <div className="publication-actions"><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>{t('Cancelar','Cancel')}</button></div>
+    </form>}
    </section>
 
    {selected&&<section className="surface">
-    <div className="surface-title"><h2>{selected.name}</h2><button type="button" className="secondary" disabled={busy} onClick={()=>removeProject(selected)}><Trash2 size={14}/>{t('Apagar','Delete')}</button></div>
-    <div className="orbit-options">
-     <p><strong>{t('Projeto','Project')}</strong> <code>{selected.id}</code></p>
-     <p><strong>{t('Chave pública','Public key')}</strong> <code>{selected.appKey}</code></p>
-     <p><strong>{t('Origem','Origin')}</strong> <code>{selected.appOrigin}</code></p>
-     <p><strong>{t('Licença','Licence')}</strong> {selected.license.status==='active'?t('Ativa','Active'):t('Piloto','Pilot')} · {t('até','until')} {date(selected.license.expiresAt)} · 250 tKAS / 6 {t('meses','months')}</p>
-     <p><strong>{t('Uso','Usage')}</strong> {selected.stats.users} {t('utilizadores','users')} · {selected.stats.records} {t('registos','records')} · {(selected.stats.bytes/1024).toFixed(1)} KiB</p>
+    <div className="surface-title"><h2>{selected.name}</h2><span className="status-badge">{selected.license.status==='active'?t('Licença ativa','Active licence'):t('Licença de piloto','Pilot licence')} · {t('até','until')} {date(selected.license.expiresAt)}</span></div>
+    <div className="orbit-tabs" role="tablist" aria-label={t('Secções do projeto','Project sections')}>
+     {[['summary',t('Resumo','Summary')],['app',t('Ligar app','Connect app')],['license',t('Licença','Licence')],['test',t('Testar','Test')]].map(([id,label])=><button type="button" role="tab" key={id} aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}
     </div>
-    <div className="publication-actions"><button type="button" className="secondary" onClick={()=>copyConfig(selected)}><Copy size={14}/>{copied===selected.id?t('Copiado','Copied'):t('Copiar configuração','Copy configuration')}</button></div>
-    <div className="orbit-payment">
-     <h3><Wallet size={16}/>{t('Pagar com a carteira','Pay with the wallet')}</h3>
-     <p className="muted">{t('250 tKAS + taxa de rede. A licença é ativada depois da confirmação na Testnet-10.','250 tKAS + network fee. The licence is activated after Testnet-10 confirmation.')}</p>
-     {!wallet?<div className="publication-actions">{wallets.length?wallets.map(item=><button type="button" className="secondary" key={item.id} disabled={busy} onClick={()=>connectWallet(item.id)}>{item.name}</button>):<span className="muted">{t('Nenhuma carteira detetada neste navegador.','No wallet detected in this browser.')}</span>}</div>:
-      <p><strong>{wallet.name}</strong> <code>{wallet.address}</code> <span className="muted">· {wallet.network}</span></p>}
-     <button type="button" className="primary" disabled={busy||!wallet||wallet.address!==selected.owner} onClick={payLicense}>{t('Pagar 250 tKAS / 6 meses','Pay 250 tKAS / 6 months')}</button>
-     {wallet&&wallet.address!==selected.owner&&<p className="muted">{t('A carteira ligada tem de ser a carteira do dono do projeto.','The connected wallet must be the project owner wallet.')}</p>}
-     <p className="muted">{t('A transação é enviada para a tesouraria Testnet-10. O nó verifica o valor, o projeto e as confirmações antes de ativar.','The transaction goes to the Testnet-10 treasury. The node checks the amount, project and confirmations before activation.')}</p>
-    </div>
-    <div className="orbit-user-test">
-     <h3><User size={16}/>{t('Testar como utilizador','Test as a user')}</h3>
-     <p className="muted">{t('Liga uma carteira e escreve um perfil cifrado. O dono do projeto vê apenas a contagem, nunca o conteúdo.','Connect a wallet and write an encrypted profile. The project owner sees only the count, never the content.')}</p>
-     <button type="button" className="secondary" disabled={busy||!wallet} onClick={testOrbitUser}>{t('Entrar e gravar perfil','Sign in and save profile')}</button>
-     {orbitProfile&&<><p className="muted">{t('Perfil decifrado neste browser:','Profile decrypted in this browser:')}</p><pre>{JSON.stringify(orbitProfile.value,null,2)}</pre><p className="muted">{orbitProfile.address}</p></>}
-    </div>
-    <div className="orbit-license">
-     <h3><KeyRound size={16}/>{t('Licença paga','Paid licence')}</h3>
-     <p className="muted">{t('Preço: 250 tKAS por projeto e por 6 meses, 100% para a plataforma. A licença de piloto já cobre os primeiros 6 meses.','Price: 250 tKAS per project for six months, 100% to the platform. The pilot licence already covers the first six months.')}</p>
-     <p><strong>{t('Pagamento Testnet-10','Testnet-10 payment')}</strong> <code>kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y</code> <button type="button" className="secondary small" onClick={()=>navigator.clipboard?.writeText('kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y')}>{t('Copiar','Copy')}</button></p>
-     <p className="muted">{t('Envia 250 tKAS com o ID do projeto na referência e pede a licença assinada. Depois cola o token aqui. O pagamento é verificado antes de a licença ser emitida.','Send 250 tKAS with the project ID as the reference and request the signed licence. Then paste the token here. The payment is verified before the licence is issued.')}</p>
-     <textarea value={license} onChange={event=>setLicense(event.target.value)} rows={3} placeholder='{"body":{...},"signature":"..."}'/>
-     <button type="button" className="secondary" disabled={busy||!license.trim()} onClick={activateLicense}>{t('Ativar licença','Activate licence')}</button>
-    </div>
-    <div className="orbit-privacy"><ShieldCheck size={16}/><p>{t('O dono vê carteira, coleções, contagens e datas. Nunca vê o conteúdo dos registos; só a carteira do utilizador consegue decifrá-lo.','The owner sees wallet, collections, counts and dates. They never see record content; only the user’s wallet can decrypt it.')}</p></div>
+    {tab==='summary'&&<div className="orbit-tab-panel" role="tabpanel">
+     <div className="orbit-facts">
+      <div><span>{t('Licença','Licence')}</span><strong>{selected.license.status==='active'?t('Ativa','Active'):t('Piloto','Pilot')}</strong><small>{t('até','until')} {date(selected.license.expiresAt)}</small></div>
+      <div><span>{t('Utilizadores','Users')}</span><strong>{selected.stats.users}</strong></div>
+      <div><span>{t('Registos','Records')}</span><strong>{selected.stats.records}</strong></div>
+      <div><span>{t('Armazenamento','Storage')}</span><strong>{(selected.stats.bytes/1024).toFixed(1)} KiB</strong></div>
+     </div>
+     <p className="muted">{t('O dono vê carteira, coleções, contagens e datas. Nunca vê o conteúdo dos registos; só a carteira do utilizador consegue decifrá-lo.','The owner sees wallet, collections, counts and dates. They never see record content; only the user’s wallet can decrypt it.')}</p>
+     <div className="publication-actions"><button type="button" className="secondary" onClick={()=>copyConfig(selected)}><Copy size={14}/>{copied===selected.id?t('Copiado','Copied'):t('Copiar configuração','Copy configuration')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>removeProject(selected)}><Trash2 size={14}/>{t('Apagar projeto','Delete project')}</button></div>
+    </div>}
+    {tab==='app'&&<div className="orbit-tab-panel" role="tabpanel">
+     <p className="muted">{t('Três passos para ligar a app ao Orbit.','Three steps to connect the app to Orbit.')}</p>
+     <ol className="orbit-mini-steps">
+      <li><strong>{t('Inclui o SDK','Bundle the SDK')}</strong><span>{t('Copia o orbit-client.js para o bundle da app.','Copy orbit-client.js into the app bundle.')}</span></li>
+      <li><strong>{t('Copia a configuração','Copy the configuration')}</strong><span>{t('Usa o botão abaixo e cola na app.','Use the button below and paste it into the app.')}</span></li>
+      <li><strong>{t('Publica a app','Publish the app')}</strong><span>{t('A app tem de abrir na origem autorizada.','The app must open on the authorised origin.')}</span></li>
+     </ol>
+     <div className="orbit-config">
+      <p><strong>Project ID</strong> <code>{selected.id}</code></p>
+      <p><strong>App key</strong> <code>{selected.appKey}</code></p>
+      <p><strong>{t('Origem','Origin')}</strong> <code>{selected.appOrigin}</code></p>
+     </div>
+     <button type="button" className="primary" onClick={()=>copyConfig(selected)}><Copy size={14}/>{copied===selected.id?t('Copiado','Copied'):t('Copiar configuração','Copy configuration')}</button>
+    </div>}
+    {tab==='license'&&<div className="orbit-tab-panel" role="tabpanel">
+     <div className="orbit-facts">
+      <div><span>{t('Estado','Status')}</span><strong>{selected.license.status==='active'?t('Ativa','Active'):t('Piloto','Pilot')}</strong></div>
+      <div><span>{t('Válida até','Valid until')}</span><strong>{date(selected.license.expiresAt)}</strong></div>
+      <div><span>{t('Preço','Price')}</span><strong>250 tKAS / 6 {t('meses','months')}</strong></div>
+     </div>
+     <div className="orbit-payment">
+      <h3><Wallet size={16}/>{t('Pagar com a carteira','Pay with the wallet')}</h3>
+      <p className="muted">{t('250 tKAS + taxa de rede. A licença é ativada depois da confirmação na Testnet-10.','250 tKAS + network fee. The licence is activated after Testnet-10 confirmation.')}</p>
+      {!wallet?<div className="publication-actions">{wallets.length?wallets.map(item=><button type="button" className="secondary" key={item.id} disabled={busy} onClick={()=>connectWallet(item.id)}>{item.name}</button>):<span className="muted">{t('Nenhuma carteira detetada neste navegador.','No wallet detected in this browser.')}</span>}</div>:<p><strong>{wallet.name}</strong> <code>{wallet.address}</code> <span className="muted">· {wallet.network}</span></p>}
+      <button type="button" className="primary" disabled={busy||!wallet||wallet.address!==selected.owner} onClick={payLicense}>{t('Pagar 250 tKAS / 6 meses','Pay 250 tKAS / 6 months')}</button>
+      {wallet&&wallet.address!==selected.owner&&<p className="muted">{t('A carteira ligada tem de ser a carteira do dono do projeto.','The connected wallet must be the project owner wallet.')}</p>}
+     </div>
+     <details className="orbit-help"><summary>{t('Avançado: licença manual','Advanced: manual licence')}</summary><div className="orbit-license"><p className="muted">{t('Preço: 250 tKAS por projeto e por 6 meses. Envia o valor para a tesouraria Testnet-10 e cola o token assinado.','Price: 250 tKAS per project for six months. Send the amount to the Testnet-10 treasury and paste the signed token.')}</p><p><strong>{t('Tesouraria','Treasury')}</strong> <code>kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y</code></p><textarea value={license} onChange={event=>setLicense(event.target.value)} rows={3} placeholder='{"body":{...},"signature":"..."}'/><button type="button" className="secondary" disabled={busy||!license.trim()} onClick={activateLicense}>{t('Ativar licença','Activate licence')}</button></div></details>
+    </div>}
+    {tab==='test'&&<div className="orbit-tab-panel" role="tabpanel">
+     <div className="orbit-user-test">
+      <h3><User size={16}/>{t('Testar como utilizador','Test as a user')}</h3>
+      <p className="muted">{t('Liga uma carteira e escreve um perfil cifrado. O dono do projeto vê apenas a contagem, nunca o conteúdo.','Connect a wallet and write an encrypted profile. The project owner sees only the count, never the content.')}</p>
+      <button type="button" className="secondary" disabled={busy||!wallet} onClick={testOrbitUser}>{t('Entrar e gravar perfil','Sign in and save profile')}</button>
+      {orbitProfile&&<><p className="muted">{t('Perfil decifrado neste browser:','Profile decrypted in this browser:')}</p><pre>{JSON.stringify(orbitProfile.value,null,2)}</pre><p className="muted">{orbitProfile.address}</p></>}
+     </div>
+    </div>}
    </section>}
   </>}
  </div>;
