@@ -11,6 +11,7 @@ const teal = {50:'#effaf8',100:'#d9f2ed',200:'#b3e4db',300:'#8bd5c9',400:'#6fc7b
 const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map(shade => [shade, 'rgb(var(--slate-' + shade + ') / <alpha-value>)']));
 const runtimeConfig=frontendConfig();
 const out=(...parts)=>path.join(root,runtimeConfig.communityTestnet?'operators/dist':'dist',...parts);
+const publicRoutes=['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'];
 await fs.mkdir(out(''),{recursive:true});
 await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src/main.jsx']:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:out(''),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
 if(!runtimeConfig.communityTestnet){
@@ -43,6 +44,10 @@ if(runtimeConfig.communityTestnet){for(const entry of communityAssets)await fs.c
 else await fs.cp(path.join(root,'public'),out(''),{recursive:true});
 await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
 await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
+if(!runtimeConfig.communityTestnet){
+ const shell=await fs.readFile(out('index.html'));
+ for(const route of publicRoutes)await fs.writeFile(out(route),shell);
+}
 if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
  // Keep /files.html intact because public file links are validated against that path.
  await fs.writeFile(out('_redirects'),'/ /index.html 200\n'+['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'].map(route=>'/'+route+' /index.html 200').join('\n')+'\n');
@@ -51,7 +56,8 @@ if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
   source==='/(.*)'?'/*':source,
   ...fields.map(({key,value})=>'  '+key+': '+value)
  ].join('\n'));
- await fs.writeFile(out('_headers'),rules.join('\n\n')+'\n');
+ const routeRules=publicRoutes.map(route=>'/'+route+'\n  Content-Type: text/html; charset=utf-8\n  Cache-Control: no-store').join('\n\n');
+ await fs.writeFile(out('_headers'),rules.join('\n\n')+'\n\n'+routeRules+'\n');
 }
 if(runtimeConfig.communityTestnet){
  const directory=out(''),allowed=new Set(['index.html','main.js','runtime.js','theme.css',...communityAssets]);
