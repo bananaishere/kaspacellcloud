@@ -466,7 +466,7 @@ export function GuidePage() {
         <div><strong>{t('Documentação','Documentation')}</strong><span>{t('Guias completos, referência, whitepaper e repositórios públicos.','Complete guides, reference, whitepaper and public repositories.')}</span></div>
       </div>
       <Callout tone="note" title={t('Orbit não é armazenamento de ficheiros','Orbit is not file storage')}>
-        <p>{t('O Orbit é uma base de dados de chave-valor para apps: corre no teu nó, a app cifra os registos no browser e cada utilizador entra com a carteira Kaspa. O dono vê contagens, tamanhos e datas, não o conteúdo. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','Orbit is a key-value database for apps: it runs on your node, the app encrypts records in the browser and each user signs in with a Kaspa wallet. The owner sees counts, sizes and dates, not content. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
+        <p>{t('O Orbit é uma base de dados de chave-valor para apps: corre no teu nó, a app cifra os registos no browser e cada utilizador entra com a carteira Kaspa. O dono vê contagens, tamanhos e datas, não o conteúdo. A licença paga de 250 tKAS por 6 meses é comprada na página Orbit com a carteira do dono. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','Orbit is a key-value database for apps: it runs on your node, the app encrypts records in the browser and each user signs in with a Kaspa wallet. The owner sees counts, sizes and dates, not content. The paid 250 tKAS six-month licence is bought on the Orbit page with the owner wallet. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
       </Callout>
     </section>
 

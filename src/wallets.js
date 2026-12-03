@@ -1,4 +1,5 @@
-import {accountScript,verifyPaymentReview,verifySignedReview} from './wallet-verifier.js';
+import {accountScript,verifyPaymentReview,verifySignedReview,verifyOrbitReview} from './wallet-verifier.js';
+import {NETWORKS} from '../protocol/network.js';
 import {ownershipPublicKey,verifyOwnershipChallenge,ownershipSignature,walletOperationInProgress} from './ownership-client.js';
 import {vaultKeyMessage,verifyVaultSignature} from './vault-crypto.js';
 import {vaultWalletIssue} from './vault-compatibility.js';
@@ -93,6 +94,21 @@ export class WalletConnection {
     else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await this.requestSignature(()=>p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}}));}
     if(epoch!==this.epoch||this.session!==session)throw Error('A carteira mudou durante a assinatura.');await this.current();
     verifyPaymentReview(plan,expected);verifySignedReview(plan.unsignedJson,signed);return {signedJson:signed,broadcast:false};
+  }
+  async signOrbitPlan(plan,{projectId,address,approved=false}={}){
+    if(!approved)throw Error('ORBIT_REVIEW_APPROVAL_REQUIRED');
+    const current=await this.current();
+    if(current.network!=='testnet-10'||current.address!==address)throw Error('ORBIT_OWNER_WALLET_REQUIRED');
+    const expected={projectId,address,treasuryAddress:NETWORKS['testnet-10'].treasury,totalSompi:'25000000000'};
+    verifyOrbitReview(plan,expected);
+    const session=this.session,epoch=this.epoch,p=session.wallet.provider;let signed;
+    if(current.id==='kastle'){if(typeof p.signTx!=='function')throw Error('Esta versão da Kastle não permite assinar sem enviar.');signed=await this.requestSignature(()=>p.signTx('testnet-10',plan.unsignedJson));}
+    else if(current.id==='kaspire'){
+      const response=await this.requestSignature(()=>p.request({method:'signPskt',params:{psktTransactionJson:plan.unsignedJson,signInputs:plan.signInputs,submitTransaction:false}}));
+      signed=typeof response==='string'?response:response?.psktTransactionJson;
+    } else {if(typeof p.signPskt!=='function')throw Error('Esta versão da KasWare não suporta signPskt.');signed=await this.requestSignature(()=>p.signPskt({txJsonString:plan.unsignedJson,options:{signInputs:plan.signInputs}}));}
+    if(epoch!==this.epoch||this.session!==session)throw Error('ORBIT_WALLET_CHANGED');
+    await this.current();verifyOrbitReview(plan,expected);return {signedJson:signed,broadcast:false};
   }
   async signVaultFactor({approved=false}={}){
     if(!approved)throw Error('VAULT_REVIEW_APPROVAL_REQUIRED');
