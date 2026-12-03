@@ -59,6 +59,7 @@ function contentLink({id,name,url,nodeId,network}){
 const initialLink=()=>{const args=new URLSearchParams(location.search);return {url:args.get('peer')||'ws://127.0.0.1:6091/peer',pin:args.get('pin')||'',manifest:args.get('manifest')||'',network:'testnet-10',mainnetRequested:args.get('network')==='mainnet'};};
 const previewError=(code,t)=>({LOCAL_PREVIEW_TESTNET_ONLY:t('Este preview só permite Testnet-10.','This preview only allows Testnet-10.'),LOCAL_PREVIEW_CONSENT_REQUIRED:t('Autoriza o acesso aos teus nós locais na configuração da ligação.','Allow access to your local nodes in the connection settings.'),LOCAL_PREVIEW_PIN_REQUIRED:t('Introduz a identidade esperada do nó antes de ligar.','Enter the expected node identity before connecting.')})[code];
 
+function peerUptime(ms){const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);if(d>0)return d+'d '+(h%24)+'h';if(h>0)return h+'h '+(m%60)+'min';return m+' min';}
 export function PeerPanel({wallet,connection,page,destination='files',deployVisible,onDeploy,onLibrary,onBusyChange}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
  const config=window.CELLCLOUD_CONFIG,privatePreview=config?.privateLocalTestnetPreview===true,communityMode=config?.communityTestnet===true,publicMode=config?.publicTestnet===true;
