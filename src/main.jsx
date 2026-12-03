@@ -10,6 +10,7 @@ import {LanguageContext} from './ui-language.jsx';
 import {request} from './service.js';
 import {PageHelp} from './PageHelp.jsx';
 import {DocumentationPage} from './DocumentationPage.jsx';
+import {OrbitPanel} from './OrbitPanel.jsx';
 
 const route=()=>window.CELLCLOUD_CONFIG?.communityTestnet?(['guide','nodes'].includes(location.hash.slice(1))?location.hash.slice(1):'nodes'):location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
 let latestService=null,latestReceipts=[],currentWallet=null;
@@ -25,6 +26,6 @@ function Workspace(){
     return()=>{window.removeEventListener('cellcloud:navigate',navigate);window.removeEventListener('cellcloud:language',translate);};
   },[]);
   const docsRoot=typeof document==='undefined'?null:document.getElementById('documentation-root');
-  return <LanguageContext.Provider value={language}>{window.CELLCLOUD_CONFIG?.communityTestnet?createPortal(page==='nodes'?<div className="operations"><CommunityNodes><PrivateNodeCard/></CommunityNodes><NodeCard title={language==='en'?'Diagnostics':'Diagnóstico'} description={language==='en'?'Check the connection, browser and synchronization.':'Verifica a ligação, o navegador e a sincronização.'}><PeerOperatorTools busy={false}/></NodeCard></div>:null,document.getElementById('operations-peer-nodes')):<App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/>}{docsRoot&&page==='documentation'&&createPortal(<DocumentationPage/>,docsRoot)}<PageHelp page={page}/></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={language}>{window.CELLCLOUD_CONFIG?.communityTestnet?createPortal(page==='nodes'?<div className="operations"><CommunityNodes><PrivateNodeCard/></CommunityNodes><NodeCard title={language==='en'?'Diagnostics':'Diagnóstico'} description={language==='en'?'Check the connection, browser and synchronization.':'Verifica a ligação, o navegador e a sincronização.'}><PeerOperatorTools busy={false}/></NodeCard></div>:null,document.getElementById('operations-peer-nodes')):<App page={page} openRequest={openRequest} onService={reportService} onWallet={reportWallet}/>}{!window.CELLCLOUD_CONFIG?.communityTestnet&&page==='orbit'&&document.getElementById('operations-orbit')?createPortal(<div className="operations"><OrbitPanel/></div>,document.getElementById('operations-orbit')):null}{docsRoot&&page==='documentation'&&createPortal(<DocumentationPage/>,docsRoot)}<PageHelp page={page}/></LanguageContext.Provider>;
 }
 createRoot(document.getElementById('root')).render(<Workspace/>);

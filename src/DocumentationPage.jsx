@@ -142,7 +142,7 @@ export function DocumentationPage() {
       {
         id:'appmap',group:'start',icon:<Layers size={18}/>,
         title:t('Mapa da aplicação','Application map'),
-        keywords:'página navegação overview deploy apps ficheiros cofres histórico vitrine nós kasorbit documentação',
+        keywords:'página navegação overview deploy apps ficheiros cofres histórico vitrine nós orbit documentação',
         body:<>
           <p>{t('A barra lateral separa as operações por intenção. Esta tabela é o mapa rápido de cada página.','The sidebar separates operations by intent. This table is the quick map for every page.')}</p>
           <dl className="doc-definitions">
@@ -154,7 +154,7 @@ export function DocumentationPage() {
             <div><dt>{t('Histórico','History')}</dt><dd>{t('Recibos, transações, confirmações e retoma de publicações.','Receipts, transactions, confirmations and publication resume.')}</dd></div>
             <div><dt>{t('Vitrine','Showcase')}</dt><dd>{t('Publicações revistas durante o piloto e exemplos reais na página inicial. A submissão abre uma issue do GitHub num separador novo; não é um registo on-chain.','Reviewed publications during the pilot and real examples on the home page. Submission opens a GitHub issue in a new tab; it is not an on-chain registry.')}</dd></div>
             <div><dt>{t('Nós','Nodes')}</dt><dd>{t('Operadores da comunidade, disponibilidade, uptime, instalação, diagnóstico e atualizações assinadas.','Community operators, availability, uptime, setup, diagnostics and signed updates.')}</dd></div>
-            <div><dt>KasOrbit</dt><dd>{t('Base de dados privada para apps, com registos num nó que controlas. Não substitui o armazenamento de células.','Private database for apps, with records on a node you control. It does not replace cell storage.')}</dd></div>
+            <div><dt>Orbit</dt><dd>{t('Base de dados privada para apps, no teu nó. Utilizadores entram com a carteira Kaspa; o dono vê metadados, nunca o conteúdo. 250 tKAS por projeto e por 6 meses na Testnet; 250 KAS por 6 meses na mainnet, desativada. Não substitui o armazenamento de células.','Private app database on your node. Users sign in with a Kaspa wallet; the owner sees metadata, never content. 250 tKAS per project for six months on Testnet; 250 KAS for six months on mainnet, disabled. It does not replace cell storage.')}</dd></div>
             <div><dt>{t('Documentação','Documentation')}</dt><dd>{t('Este guia, referência de comandos, glossário e whitepaper.','This guide, command reference, glossary and whitepaper.')}</dd></div>
           </dl>
         </>
@@ -289,6 +289,46 @@ node bin/cellcloud-node.mjs init --out cellcloud-node.json`}</Code>
         </>
       },
       {
+        id:'orbit',group:'operate',icon:<Database size={18}/>,
+        title:t('Orbit: base de dados para apps','Orbit: app database'),
+        keywords:'orbit kasorbit supabase firebase base de dados login carteira perfil perfil cifrado app dono metadados 250 tkas 250 kas 6 meses licença',
+        body:<>
+          <p>{t('O Orbit é uma camada de dados privada para apps, executada no nó do dono da app. Funciona como uma alternativa simples a Supabase ou Firebase: o dono cria um projeto, publica a app e os utilizadores entram com a carteira Kaspa. Os registos são cifrados no browser antes de chegar ao nó.','Orbit is a private data layer for apps, running on the app owner’s node. It is a simple alternative to Supabase or Firebase: the owner creates a project, publishes the app, and users sign in with a Kaspa wallet. Records are encrypted in the browser before reaching the node.')}</p>
+          <div className="doc-split"><div><span>250</span><strong>tKAS / 6 {t('meses','months')}</strong></div><div><span>250</span><strong>KAS / 6 {t('meses','months')}</strong></div><div><span>100%</span><strong>{t('Plataforma','Platform')}</strong></div></div>
+          <Note tone="note" title={t('Preço e licença','Price and licence')}>{t('O dono paga 250 tKAS por projeto e por 6 meses na Testnet-10. Na mainnet serão 250 KAS por 6 meses; pagamentos mainnet continuam desativados. Cada projeto novo recebe uma licença de piloto de 6 meses. Para a licença paga, envia 250 tKAS para a tesouraria de Testnet-10 (kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y) com o ID do projeto na referência e pede o token assinado; depois cola-o na página Orbit. Os utilizadores finais não pagam.','The owner pays 250 tKAS per project for six months on Testnet-10. On mainnet it will be 250 KAS for six months; mainnet payments remain disabled. Each new project receives a six-month pilot licence. For a paid licence, send 250 tKAS to the Testnet-10 treasury (kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y) with the project ID as the reference and request the signed token; then paste it into the Orbit page. End users do not pay.')}</Note>
+          <h3>{t('Do lado do dono da app','On the app owner side')}</h3>
+          <ol className="doc-steps">
+            <li><strong>{t('Atualiza o nó','Update the node')}</strong><span>{t('O Orbit faz parte do nó de armazenamento. Usa a release atual e mantém o WSS e o token de operador guardados.','Orbit is part of the storage node. Use the current release and keep the WSS endpoint and operator token safe.')}</span></li>
+            <li><strong>{t('Cria o projeto','Create the project')}</strong><span>{t('Em Orbit, liga ao nó com o URL WSS e o token de operador, confirma o nodeId e cria um projeto com o nome, a carteira do dono e a origem exata da app.','In Orbit, connect to the node with the WSS URL and operator token, confirm the nodeId and create a project with the name, owner wallet and exact app origin.')}</span></li>
+            <li><strong>{t('Copia a configuração','Copy the configuration')}</strong><span>{t('Copia projectId, appKey, nodeId, URL e network para a app. A appKey é pública; não é uma chave de administração.','Copy projectId, appKey, nodeId, URL and network into the app. The appKey is public; it is not an admin key.')}</span></li>
+            <li><strong>{t('Publica a app com o SDK','Publish the app with the SDK')}</strong><span>{t('Inclui o orbit-client.js no bundle, liga ao nó e usa as coleções. A app tem de ser publicada na origem autorizada no projeto.','Bundle orbit-client.js, connect to the node and use collections. The app must be published on the origin authorised in the project.')}</span></li>
+          </ol>
+          <h3>{t('Do lado do utilizador','On the user side')}</h3>
+          <p>{t('O utilizador abre a app, liga a carteira Kaspa e assina dois pedidos: um desafio de login e uma mensagem fixa que deriva a chave local. A partir daí, o perfil e os registos são lidos e escritos sem pedir a seed.','The user opens the app, connects a Kaspa wallet and signs two requests: a login challenge and a fixed message that derives the local key. After that, the profile and records are read and written without asking for the seed.')}</p>
+          <Code>{`import {createOrbit} from './orbit-client.js';
+
+const orbit = createOrbit({
+  url: 'wss://o-teu-no/peer',
+  networkId: 'testnet-10',
+  projectId: '…',
+  appKey: '…',
+  nodeId: '…',
+  wallet: {address, publicKey, signMessage}
+});
+
+await orbit.signIn();
+await orbit.profile.put('me', {name: 'Ana', locale: 'pt'});
+const profile = await orbit.profile.get('me');
+await orbit.collection('notes').put('n1', {text: 'Olá'});`}</Code>
+          <div className="doc-two-col">
+            <article><h3>{t('O que o dono vê','What the owner sees')}</h3><ul className="doc-list"><li>{t('Nome do projeto, origem, carteira do dono e estado da licença.','Project name, origin, owner wallet and licence state.')}</li><li>{t('Número de utilizadores, coleções, registos, tamanhos e datas.','Number of users, collections, records, sizes and dates.')}</li><li>{t('Nunca vê o conteúdo, a lista individual de carteiras, a chave ou a seed.','Never sees content, the individual wallet list, the key or the seed.')}</li></ul></article>
+            <article><h3>{t('O que o nó guarda','What the node stores')}</h3><ul className="doc-list"><li>{t('Ciphertext AES-256-GCM, IV, carteira, coleção, id, tamanho e datas.','AES-256-GCM ciphertext, IV, wallet, collection, id, size and dates.')}</li><li>{t('A chave é derivada de uma assinatura da carteira e nunca é enviada.','The key is derived from a wallet signature and is never uploaded.')}</li><li>{t('Sem a carteira original não há recuperação do conteúdo.','Without the original wallet there is no content recovery.')}</li></ul></article>
+          </div>
+          <Note tone="warning" title={t('Limites atuais','Current limits')}>{t('Cada registo até 64 KiB; 10.000 registos por utilizador; 10.000 utilizadores e 256 MiB por projeto; 8 projetos por nó. É uma base de dados de chave-valor, não SQL. O dono pode apagar o projeto, mas não ler os registos. A app publicada e o código que corre no browser continuam a ser a fronteira de confiança do utilizador.','Each record up to 64 KiB; 10,000 records per user; 10,000 users and 256 MiB per project; 8 projects per node. It is a key-value database, not SQL. The owner can delete the project but cannot read the records. The published app and the code running in the browser remain the user’s trust boundary.')}</Note>
+          <Note tone="warning" title={t('Licença e mainnet','Licence and mainnet')}>{t('A licença de piloto é criada localmente pelo nó e dura 6 meses. A licença paga é emitida fora do nó com a chave privada da CellCloud, que fica offline; só a chave pública está no código. Não há pagamentos mainnet nesta versão.','The pilot licence is created locally by the node and lasts six months. A paid licence is issued outside the node with CellCloud’s offline private key; only the public key is in the code. There are no mainnet payments in this version.')}</Note>
+        </>
+      },
+      {
         id:'retention',group:'operate',icon:<ShieldCheck size={18}/>,
         title:t('Retenção e cópias','Retention and copies'),
         keywords:'retenção prova retenção por leitura cópia nó completa parcial disponibilidade',
@@ -357,6 +397,7 @@ node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-res
             <li>{t('PDF: 32 MiB, 1.000 páginas e 8 milhões de pixels por canvas.','PDF: 32 MiB, 1,000 pages and 8 million pixels per canvas.')}</li>
             <li>{t('Divisão 90% pool / 10% plataforma, mais taxa de rede; fee cap de 0,1 KAS.','90% pool / 10% platform split, plus network fee; fee cap of 0.1 KAS.')}</li>
             <li>{t('Nó privado: publicar no teu próprio nó é gratuito; a plataforma ganha em publicações públicas e UPDATE pagos.','Private node: publishing to your own node is free; the platform earns on public publications and paid updates.')}</li>
+            <li>{t('Orbit: 250 tKAS por projeto e por 6 meses na Testnet; 250 KAS por 6 meses na mainnet, desativada.','Orbit: 250 tKAS per project for six months on Testnet; 250 KAS for six months on mainnet, disabled.')}</li>
           </ul>
           <Note tone="note" title={t('Recompensas em Testnet','Testnet rewards')}>{t('Os 90% da pool são distribuídos por rondas depois de provas PoR verificadas. Um nó sem provas válidas não recebe. O relatório de cada ronda confirma o valor, o endereço assinado e que o pagamento saiu da pool. Duas rondas de 100 tKAS já foram pagas na Testnet-10. tKAS não tem valor monetário e não há garantia de rendimento.','The 90% pool is distributed in rounds after verified PoR proofs. A node without valid proofs receives nothing. Each round report checks the amount, the signed address and that the payment came from the pool. Two 100 tKAS rounds have already been paid on Testnet-10. tKAS has no monetary value and there is no income guarantee.')}</Note>
         </>

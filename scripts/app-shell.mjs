@@ -42,29 +42,29 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false}={}
   html=html.replace('<section class="page" data-section="guide">','<section class="page" data-section="nodes"><div id="operations-peer-nodes"></div></section><section class="page" data-section="guide">');
   html=html.replace('<div id="operations-wallet"></div><div class="metric-grid">','<div id="operations-wallet"></div><div id="operations-storage-usage"></div><div class="metric-grid">');
   if(!communityTestnet){
-    html=replaceOnce(html,'<svg class="symbols" aria-hidden="true">','<svg class="symbols" aria-hidden="true"><symbol id="kasorbit-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/></symbol>');
+    html=replaceOnce(html,'<svg class="symbols" aria-hidden="true">','<svg class="symbols" aria-hidden="true"><symbol id="orbit-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/></symbol>');
     const guideNav=html.match(/<button class="nav-item" data-page="guide">[\s\S]*?<\/button>/)[0];
     html=replaceOnce(html,guideNav+'</nav>',
-      '<hr class="nav-separator"><button class="nav-item" data-page="kasorbit"><svg aria-hidden="true"><use href="#kasorbit-icon"/></svg><span>KasOrbit</span></button>'+
+      '<hr class="nav-separator"><button class="nav-item" data-page="orbit"><svg aria-hidden="true"><use href="#orbit-icon"/></svg><span>Orbit</span></button>'+
       '<div class="nav-resources">'+guideNav+'<button class="nav-item" data-page="documentation"><svg aria-hidden="true"><use href="#receipt"/></svg><span data-i18n="documentation">Documentação</span></button></div></nav>');
-    const orbitPage=`<section class="page" data-section="kasorbit">
-      <div class="page-heading"><div><h1>KasOrbit</h1><p data-i18n="kasorbitDescription">Base de dados privada para as tuas apps, num nó que controlas.</p></div></div>
-      <div id="operations-kasorbit"></div>
-      <article class="surface page-help" aria-labelledby="kasorbit-guide-title">
-        <h2 id="kasorbit-guide-title" data-i18n="kasorbitGuideTitle">Como funciona o KasOrbit</h2>
-        <p class="page-help-purpose" data-i18n="kasorbitGuidePurpose">Uma alternativa para apps que usam Supabase ou Firebase para guardar dados privados. Com o KasOrbit, os registos ficam no teu nó. Numa app de notas, cada pessoa abre as suas notas com a carteira Kaspa e a chave de recuperação.</p>
-        <ol class="kasorbit-steps orbit-placeholder">
-          <li><strong data-i18n="kasorbitStepProject">Cria um projeto cifrado</strong><p data-i18n="kasorbitStepProjectBody">No painel local do teu nó, liga a carteira Testnet-10 e cria o projeto.</p></li>
-          <li><strong data-i18n="kasorbitStepDeploy">Publica a app</strong><p data-i18n="kasorbitStepDeployBody">Em Apps, publica o frontend preparado para cifrar os registos no navegador.</p></li>
-          <li><strong data-i18n="kasorbitStepAccess">Liga a app ao projeto</strong><p data-i18n="kasorbitStepAccessBody">Autoriza o endereço da app no KasOrbit e copia a configuração pública para a app.</p></li>
+    const orbitPage=`<section class="page" data-section="orbit">
+      <div class="page-heading"><div><h1>Orbit</h1><p data-i18n="orbitDescription">Base de dados privada para as tuas apps, no teu nó. Os utilizadores entram com a carteira Kaspa; o dono vê metadados, nunca o conteúdo.</p><p class="muted" data-en="250 tKAS per project for six months on Testnet-10. Mainnet: 250 KAS per six months; mainnet payments remain disabled.">250 tKAS por projeto e por 6 meses na Testnet-10. Na mainnet: 250 KAS por 6 meses; pagamentos mainnet continuam desativados.</p></div></div>
+      <div id="operations-orbit"></div>
+      <article class="surface page-help" aria-labelledby="orbit-guide-title">
+        <h2 id="orbit-guide-title" data-i18n="orbitGuideTitle">Como funciona o Orbit</h2>
+        <p class="page-help-purpose" data-i18n="orbitGuidePurpose">Uma alternativa a Supabase ou Firebase para guardar dados privados. O projeto corre no teu nó, a app é publicada na CellCloud e cada utilizador entra com a carteira Kaspa. O conteúdo é cifrado no browser; o dono vê apenas metadados.</p>
+        <ol class="orbit-steps orbit-placeholder">
+          <li><strong data-i18n="orbitStepProject">Liga o nó e cria o projeto</strong><p data-i18n="orbitStepProjectBody">Abre o painel Orbit, liga ao WSS do teu nó com o token de operador e cria um projeto com a carteira do dono e a origem da app.</p></li>
+          <li><strong data-i18n="orbitStepDeploy">Publica a app com o SDK</strong><p data-i18n="orbitStepDeployBody">Inclui o orbit-client.js na app, copia a configuração pública e publica a app na origem autorizada.</p></li>
+          <li><strong data-i18n="orbitStepAccess">Os utilizadores entram com a carteira</strong><p data-i18n="orbitStepAccessBody">Cada pessoa liga a carteira Kaspa, assina o login e usa o perfil e as coleções. A chave fica no browser.</p></li>
         </ol>
       </article>
       <div class="node-install-options workspace-help orbit-guide-options">
-        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><strong data-i18n="kasorbitPrivacyTitle">Quem pode ver os dados?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="node-setup-body"><p data-i18n="kasorbitPrivacyBody">Nos projetos cifrados, o nó guarda conteúdo cifrado e metadados, como o endereço da carteira. A chave de recuperação fica com cada utilizador. Os projetos antigos podem conter dados legíveis.</p></div>
+        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><strong data-i18n="orbitPrivacyTitle">Quem pode ver os dados?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="node-setup-body"><p data-i18n="orbitPrivacyBody">O nó guarda ciphertext AES-256-GCM, a carteira, a coleção, o id, o tamanho e as datas. O dono vê contagens e metadados, mas não o conteúdo nem a lista individual de carteiras. A chave é derivada de uma assinatura da carteira do utilizador e nunca sai do browser.</p></div>
         </details>
-        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#library"/></svg></span><strong data-i18n="kasorbitBackupTitle">Como mudo de servidor?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="node-setup-body"><p data-i18n="kasorbitBackupBody">Guarda o backup cifrado num local privado fora do servidor. Restaura-o com a mesma carteira de administração, autoriza novamente o endereço da app e atualiza a configuração. Cada utilizador usa a sua chave original.</p></div>
+        <details class="node-setup-path workspace-disclosure"><summary><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#library"/></svg></span><strong data-i18n="orbitBackupTitle">Como mudo de servidor?</strong><span class="node-card-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="node-setup-body"><p data-i18n="orbitBackupBody">Guarda o backup cifrado do nó num local privado. Restaura-o com a mesma identidade e autoriza novamente a origem da app. Cada utilizador continua a usar a sua carteira original; sem ela não há recuperação do conteúdo.</p></div>
         </details>
       </div>
     </section>`;
