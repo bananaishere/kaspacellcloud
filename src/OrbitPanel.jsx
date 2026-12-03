@@ -22,7 +22,8 @@ const errors={
 
 export function OrbitPanel(){
  const language=useContext(LanguageContext),en=language==='en',t=(pt,english)=>en?english:pt;
- const [url,setUrl]=useState(()=>{try{return localStorage.getItem('cellcloud-orbit-url')||'ws://127.0.0.1:8080/peer';}catch{return 'ws://127.0.0.1:8080/peer';}});
+ const defaultUrl=()=>{try{return localStorage.getItem('cellcloud-orbit-url')||(location.protocol==='https:'?'wss://cellcloud-banana.duckdns.org/peer':'ws://127.0.0.1:8080/peer');}catch{return 'ws://127.0.0.1:8080/peer';}};
+ const [url,setUrl]=useState(defaultUrl);
  const [token,setToken]=useState(()=>{try{return sessionStorage.getItem('cellcloud-orbit-token')||'';}catch{return '';}});
  const [peer,setPeer]=useState(null),[hello,setHello]=useState(null),[trusted,setTrusted]=useState(false),[authed,setAuthed]=useState(false);
  const [projects,setProjects]=useState([]),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -85,6 +86,7 @@ export function OrbitPanel(){
     <label>{t('Token de operador','Operator token')}<input type="password" value={token} onChange={event=>setToken(event.target.value)} autoComplete="off"/></label>
     <button type="button" disabled={busy} onClick={connect}>{t('Ligar ao nó','Connect node')}</button>
    </div>
+   <small className="muted">{t('O token de operador fica em storage/upload-token.private.json na pasta de dados do nó. Nunca o publiques.','The operator token is in storage/upload-token.private.json inside the node data folder. Never publish it.')}</small>
    {hello&&<div className="orbit-connection-status"><span className="muted">nodeId</span><code>{hello.nodeId}</code>{!trusted?<button type="button" className="secondary" disabled={busy} onClick={trust}>{t('Confiar neste nó','Trust this node')}</button>:<span className="status-badge">{t('Nó verificado','Node verified')}</span>}</div>}
    {trusted&&!authed&&<div className="peer-fields"><label>{t('Token do nó','Node token')}<input type="password" value={token} onChange={event=>setToken(event.target.value)} autoComplete="off"/></label><button type="button" disabled={busy} onClick={authenticate}>{t('Entrar','Sign in')}</button></div>}
   </section>
