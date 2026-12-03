@@ -16,7 +16,7 @@ export class BrowserKaspaClient{
    const sdk=await loadSdk();if(this.closed)throw Error('RPC_CLIENT_CLOSED');
    if(this.client&&(this.client.network!==network||this.client.url!==url)){await this.client.close();this.client=null;}
    this.client||=new DirectKaspaClient({sdk,network,url});
-   if(!['status','snapshot','prepare','validate','checkpoint','submit','acceptance'].includes(operation))throw Error('INVALID_RPC_OPERATION');
+   if(!['status','snapshot','prepare','validate','checkpoint','submit','acceptance','orbitPlan','verifyOrbit'].includes(operation))throw Error('INVALID_RPC_OPERATION');
    return await this.client[operation](...args);
   }finally{this.busy=false;if(this.closed)await this.client?.close();}
  }

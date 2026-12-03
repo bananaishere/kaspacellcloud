@@ -205,6 +205,9 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .orbit-connection-status code{font:10px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
 .orbit-create{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .orbit-create h3,.orbit-license h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px}
+.orbit-payment{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.orbit-payment h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px}
+.orbit-payment code{overflow-wrap:anywhere}
 .orbit-license{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .orbit-license textarea{width:100%;min-height:84px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas);color:var(--ink);font:11px/1.7 ui-monospace,monospace;resize:vertical}
 .orbit-privacy{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas);color:var(--muted)}

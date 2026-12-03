@@ -1,7 +1,10 @@
 import {useContext,useEffect,useState} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PeerClient} from './peer-client.js';
-import {Database,Copy,KeyRound,Plus,RefreshCw,ShieldCheck,Trash2} from 'lucide-react';
+import {Database,Copy,KeyRound,Plus,RefreshCw,ShieldCheck,Trash2,Wallet} from 'lucide-react';
+import {WalletConnection,detectWallets} from './wallets.js';
+import {BrowserKaspaClient} from './peer-kaspa.js';
+import {NETWORKS} from '../protocol/network.js';
 
 const errors={
  ORBIT_OPERATOR_REQUIRED:['Precisas do token de operador do nó.','The node operator token is required.'],
@@ -14,6 +17,15 @@ const errors={
  ORBIT_LICENSE_INVALID:['A licença não é válida para este projeto.','The licence is not valid for this project.'],
  ORBIT_LICENSE_EXPIRED:['A licença expirou.','The licence has expired.'],
  ORBIT_SESSION_REQUIRED:['A sessão expirou. Volta a entrar com a carteira.','The session expired. Sign in with the wallet again.'],
+ ORBIT_OWNER_WALLET_REQUIRED:['A carteira ligada tem de ser a do dono do projeto.','The connected wallet must be the project owner.'],
+ ORBIT_REVIEW_APPROVAL_REQUIRED:['Confirma o pagamento antes de assinar.','Confirm the payment before signing.'],
+ ORBIT_REVIEW_EXPIRED:['A revisão do pagamento expirou. Tenta outra vez.','The payment review expired. Try again.'],
+ ORBIT_PLAN_NOT_VERIFIED:['O plano de pagamento não foi verificado.','The payment plan was not verified.'],
+ PAYMENT_CONFIRMATION_REQUIRED:['O pagamento ainda não tem confirmação suficiente. Tenta novamente dentro de instantes.','The payment does not have enough confirmations yet. Try again shortly.'],
+ MORE_CONFIRMED_TEST_KAS_REQUIRED:['A carteira não tem tKAS confirmado suficiente.','The wallet does not have enough confirmed tKAS.'],
+ FEE_CAP_EXCEEDED:['A taxa de rede ultrapassou o limite. Tenta mais tarde.','The network fee exceeded the cap. Try later.'],
+ ORBIT_PAYMENT_CONTEXT_CHANGED:['O projeto ou o valor do pagamento mudou. Tenta outra vez.','The project or payment amount changed. Try again.'],
+ INVALID_ORBIT_PAYMENT:['A transação de pagamento não corresponde ao projeto.','The payment transaction does not match the project.'],
  ORBIT_DISABLED:['Este nó ainda não tem o módulo Orbit. Atualiza o nó.','This node does not have the Orbit module yet. Update the node.'],
  PEER_IDENTITY_CHANGED:['A identidade do nó mudou. Confirma o novo nodeId.','The node identity changed. Check the new nodeId.'],
  PEER_CONNECTION_FAILED:['Não foi possível ligar ao nó. Confirma o URL e o WSS.','Could not connect to the node. Check the URL and WSS.'],
@@ -29,7 +41,11 @@ export function OrbitPanel(){
  const [projects,setProjects]=useState([]),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [name,setName]=useState(''),[owner,setOwner]=useState(''),[appOrigin,setAppOrigin]=useState('https://kaspacell.cloud'),[license,setLicense]=useState('');
  const [copied,setCopied]=useState('');
+ const [wallets]=useState(()=>typeof window==='undefined'?[]:detectWallets(window));
+ const [wallet,setWallet]=useState(null);
+ const [walletConnection]=useState(()=>typeof window==='undefined'?null:new WalletConnection(window,setWallet));
  useEffect(()=>()=>{peer?.close();},[peer]);
+ useEffect(()=>()=>{walletConnection?.dispose();},[walletConnection]);
  const report=error=>setMessage((errors[error?.message]||[])[en?1:0]||error?.message||String(error));
  const reset=()=>{setPeer(null);setHello(null);setTrusted(false);setAuthed(false);setProjects([]);setSelected(null);setMessage('');};
  async function connect(){
@@ -73,6 +89,28 @@ export function OrbitPanel(){
    if(kastle?.getAccount){const account=await kastle.getAccount();if(account?.address){setOwner(account.address);return;}}
    setMessage(t('Liga a carteira KasWare ou Kastle e tenta outra vez.','Connect KasWare or Kastle and try again.'));
   }catch(error){report(error);}
+ }
+ async function connectWallet(id){
+  if(!walletConnection)return;setMessage('');
+  try{await walletConnection.connect(id);}catch(error){report(error);}
+ }
+ async function payLicense(){
+  if(!peer||!selected||!wallet||!walletConnection||busy)return;
+  if(wallet.address!==selected.owner){setMessage(t('A carteira ligada não é o dono deste projeto.','The connected wallet is not this project owner.'));return;}
+  setBusy(true);setMessage('');let client;
+  try{
+   client=new BrowserKaspaClient();
+   const {plan}=await client.call('orbitPlan',{network:'testnet-10',url:'',args:[{address:wallet.address,projectId:selected.id}]});
+   const signed=await walletConnection.signOrbitPlan(plan,{projectId:selected.id,address:wallet.address,approved:true});
+   await client.call('submit',{network:'testnet-10',url:'',args:[signed.signedJson,{approved:true}]});
+   let activated=null,lastError=null;
+   for(let attempt=0;attempt<15;attempt++){
+    try{activated=await peer.request('orbitActivatePayment',{projectId:selected.id,plan,signedJson:signed.signedJson});break;}
+    catch(error){lastError=error;if(error.message!=='PAYMENT_CONFIRMATION_REQUIRED')throw error;await new Promise(resolve=>setTimeout(resolve,3000));}
+   }
+   if(!activated)throw lastError||Error('PAYMENT_CONFIRMATION_REQUIRED');
+   await loadProjects();setSelected(activated.project);setMessage(t('Pagamento confirmado. Licença ativa até '+date(activated.project.license.expiresAt)+'.','Payment confirmed. Licence active until '+date(activated.project.license.expiresAt)+'.'));
+  }catch(error){report(error);}finally{client?.close();setBusy(false);}
  }
  async function activateLicense(){
   if(!peer||!selected||busy)return;setBusy(true);setMessage('');
@@ -132,6 +170,15 @@ export function OrbitPanel(){
      <p><strong>{t('Uso','Usage')}</strong> {selected.stats.users} {t('utilizadores','users')} · {selected.stats.records} {t('registos','records')} · {(selected.stats.bytes/1024).toFixed(1)} KiB</p>
     </div>
     <div className="publication-actions"><button type="button" className="secondary" onClick={()=>copyConfig(selected)}><Copy size={14}/>{copied===selected.id?t('Copiado','Copied'):t('Copiar configuração','Copy configuration')}</button></div>
+    <div className="orbit-payment">
+     <h3><Wallet size={16}/>{t('Pagar com a carteira','Pay with the wallet')}</h3>
+     <p className="muted">{t('250 tKAS + taxa de rede. A licença é ativada depois da confirmação na Testnet-10.','250 tKAS + network fee. The licence is activated after Testnet-10 confirmation.')}</p>
+     {!wallet?<div className="publication-actions">{wallets.length?wallets.map(item=><button type="button" className="secondary" key={item.id} disabled={busy} onClick={()=>connectWallet(item.id)}>{item.name}</button>):<span className="muted">{t('Nenhuma carteira detetada neste navegador.','No wallet detected in this browser.')}</span>}</div>:
+      <p><strong>{wallet.name}</strong> <code>{wallet.address}</code> <span className="muted">· {wallet.network}</span></p>}
+     <button type="button" className="primary" disabled={busy||!wallet||wallet.address!==selected.owner} onClick={payLicense}>{t('Pagar 250 tKAS / 6 meses','Pay 250 tKAS / 6 months')}</button>
+     {wallet&&wallet.address!==selected.owner&&<p className="muted">{t('A carteira ligada tem de ser a carteira do dono do projeto.','The connected wallet must be the project owner wallet.')}</p>}
+     <p className="muted">{t('A transação é enviada para a tesouraria Testnet-10. O nó verifica o valor, o projeto e as confirmações antes de ativar.','The transaction goes to the Testnet-10 treasury. The node checks the amount, project and confirmations before activation.')}</p>
+    </div>
     <div className="orbit-license">
      <h3><KeyRound size={16}/>{t('Licença paga','Paid licence')}</h3>
      <p className="muted">{t('Preço: 250 tKAS por projeto e por 6 meses, 100% para a plataforma. A licença de piloto já cobre os primeiros 6 meses.','Price: 250 tKAS per project for six months, 100% to the platform. The pilot licence already covers the first six months.')}</p>
