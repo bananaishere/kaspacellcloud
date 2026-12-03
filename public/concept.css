@@ -35,12 +35,14 @@ html[data-theme="dark"] :is(.nav-item,.feature,.surface,.metric,.metric.accent,.
 html[data-theme="dark"] .page-emblem{border-radius:4px 12px 4px 12px}
 .pilot-strip{position:fixed;inset:84px 0 auto 240px;height:24px;display:flex;align-items:center;gap:8px;padding:0 32px;border-bottom:1px solid var(--line);background:var(--header);backdrop-filter:blur(16px);z-index:19;color:var(--muted);font:9px/1.2 ui-monospace,monospace;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pilot-strip:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--teal);flex:none}
+.pilot-strip-link{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;letter-spacing:inherit;text-transform:inherit;font:inherit}
+.pilot-strip-link:hover,.pilot-strip-link:focus-visible{color:var(--teal)}
 .landing-chrome .pilot-strip{position:static}
 .landing-controls #landing-theme{height:45px;width:35px}
 .landing-controls #landing-theme:hover{border-color:var(--teal)}
 .landing-controls :is(.secondary,#landing-theme){transition:border-color .18s ease}
 @media(max-width:1200px){.pilot-strip{left:210px;padding:0 23px}}
-@media(max-width:720px){.pilot-strip{inset:70px 0 auto 0;height:22px;padding:0 16px;font-size:8px}.landing-controls #landing-theme{width:31px;height:45px}}
+@media(max-width:720px){.pilot-strip{inset:70px 0 auto 0;height:22px;padding:0 16px;font-size:8px}.pilot-strip-link{display:none}.landing-controls #landing-theme{width:31px;height:45px}}
 .topbar .language select{min-height:45px;padding:8px 10px;border:1px solid var(--line);border-radius:4px 16px 4px 16px;cursor:pointer;transition:border-color .18s ease}
 .topbar .language select:hover{border-color:var(--teal)}
 #theme{width:35px;height:45px;transition:border-color .18s ease}
