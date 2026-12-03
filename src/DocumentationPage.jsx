@@ -350,7 +350,8 @@ await orbit.collection('notes').put('n1', {text: 'Olá'});`}</Code>
         title:t('Backup e recuperação','Backup and recovery'),
         keywords:'backup restauro recuperação identidade token peer nó pasta nova receita',
         body:<>
-          <p>{t('O backup protege identidades, recibos, manifestos, células e históricos assinados. Não é um formato cifrado: contém chaves privadas e tokens. Guarda-o fora do Git, numa cópia cifrada e fora da máquina, e testa o restauro.','A backup protects identities, receipts, manifests, cells and signed histories. It is not an encrypted format: it contains private keys and tokens. Keep it outside Git, in an encrypted copy and off-machine, and test the restore.')}</p>
+          <p>{t('O backup protege identidades, recibos, manifestos, células, históricos assinados e os projetos/registos cifrados do Orbit. Não é um formato cifrado: contém chaves privadas e tokens. Guarda-o fora do Git, numa cópia cifrada e fora da máquina, e testa o restauro.','A backup protects identities, receipts, manifests, cells, signed histories and Orbit projects/encrypted records. It is not an encrypted format: it contains private keys and tokens. Keep it outside Git, in an encrypted copy and off-machine, and test the restore.')}</p>
+          <p>{t('O restauro valida os ficheiros dos projetos Orbit e reporta projetos, utilizadores, registos e bytes. O conteúdo continua cifrado; sem a carteira original de cada utilizador não há forma de o abrir.','Restore validates the Orbit project files and reports projects, users, records and bytes. Content remains encrypted; without each user’s original wallet it cannot be opened.')}</p>
           <h3>{t('Nó CellCloud','CellCloud node')}</h3>
           <Code>{`node bin/cellcloud-node.mjs backup .local/cellcloud-node .local/private-backup-new
 node bin/cellcloud-node.mjs restore .local/private-backup-new .local/private-restore-new`}</Code>
