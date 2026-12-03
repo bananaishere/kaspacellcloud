@@ -27,7 +27,7 @@ export const landingSections=`
       <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#library"/></svg></span>
       <h2 id="landing-files-title" data-en="Share files by link.">Partilha ficheiros por link.</h2>
       <p data-en="Open images, PDFs, compatible videos and ZIP folders in the explorer. The browser verifies the recovered content, and visitors can download the original.">Abre imagens, PDFs, vídeos compatíveis e pastas ZIP no explorador. O navegador verifica o conteúdo recuperado e quem recebe o link pode descarregar o original.</p>
-      <a class="secondary" href="${PUBLIC_EXPLORER_EXAMPLE}" target="_blank" rel="noopener noreferrer" data-en="Open example ↗">Abrir exemplo ↗</a>
+      <button class="secondary" type="button" data-go="showcase" data-en="See examples in the Showcase">Ver exemplos na Vitrine</button>
     </div>
     <figure class="landing-example">
       <img src="/landing/explorer-example.png" width="1150" height="816" alt="" loading="lazy" decoding="async">
@@ -44,7 +44,7 @@ export const landingSections=`
     </div>
     <div class="landing-kasmail">
       <div class="landing-product-title">
-        <img src="/landing/kasmail-symbol.webp" width="56" height="56" alt="" loading="lazy">
+        <img src="/landing/kasmail-symbol.png" width="56" height="56" alt="" loading="lazy">
         <div><span class="status-badge" data-en="In preparation">Em preparação</span><h3>k@sMail</h3></div>
       </div>
       <p data-en="Our first planned app built entirely around CellCloud services. Its public frontend can keep the same address as the interface evolves.">A primeira app planeada para usar os serviços da CellCloud de ponta a ponta. O endereço público mantém-se à medida que a interface evolui.</p>
@@ -74,5 +74,15 @@ export const landingSections=`
     <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span>
     <div><h2 id="landing-vaults-title" data-en="Vaults">Cofres</h2><p data-en="Test encrypted storage with KasWare and a password on Testnet-10.">Testa o armazenamento cifrado com KasWare e palavra-passe na Testnet-10.</p></div>
     <button class="secondary" type="button" data-go="vaults" data-en="See Vaults">Conhecer os Cofres</button>
+  </article>
+
+  <article class="surface landing-section landing-showcase" aria-labelledby="landing-showcase-title">
+    <div class="landing-section-copy">
+      <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#grid"/></svg></span>
+      <h2 id="landing-showcase-title" data-en="Real publications, already online.">Publicações reais, já online.</h2>
+      <p data-en="Published by the community and listed in the Showcase. Each link opens verified public content served by CellCloud storage nodes.">Publicadas pela comunidade e listadas na Vitrine. Cada link abre conteúdo público verificado, servido pelos nós de armazenamento CellCloud.</p>
+      <button class="secondary" type="button" data-go="showcase" data-en="See the Showcase">Ver a Vitrine</button>
+    </div>
+    <div id="landing-showcase" class="showcase-grid landing-showcase-grid" hidden></div>
   </article>
 </div>`;
