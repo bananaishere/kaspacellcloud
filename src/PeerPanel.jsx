@@ -67,8 +67,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const [vaultFile,setVaultFile]=useState(null),[vaultName,setVaultName]=useState(''),[vaultPreparing,setVaultPreparing]=useState(false);
  const [uploadWallet,setUploadWallet]=useState(null);
  const [deployNodes,setDeployNodes]=useState([]);
- const [multiNode,setMultiNode]=useState(()=>{try{return localStorage.getItem('cellcloud-multi-node')==='on';}catch{return false;}});
- const [preferredPeers,setPreferredPeers]=useState(()=>{try{const value=JSON.parse(localStorage.getItem('cellcloud-preferred-peers')||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string').slice(0,2):[];}catch{return [];}});
+ const [deploySelection,setDeploySelection]=useState(()=>{try{const value=JSON.parse(localStorage.getItem('cellcloud-deploy-nodes')||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string').slice(0,3):[];}catch{return [];}});
  const [preferredNode,setPreferredNode]=useState(null),[privateOwner,setPrivateOwner]=useState(null);
  const [tracking,setTracking]=useState({});
  const [replication,setReplication]=useState(null);
@@ -203,6 +202,12 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const current=session.current;
   const preferred=!vault&&preferredNode?.owner===walletAddress?preferredNode:null;
   const target=vault?null:updateNode.current||preferred;
+  const selected=!vault&&!updateNode.current&&publicMode?deployNodes.filter(node=>deploySelection.includes(node.nodeId)):[];
+  if(selected.length){
+   const primary=selected[0];
+   if(current?.trusted&&current.socket&&current.hello.nodeId===primary.nodeId)return current;
+   return connect({...primary,network:'testnet-10'},true);
+  }
   if(current?.trusted&&current.socket){
    if(target&&current.url===target.url&&current.hello.nodeId===target.nodeId)return current;
    if(!target&&!privateOwner&&current.network==='testnet-10'&&current.hello.writesEnabled&&current.hello.publicUploads?.enabled&&sizeBytes<=current.hello.publicUploads.maxFileBytes&&(!vault||current.hello.vaultVersion===1))return current;
@@ -309,7 +314,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    if(previous&&(await recoverPayment(existing,previous)).state!=='STAGED'){await resume(existing);return;}
   }
   if(!vault&&updateTarget){const fresh=await session.current.request('resolve',{rootManifestId:updateTarget.rootManifestId}),current=verifyResolvedHead(fresh,{rootManifestId:updateTarget.rootManifestId,author:account.publicKey});if(current.proof!==updateTarget.proof)throw Error('VERSION_CONSISTENCY_ERROR');}
-  const placement=pinned?.peers||(!vault&&!context&&!existing&&publicMode&&multiNode?await distributed.current.choose(deployNodes,selected.size,{preferred:preferredPeers}):null);
+  const placement=pinned?.peers||(!vault&&!context&&!existing&&publicMode&&deploySelection.length>1?await distributed.current.choose(deployNodes,selected.size,{preferred:deploySelection.slice(1)}):null);
   if(placement&&peer.hello.nodeId!==placement[0].nodeId)peer=await connect(placement[0],true,8000);
   if(peer.hello.publicUploads?.enabled&&selected.size>peer.hello.publicUploads.maxFileBytes)throw Error('PUBLIC_UPLOAD_SIZE_LIMIT');
   await ensureUploadAccess(peer);
@@ -497,8 +502,15 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  async function submitShowcase(record,link){
   const publicRecord={...record,kind:recordKind(record)},entry=showcaseEntry(publicRecord,link,language);
   if(!entry||!connection.current)throw Error(t('Liga a carteira do autor para autorizar a entrada na Vitrine.','Connect the author wallet to authorize the Showcase listing.'));
-  const consent=await connection.current.signShowcase(entry,publicRecord.application.author);
-  location.assign(showcaseIssueUrl(publicRecord,link,language,consent));
+  const tab=window.open('about:blank','_blank');
+  let consent;
+  try{
+   consent=await connection.current.signShowcase(entry,publicRecord.application.author);
+  }catch(error){
+   tab?.close();throw error;
+  }
+  const url=showcaseIssueUrl(publicRecord,link,language,consent);
+  if(tab&&!tab.closed){tab.opener=null;tab.location.replace(url);}else window.open(url,'_blank','noopener,noreferrer');
  }
  const privateLinked=Boolean(walletAddress&&privateOwner===walletAddress&&hello&&session.current?.socket);
  const nodeSettings=<section className="surface peer-panel" aria-label={t('Ligação ao nó privado','Private node connection')}>
@@ -599,9 +611,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   <div className="node-install-options workspace-help">
   <WorkspaceCard icon={HardDrive} title={t('Armazenamento','Storage')} description={authenticated?t('Ligação pronta','Connection ready'):t('Ligação automática ao continuar','Connects automatically when you continue')}>
    <p>{authenticated?t('A sessão é reutilizada enquanto estiver válida.','Your session is reused while valid.'):t('A carteira só pede autorização de armazenamento se faltar. O pagamento é revisto numa etapa separada.','Your wallet requests storage authorization only when needed. Payment is reviewed in a separate step.')}</p>
-   {publicMode&&<label className="wallet-confirm"><input type="checkbox" checked={multiNode} onChange={event=>{const enabled=event.target.checked;setMultiNode(enabled);try{localStorage.setItem('cellcloud-multi-node',enabled?'on':'off');}catch{}}}/>{t('Distribuir células por vários nós','Distribute cells across multiple nodes')}</label>}
-   {publicMode&&<small className="muted">{t('Só são usados nós com o mesmo contexto de pagamento. Se nenhum for compatível, o deploy usa um nó.','Only nodes with the same payment context are used. If none is compatible, the deployment uses one node.')}</small>}
-   {publicMode&&multiNode&&<div className="node-picker"><strong>{t('Nós adicionais','Additional nodes')}</strong>{deployNodes.filter(node=>node.nodeId!==session.current?.hello?.nodeId&&node.cellPlacementVersion===1&&node.paymentContext===paymentContext('testnet-10')).map(node=><label className="wallet-confirm" key={node.nodeId}><input type="checkbox" checked={preferredPeers.includes(node.nodeId)} onChange={event=>{const enabled=event.target.checked;setPreferredPeers(previous=>{const next=(enabled?[...new Set([...previous,node.nodeId])]:previous.filter(id=>id!==node.nodeId)).slice(0,2);try{localStorage.setItem('cellcloud-preferred-peers',JSON.stringify(next));}catch{}return next;});if(enabled&&!multiNode){setMultiNode(true);try{localStorage.setItem('cellcloud-multi-node','on');}catch{}}}}/>{node.name}{Number.isSafeInteger(node.uptimeMs)?' · '+peerUptime(node.uptimeMs):''}</label>)}<small className="muted">{t('O nó ligado é sempre incluído. Marca até dois nós adicionais. Sem seleção, a app escolhe automaticamente.','The connected node is always included. Select up to two additional nodes. With no selection, the app chooses automatically.')}</small></div>}
+   {publicMode&&<div className="node-picker"><strong>{t('Nós de armazenamento','Storage nodes')}</strong>{deployNodes.filter(node=>node.cellPlacementVersion===1&&node.paymentContext===paymentContext('testnet-10')).map(node=>{const index=deploySelection.indexOf(node.nodeId);return <label className="wallet-confirm" key={node.nodeId}><input type="checkbox" checked={index>=0} onChange={event=>{const enabled=event.target.checked;setDeploySelection(previous=>{const next=(enabled?[...previous.filter(id=>id!==node.nodeId),node.nodeId]:previous.filter(id=>id!==node.nodeId)).slice(0,3);try{localStorage.setItem('cellcloud-deploy-nodes',JSON.stringify(next));}catch{}return next;});}}/>{index>=0?(index+1)+'. ':''}{node.name}{Number.isSafeInteger(node.uptimeMs)?' · '+peerUptime(node.uptimeMs):''}{node.nodeId===session.current?.hello?.nodeId?' · ligado':''}</label>;})}<small className="muted">{t('Escolhe 1 a 3 nós. O primeiro é o principal. Sem seleção, a app escolhe automaticamente.','Select 1 to 3 nodes. The first is the primary. With no selection, the app chooses automatically.')}</small></div>}
+   {publicMode&&<small className="muted">{t('Só são usados nós com o mesmo contexto de pagamento.','Only nodes with the same payment context are used.')}</small>}
    <button type="button" disabled={busy} onClick={()=>window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:'nodes'}}))}>{t('Ver nós','View nodes')} →</button>
   </WorkspaceCard>
   <WorkspaceCard icon={Info} title={t('Sites e versões','Websites and versions')}>
