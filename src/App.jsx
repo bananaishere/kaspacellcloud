@@ -32,7 +32,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
   const [deployEngine,setDeployEngine]=useState('peer'),[peerBusy,setPeerBusy]=useState(false);
   const [peerDestination,setPeerDestination]=useState('files');
-  const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG);
+  const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG),apiAvailable=Boolean(window.CELLCLOUD_CONFIG?.apiBase);
   const directPage=privatePreview||page==='nodes'||page==='applications'||page==='deploy'&&deployEngine==='peer';
   const directPageRef=useRef(directPage);directPageRef.current=directPage;
   const currentPage=useRef(page);currentPage.current=page;
@@ -89,7 +89,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   useEffect(()=>{if(activeDraft&&flowLocation==='apps'){const frame=requestAnimationFrame(()=>document.getElementById(activeDraft.paymentRequired?'operations-library-payment':'operations-library-ownership')?.scrollIntoView({behavior:'smooth',block:'start'}));return()=>cancelAnimationFrame(frame);}},[activeDraft?.id,flowLocation]);
   useEffect(()=>{if(page==='deploy'&&flowLocation==='apps'&&!paymentBusy&&!ownershipBusy)startPublication();},[page]);
   const ownershipReady=wallet?.network==='testnet-10'&&wallet?.messageSigningSupported===true;
-  async function refresh(signal,force=false){if(privatePreview||(directPageRef.current&&!force))return;try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
+  async function refresh(signal,force=false){if(!apiAvailable||privatePreview||(directPageRef.current&&!force))return;try{const data=await request('status',null,signal);if(!Array.isArray(data.nodes)||!Array.isArray(data.deployments)||!Array.isArray(data.apps))throw Error('Resposta inválida do armazenamento. Atualiza a ligação.');setService(data);onService(data);setServiceError('');setPrivateAccess(false);try{const result=await request('kaspa/receipts',{},signal);if(!signal?.aborted)setReceipts(result.receipts);}catch{}}catch(e){if(e.name==='AbortError')return;if(e.status===401){setService(null);onService(null);}setServiceError(e.message);setPrivateAccess(e.status===401);}}
   useEffect(()=>{const controller=new AbortController();refresh(controller.signal);return()=>controller.abort();},[page,deployEngine]);
   useEffect(()=>{const focus=()=>refresh();window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
   useEffect(()=>{if(!serviceError||directPage)return;const controller=new AbortController();let running=false;const timer=setInterval(async()=>{if(running)return;running=true;try{await refresh(controller.signal);}finally{running=false;}},5000);return()=>{controller.abort();clearInterval(timer);};},[Boolean(serviceError),directPage]);
