@@ -45,7 +45,7 @@ await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(r
 await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
 if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
  // Keep /files.html intact because public file links are validated against that path.
- await fs.writeFile(out('_redirects'),'/ /index.html 200\n');
+ await fs.writeFile(out('_redirects'),'/ /index.html 200\n'+['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'].map(route=>'/'+route+' /index.html 200').join('\n')+'\n');
  const {headers}=JSON.parse(await fs.readFile(path.join(root,'cloudflare-headers.json'),'utf8'));
  const rules=headers.map(({source,headers:fields})=>[
   source==='/(.*)'?'/*':source,

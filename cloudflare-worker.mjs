@@ -4,6 +4,7 @@ import { buildMailDirectoryFromIssues, refreshMailDirectory, MAIL_DIRECTORY_API,
 
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
+const appPaths = new Set(['home', 'overview', 'nodes', 'deploy', 'applications', 'apps', 'vaults', 'receipts', 'showcase', 'orbit', 'guide', 'documentation', 'kasorbit', 'wallet', 'files']);
 const mailCacheKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/directory/v2';
 const mailIssuesKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/issues/v2';
 const mailLastGoodKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/last-good/v2';
@@ -145,6 +146,10 @@ export default {
     }
     if (url.pathname === '/showcase.json' && request.method === 'GET') return serveShowcase(request, env.ASSETS);
     if (url.pathname === '/api/mail-operators') return serveMailDirectory(request, fetch, Date.now, globalThis.caches?.default, env.GITHUB_TOKEN);
+    const route = url.pathname.replace(/^\/+|\/+$/g, '');
+    if ((request.method === 'GET' || request.method === 'HEAD') && appPaths.has(route)) {
+      return env.ASSETS.fetch(new URL('/index.html', request.url));
+    }
     return env.ASSETS.fetch(request);
   },
 };
