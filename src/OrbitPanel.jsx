@@ -1,10 +1,11 @@
 import {useContext,useEffect,useState} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PeerClient} from './peer-client.js';
-import {Database,Copy,KeyRound,Plus,RefreshCw,ShieldCheck,Trash2,Wallet} from 'lucide-react';
+import {Database,Copy,KeyRound,Plus,RefreshCw,ShieldCheck,Trash2,Wallet,User} from 'lucide-react';
 import {WalletConnection,detectWallets} from './wallets.js';
 import {BrowserKaspaClient} from './peer-kaspa.js';
 import {NETWORKS} from '../protocol/network.js';
+import {createOrbit} from './orbit-client.js';
 
 const errors={
  ORBIT_OPERATOR_REQUIRED:['Precisas do token de operador do nó.','The node operator token is required.'],
@@ -26,6 +27,8 @@ const errors={
  FEE_CAP_EXCEEDED:['A taxa de rede ultrapassou o limite. Tenta mais tarde.','The network fee exceeded the cap. Try later.'],
  ORBIT_PAYMENT_CONTEXT_CHANGED:['O projeto ou o valor do pagamento mudou. Tenta outra vez.','The project or payment amount changed. Try again.'],
  INVALID_ORBIT_PAYMENT:['A transação de pagamento não corresponde ao projeto.','The payment transaction does not match the project.'],
+ ORBIT_WALLET_REQUIRED:['Liga uma carteira Testnet-10 com assinatura de mensagens.','Connect a Testnet-10 wallet with message signing.'],
+ ORBIT_WALLET_CHANGED:['A carteira mudou durante a assinatura. Tenta outra vez.','The wallet changed during signing. Try again.'],
  ORBIT_DISABLED:['Este nó ainda não tem o módulo Orbit. Atualiza o nó.','This node does not have the Orbit module yet. Update the node.'],
  PEER_IDENTITY_CHANGED:['A identidade do nó mudou. Confirma o novo nodeId.','The node identity changed. Check the new nodeId.'],
  PEER_CONNECTION_FAILED:['Não foi possível ligar ao nó. Confirma o URL e o WSS.','Could not connect to the node. Check the URL and WSS.'],
@@ -44,8 +47,10 @@ export function OrbitPanel(){
  const [wallets]=useState(()=>typeof window==='undefined'?[]:detectWallets(window));
  const [wallet,setWallet]=useState(null);
  const [walletConnection]=useState(()=>typeof window==='undefined'?null:new WalletConnection(window,setWallet));
+ const [orbitProfile,setOrbitProfile]=useState(null);
  useEffect(()=>()=>{peer?.close();},[peer]);
  useEffect(()=>()=>{walletConnection?.dispose();},[walletConnection]);
+ useEffect(()=>{setOrbitProfile(null);},[selected?.id]);
  const report=error=>setMessage((errors[error?.message]||[])[en?1:0]||error?.message||String(error));
  const reset=()=>{setPeer(null);setHello(null);setTrusted(false);setAuthed(false);setProjects([]);setSelected(null);setMessage('');};
  async function connect(){
@@ -111,6 +116,22 @@ export function OrbitPanel(){
    if(!activated)throw lastError||Error('PAYMENT_CONFIRMATION_REQUIRED');
    await loadProjects();setSelected(activated.project);setMessage(t('Pagamento confirmado. Licença ativa até '+date(activated.project.license.expiresAt)+'.','Payment confirmed. Licence active until '+date(activated.project.license.expiresAt)+'.'));
   }catch(error){report(error);}finally{client?.close();setBusy(false);}
+ }
+ async function testOrbitUser(){
+  if(!wallet||!selected||!walletConnection||busy)return;
+  setBusy(true);setMessage('');let orbit;
+  try{
+   orbit=createOrbit({url,networkId:'testnet-10',projectId:selected.id,appKey:selected.appKey,nodeId:hello?.nodeId,wallet:{address:wallet.address,publicKey:wallet.publicKey,signMessage:message=>walletConnection.signOrbitMessage(message)}});
+   await orbit.signIn();
+   let existing=null;
+   try{existing=(await orbit.profile.get('me')).value;}catch(error){if(error.message!=='ORBIT_RECORD_NOT_FOUND')throw error;}
+   const profile={...(existing||{}),name:existing?.name||'Orbit user',updatedAt:Date.now()};
+   await orbit.profile.put('me',profile);
+   const read=await orbit.profile.get('me');
+   setOrbitProfile({address:wallet.address,projectId:selected.id,value:read.value});
+   await loadProjects();
+   setMessage(t('Login Orbit concluído. O perfil foi cifrado no browser e gravado no nó; o dono só vê a contagem.','Orbit login complete. The profile was encrypted in the browser and stored on the node; the owner sees only the count.'));
+  }catch(error){report(error);}finally{orbit?.close();setBusy(false);}
  }
  async function activateLicense(){
   if(!peer||!selected||busy)return;setBusy(true);setMessage('');
@@ -178,6 +199,12 @@ export function OrbitPanel(){
      <button type="button" className="primary" disabled={busy||!wallet||wallet.address!==selected.owner} onClick={payLicense}>{t('Pagar 250 tKAS / 6 meses','Pay 250 tKAS / 6 months')}</button>
      {wallet&&wallet.address!==selected.owner&&<p className="muted">{t('A carteira ligada tem de ser a carteira do dono do projeto.','The connected wallet must be the project owner wallet.')}</p>}
      <p className="muted">{t('A transação é enviada para a tesouraria Testnet-10. O nó verifica o valor, o projeto e as confirmações antes de ativar.','The transaction goes to the Testnet-10 treasury. The node checks the amount, project and confirmations before activation.')}</p>
+    </div>
+    <div className="orbit-user-test">
+     <h3><User size={16}/>{t('Testar como utilizador','Test as a user')}</h3>
+     <p className="muted">{t('Liga uma carteira e escreve um perfil cifrado. O dono do projeto vê apenas a contagem, nunca o conteúdo.','Connect a wallet and write an encrypted profile. The project owner sees only the count, never the content.')}</p>
+     <button type="button" className="secondary" disabled={busy||!wallet} onClick={testOrbitUser}>{t('Entrar e gravar perfil','Sign in and save profile')}</button>
+     {orbitProfile&&<><p className="muted">{t('Perfil decifrado neste browser:','Profile decrypted in this browser:')}</p><pre>{JSON.stringify(orbitProfile.value,null,2)}</pre><p className="muted">{orbitProfile.address}</p></>}
     </div>
     <div className="orbit-license">
      <h3><KeyRound size={16}/>{t('Licença paga','Paid licence')}</h3>

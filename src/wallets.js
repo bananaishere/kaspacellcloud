@@ -110,6 +110,14 @@ export class WalletConnection {
     if(epoch!==this.epoch||this.session!==session)throw Error('ORBIT_WALLET_CHANGED');
     await this.current();verifyOrbitReview(plan,expected);return {signedJson:signed,broadcast:false};
   }
+  async signOrbitMessage(message){
+    const current=await this.current();
+    if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('ORBIT_WALLET_REQUIRED');
+    const session=this.session,epoch=this.epoch;
+    const signature=await this.signMessage(session,current,message);
+    if(epoch!==this.epoch||this.session!==session)throw Error('ORBIT_WALLET_CHANGED');
+    await this.current();return signature;
+  }
   async signVaultFactor({approved=false}={}){
     if(!approved)throw Error('VAULT_REVIEW_APPROVAL_REQUIRED');
     const current=await this.current();if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('Liga uma carteira de teste com assinatura de mensagens.');
