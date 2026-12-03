@@ -1,5 +1,25 @@
 [
   {
+    "name": "what's this...",
+    "kind": "files",
+    "url": "https://kaspacell.cloud/files.html#what's%20this...~c1.E7LQBgaTEz57RwbvjtIRvA2v-k63z8XbFh3ac0EvDABqB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMC8xGliZPGHDK8uJ-2FUzSw9gGsHLnaPzX2TjGgXRP4SoAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnfhEUcQcMcEsKEEimA-w87XrymTAaP3PblzJ8reQR4VkAADdyZW1haW5zLW5vbWluYXRpb25zLWVudGVycy1jb3JyZWN0aW9uLnRyeWNsb3VkZmxhcmUuY29tlv79pg",
+    "network": "testnet-10",
+    "author": "bananaishere",
+    "rootManifestId": "b2d0060693133e7b4706ef8ed211bc0daffa4eb7cfc5db161dda73412f0c006a",
+    "manifestId": "b2d0060693133e7b4706ef8ed211bc0daffa4eb7cfc5db161dda73412f0c006a",
+    "pt": "Ficheiro publicado na Kaspa Testnet-10.",
+    "en": "File published on Kaspa Testnet-10.",
+    "tags": [
+      "Ficheiros",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Files",
+      "Testnet-10"
+    ],
+    "issue": 17
+  },
+  {
     "name": "WinWallpapers",
     "kind": "files",
     "url": "https://kaspacell.cloud/files.html#WinWallpapers~c1.E4yNN1_LGjBupwio8_MdXwzr4mJbEKZS5cA69Of3wfXDB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMBfhEUcQcMcEsKEEimA-w87XrymTAaP3PblzJ8reQR4VkAADdyZW1haW5zLW5vbWluYXRpb25zLWVudGVycy1jb3JyZWN0aW9uLnRyeWNsb3VkZmxhcmUuY29tYGt4tw",
