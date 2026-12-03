@@ -16,7 +16,7 @@ Kaspa CellCloud publica sites, aplicações e ficheiros com reconstrução verif
 - **Apps:** gere sites publicados, links estáveis, UPDATE e restauro de versões anteriores.
 - **Ficheiros:** abre imagens, vídeos compatíveis, texto e PDF no explorador; descarrega o original reconstruído.
 - **Cofres:** cifra conteúdo no browser com carteira e palavra-passe. KasWare é o caminho validado nesta versão.
-- **KASorbit:** camada de dados privada para apps, com registos cifrados e chave de recuperação por utilizador.
+- **Orbit:** base de dados privada para apps, no nó do dono, com login por carteira Kaspa, registos cifrados no browser e metadados apenas para o dono. 250 tKAS por projeto e por 6 meses na Testnet.
 - **Nós de Armazenamento:** consulta operadores, identidade verificada, aceitação de uploads e espaço disponível.
 - **Vitrine:** publicações revistas e aprovadas durante o piloto.
 - **Histórico:** recibos, transações e estado de confirmação.
@@ -38,7 +38,7 @@ Os bytes ficam nos nós de armazenamento. A transação Kaspa inclui o pagamento
 - **Nó de armazenamento público:** endpoint WSS com TLS, origem da app autorizada e, opcionalmente, uploads públicos por carteira.
 - **Nó de armazenamento privado:** corre no computador ou servidor do operador, com token próprio. Não aparece no diretório público.
 - **Público + privado:** podem coexistir, mas são dois nós independentes, com pastas, portas, identidades, tokens e quotas separados.
-- **KASorbit:** a app pode usar um projeto num nó controlado pelo operador; os utilizadores não precisam de instalar um nó.
+- **Orbit:** o dono cria um projeto no seu nó e publica a app com o SDK; cada utilizador entra com a carteira Kaspa e não precisa de instalar um nó.
 
 A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. As provas de retenção são leituras datadas. Existe amostragem PoR e um monitor agendado, mas não há cobertura contínua 24/7, contratos de armazenamento, recompensas automáticas nem garantia de retenção permanente.
 
@@ -134,7 +134,7 @@ A suite cobre checkout, carteiras, versões assinadas, reconstrução, Cofres, e
 
 ## Estado
 
-Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, KASorbit, Vitrine e provas de retenção datadas estão implementados e testados localmente. Mainnet, retenção garantida, PoR contínuo, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
+Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, Orbit, Vitrine e provas de retenção datadas estão implementados e testados localmente. Mainnet, retenção garantida, PoR contínuo, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
 
 ## Licença
 

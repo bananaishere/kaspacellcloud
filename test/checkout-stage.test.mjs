@@ -11,13 +11,13 @@ test('checkout resumes from persisted payment before considering any new signatu
 test('workspace contains the requested navigation order and a dedicated node mount',async()=>{
  const html=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'));
  const nav=html.match(/<nav id="navigation">([\s\S]*?)<\/nav>/)[1];
- assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','kasorbit','guide','documentation']);assert.doesNotMatch(html,/id="operations-nodes"/);assert.match(html,/id="operations-peer-apps"/);
+ assert.deepEqual([...nav.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]),['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation']);assert.doesNotMatch(html,/id="operations-nodes"/);assert.match(html,/id="operations-peer-apps"/);
  assert.match(nav,/<div class="nav-resources"><button class="nav-item" data-page="guide"[\s\S]*?data-page="documentation"/);
  assert.match(html,/data-section="documentation"/);
  assert.match(html,/id="page-help-guide"/);
  const production=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),{publicTestnet:true});
- assert.match(production,/id="operations-kasorbit"/);
- assert.match(production,/data-i18n="kasorbitBackupTitle"/);
+ assert.match(production,/id="operations-orbit"/);
+ assert.match(production,/data-i18n="orbitBackupTitle"/);
  const config=frontendConfig({VITE_PUBLIC_TESTNET:'true',VITE_KASMAIL_URL:'https://mail.example.com',VITE_KASMAIL_PREVIOUS_URL:'https://old-mail.example.com',VITE_KASMAIL_LEGACY_URL:'https://first-mail.example.com'});
  const hosted=appShell(await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8'),config);
  for(const page of [html,production,hosted]){

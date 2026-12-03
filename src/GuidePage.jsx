@@ -462,11 +462,11 @@ export function GuidePage() {
         <div><strong>{t('Histórico','History')}</strong><span>{t('Recibos, transações e estado de confirmação.','Receipts, transactions and confirmation state.')}</span></div>
         <div><strong>{t('Vitrine','Showcase')}</strong><span>{t('Publicações reais na página inicial; submissão por issue do GitHub, aberta num separador novo.','Real publications on the home page; submission via GitHub issue, opened in a new tab.')}</span></div>
         <div><strong>{t('Nós de armazenamento','Storage nodes')}</strong><span>{t('Operadores, disponibilidade, uptime, instalação, diagnóstico e atualizações assinadas.','Operators, availability, uptime, setup, diagnostics and signed updates.')}</span></div>
-        <div><strong>KasOrbit</strong><span>{t('Camada de dados privada para apps, num nó que controlas.','Private data layer for apps, on a node you control.')}</span></div>
+        <div><strong>Orbit</strong><span>{t('Base de dados privada para apps, no teu nó. Utilizadores entram com a carteira Kaspa; o dono vê metadados, nunca o conteúdo. 250 tKAS por projeto e por 6 meses na Testnet; 250 KAS por 6 meses na mainnet, desativada.','Private app database on your node. Users sign in with a Kaspa wallet; the owner sees metadata, never content. 250 tKAS per project for six months on Testnet; 250 KAS for six months on mainnet, disabled.')}</span></div>
         <div><strong>{t('Documentação','Documentation')}</strong><span>{t('Guias completos, referência, whitepaper e repositórios públicos.','Complete guides, reference, whitepaper and public repositories.')}</span></div>
       </div>
-      <Callout tone="note" title={t('KasOrbit não é armazenamento de ficheiros','KasOrbit is not file storage')}>
-        <p>{t('O KasOrbit é uma base de dados privada para apps: os registos ficam num nó que controlas e a app cifra os dados no browser. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','KasOrbit is a private database for apps: records stay on a node you control and the app encrypts data in the browser. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
+      <Callout tone="note" title={t('Orbit não é armazenamento de ficheiros','Orbit is not file storage')}>
+        <p>{t('O Orbit é uma base de dados de chave-valor para apps: corre no teu nó, a app cifra os registos no browser e cada utilizador entra com a carteira Kaspa. O dono vê contagens, tamanhos e datas, não o conteúdo. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','Orbit is a key-value database for apps: it runs on your node, the app encrypts records in the browser and each user signs in with a Kaspa wallet. The owner sees counts, sizes and dates, not content. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
       </Callout>
     </section>
 

@@ -58,15 +58,15 @@ export const landingSections=`
 
   <article class="surface landing-section landing-orbit" aria-labelledby="landing-orbit-title">
     <div class="landing-section-copy">
-      <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#kasorbit-icon"/></svg></span>
+      <span class="node-setup-symbol"><svg aria-hidden="true"><use href="#orbit-icon"/></svg></span>
       <h2 id="landing-orbit-title" data-en="A public app with private data.">Uma app pública com dados privados.</h2>
-      <p data-en="KasOrbit is the private database layer for apps. In the k@sMail pilot, each person can open their encrypted drafts and calendar with their own wallet and recovery key. Mail delivery uses compatible mail nodes.">O KasOrbit é a base de dados privada das apps. No ensaio do k@sMail, cada pessoa abre a agenda e os rascunhos cifrados com a sua carteira e chave de recuperação. A entrega de mensagens usa nós de correio compatíveis.</p>
-      <button class="secondary" type="button" data-go="kasorbit" data-en="See KasOrbit">Conhecer o KasOrbit</button>
+      <p data-en="Orbit is the private database layer for apps. In the k@sMail pilot, each person can open their encrypted drafts and calendar with their own wallet and recovery key. Mail delivery uses compatible mail nodes.">O Orbit é a base de dados privada das apps. No ensaio do k@sMail, cada pessoa abre a agenda e os rascunhos cifrados com a sua carteira e chave de recuperação. A entrega de mensagens usa nós de correio compatíveis.</p>
+      <button class="secondary" type="button" data-go="orbit" data-en="See Orbit">Conhecer o Orbit</button>
     </div>
-    <ol class="landing-flow" aria-label="k@sMail e KasOrbit">
+    <ol class="landing-flow" aria-label="k@sMail e Orbit">
       <li><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#grid"/></svg></span><span><strong data-en="Public link">Link público</strong><small data-en="The k@sMail interface is published in Apps.">A interface do k@sMail é publicada em Apps.</small></span></li>
       <li><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#wallet"/></svg></span><span><strong data-en="App in your browser">App no navegador</strong><small data-en="Your own wallet and recovery key.">A tua carteira e chave de recuperação.</small></span></li>
-      <li><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><span><strong data-en="Private node">Nó privado</strong><small data-en="KasOrbit stores encrypted drafts and calendar records.">O KasOrbit guarda rascunhos e registos da agenda cifrados.</small></span></li>
+      <li><span class="node-setup-symbol"><svg aria-hidden="true"><use href="#vault-icon"/></svg></span><span><strong data-en="Private node">Nó privado</strong><small data-en="Orbit stores encrypted drafts and calendar records.">O Orbit guarda rascunhos e registos da agenda cifrados.</small></span></li>
     </ol>
   </article>
 
