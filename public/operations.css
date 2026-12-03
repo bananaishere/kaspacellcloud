@@ -370,6 +370,9 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .landing-section h2{font-size:clamp(24px,3.2vw,39px);line-height:1.13;letter-spacing:-.04em;margin:16px 0 12px}
 .landing-section p,.landing-vaults p{max-width:60ch;margin:0;color:var(--muted);line-height:1.75}
 .landing-section-copy .secondary{display:inline-flex;margin-top:18px;text-decoration:none}
+.landing-section.landing-showcase{grid-template-columns:minmax(0,1fr);align-items:start}
+.landing-showcase-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.landing-showcase-grid[hidden]{display:none}
 .landing-network{border-top:2px solid var(--teal)}
 .landing-network-status,.landing-kasmail{min-width:0;padding:clamp(15px,2vw,22px);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface2)}
 .landing-network-status .surface-title{flex-wrap:wrap;gap:8px}
@@ -396,8 +399,10 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .landing-vaults>div{flex:1}
 .landing-vaults h2{margin:0 0 4px;font-size:18px}
 .landing-vaults p{font-size:12px}
+@media(max-width:1000px){.landing-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){
  .workspace-overview,.guide-example,.landing-section{grid-template-columns:minmax(0,1fr)}
+ .landing-showcase-grid{grid-template-columns:minmax(0,1fr)}
  .workspace-overview{gap:10px}
  .guide-example dl>div{flex-wrap:wrap}
  .landing-sections{margin-top:28px}
