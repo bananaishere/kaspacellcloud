@@ -76,7 +76,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const [updateTarget,setUpdateTarget]=useState(null),[headReview,setHeadReview]=useState(null);
  const [initial]=useState(()=>({...initialLink(),...(privatePreview||communityMode||publicMode?{network:'testnet-10'}:{}),...(communityMode||publicMode?{url:'',pin:'',manifest:''}:{})})),[network,setNetwork]=useState(initial.network),[url,setUrl]=useState(initial.url),[hello,setHello]=useState(null),[trusted,setTrusted]=useState(false),[authenticated,setAuthenticated]=useState(false),[token,setToken]=useState(''),[known,setKnown]=useState(()=>savedPeers(localStorage,initial.network).filter(peer=>!publicMode||publicPeerRecord({...peer,network:initial.network})));
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[rpcStatus,setRpcStatus]=useState(null),[rpcUrl,setRpcUrl]=useState(''),[progress,setProgress]=useState(null),[name,setName]=useState(''),[file,setFile]=useState(null),[publication,setPublication]=useState(null),[payment,setPayment]=useState(null),[stage,setStage]=useState('idle'),[sendApproved,setSendApproved]=useState(false),[receipt,setReceipt]=useState(null),[records,setRecords]=useState(()=>readJournal(localStorage,initial.network)),[openId,setOpenId]=useState(initial.manifest),[listing,setListing]=useState(null),[link,setLink]=useState(''),[pendingResume,setPendingResume]=useState(null);
- const session=useRef(null),codec=useRef(null),kaspa=useRef(null),operation=useRef(false),signed=useRef(null),journal=useRef(null),modal=useRef(null),mounted=useRef(true),trackingCheck=useRef(null),walletRef=useRef(wallet),checkoutWanted=useRef(true),updateNode=useRef(null);
+ const session=useRef(null),codec=useRef(null),kaspa=useRef(null),operation=useRef(false),signed=useRef(null),journal=useRef(null),headName=useRef(''),headTransaction=useRef(null),modal=useRef(null),mounted=useRef(true),trackingCheck=useRef(null),walletRef=useRef(wallet),checkoutWanted=useRef(true),updateNode=useRef(null);
  const uploadAccess=useRef(null);if(!uploadAccess.current)uploadAccess.current=createUploadAccess({connectionRef:connection,origin:location.origin,isCurrent:peer=>session.current===peer&&mounted.current});
  const distributed=useRef(null);if(!distributed.current)distributed.current=createDistributedDeploy({connectionRef:connection,origin:location.origin,primary:()=>session.current});
  const walletAddress=wallet?.network==='testnet-10'?wallet.address:null;
@@ -400,6 +400,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
     if(resolved.publication?.id===record.id)await syncDistributedHead(record,resolved);
    }
   }
+  headName.current=restored.name||record.name||headName.current;headTransaction.current=restored.transactionId||record.transactionId||headTransaction.current;
   journal.current=record;
   updateNode.current=restored.update||record.distributed?record:null;
   setHeadReview(null);setUpdateTarget(restored.update?verifyHeadChain(restored.updateChain):null);
@@ -429,7 +430,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   await ensureUploadAccess();
   const account=await connection.current.current();if(account.address!==journal.current.address||account.network!==network)throw Error('WALLET_CHANGED');
   const challenge=await write('headChallenge',{manifestId:publication.id,...(journal.current.update?{rootManifestId:journal.current.update.rootManifestId}:{})});
-  const expected=expectedHead(challenge,{id:publication.id,merkleRoot:summary.merkleRoot,author:account.publicKey,name:journal.current.name,transactionId:payment.plan.transactionId,prior:updateTarget});
+  const expected=expectedHead(challenge,{id:publication.id,merkleRoot:summary.merkleRoot,author:account.publicKey,name:headName.current||journal.current.name,transactionId:headTransaction.current||journal.current.transactionId||payment.plan.transactionId,prior:updateTarget});
   setHeadReview({challenge,expected});setStage('ownership');
  }
  async function authorizeHead(){
