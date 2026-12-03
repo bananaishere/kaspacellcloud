@@ -1,5 +1,25 @@
 [
   {
+    "name": "random test",
+    "kind": "files",
+    "url": "https://kaspacell.cloud/files.html#random%20test~c1.E-rT8v-fd85jkpFQDaPLivPlyxPQS-DtgShxygsuEuoOB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMB8xGliZPGHDK8uJ-2FUzSw9gGsHLnaPzX2TjGgXRP4SoAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3Jn3hddSQ",
+    "network": "testnet-10",
+    "author": "bananaishere",
+    "rootManifestId": "ead3f2ff9f77ce639291500da3cb8af3e5cb13d04be0ed812871ca0b2e12ea0e",
+    "manifestId": "ead3f2ff9f77ce639291500da3cb8af3e5cb13d04be0ed812871ca0b2e12ea0e",
+    "pt": "Ficheiro publicado na Kaspa Testnet-10.",
+    "en": "File published on Kaspa Testnet-10.",
+    "tags": [
+      "Ficheiros",
+      "Testnet-10"
+    ],
+    "tagsEn": [
+      "Files",
+      "Testnet-10"
+    ],
+    "issue": 18
+  },
+  {
     "name": "what's this...",
     "kind": "files",
     "url": "https://kaspacell.cloud/files.html#what's%20this...~c1.E7LQBgaTEz57RwbvjtIRvA2v-k63z8XbFh3ac0EvDABqB_JLdmoDMqSKkrJx5f-WQ4Xn5y8TXNetx-H5PlhvnZMC8xGliZPGHDK8uJ-2FUzSw9gGsHLnaPzX2TjGgXRP4SoAABxjZWxsY2xvdWQtYmFuYW5hLmR1Y2tkbnMub3JnfhEUcQcMcEsKEEimA-w87XrymTAaP3PblzJ8reQR4VkAADdyZW1haW5zLW5vbWluYXRpb25zLWVudGVycy1jb3JyZWN0aW9uLnRyeWNsb3VkZmxhcmUuY29tlv79pg",
