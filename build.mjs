@@ -26,7 +26,7 @@ if(!runtimeConfig.communityTestnet){
  await fs.copyFile(path.join(root,'viewer/index.html'),out('viewer/_viewer/index.html'));
  await fs.copyFile(path.join(root,'viewer/style.css'),out('viewer/_viewer/style.css'));
  await fs.copyFile(path.join(root,'public/brand/cellcloud-nova-symbol-flat.png'),out('viewer/_viewer/cellcloud-symbol.png'));
- await fs.copyFile(path.join(root,'public/brand/cellcloud-nova-sidebar.jpg'),out('viewer/_viewer/cellcloud-logo.jpg'));
+ await fs.copyFile(path.join(root,'public/brand/cellcloud-nova-sidebar.png'),out('viewer/_viewer/cellcloud-logo.png'));
  for(const directory of [out('pdfjs'),out('viewer/_viewer/pdfjs')]){
   await fs.mkdir(directory,{recursive:true});
   for(const name of ['pdf.min.mjs','pdf.worker.min.mjs'])await fs.copyFile(path.join(root,'node_modules/pdfjs-dist/build',name),path.join(directory,name));

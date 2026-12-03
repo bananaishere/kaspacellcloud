@@ -3,7 +3,7 @@ export const cloudflareViewerBase = 'https://{site}.kaspacell.cloud';
 const hostPattern = /^tn10-(?:a-)?[a-f0-9]{32}\.kaspacell\.cloud$/;
 const assets = new Map([
   ['/_viewer/', '/_viewer/index.html'],
-  ...['index.html', 'viewer.js', 'peer-worker.js', 'style.css', 'cellcloud-symbol.png', 'cellcloud-logo.jpg']
+  ...['index.html', 'viewer.js', 'peer-worker.js', 'style.css', 'cellcloud-symbol.png', 'cellcloud-logo.png']
     .map(name => ['/_viewer/' + name, '/_viewer/' + name]),
   ['/viewer-sw.js', '/viewer-sw.js'],
 ]);

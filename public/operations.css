@@ -216,6 +216,32 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .orbit-privacy{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas);color:var(--muted)}
 .orbit-privacy svg{color:var(--teal);flex:none;margin-top:2px}
 .orbit-privacy p{margin:0;font-size:11px;line-height:1.8}
+.orbit-steps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 18px}
+.orbit-steps li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:10px ui-monospace,monospace;letter-spacing:.4px;text-transform:uppercase}
+.orbit-steps li b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface2);font-size:9px}
+.orbit-steps li.is-current{border-color:var(--teal);color:var(--ink)}
+.orbit-steps li.is-current b{background:var(--teal);color:var(--strong)}
+.orbit-steps li.is-done{color:var(--teal)}
+.orbit-step.is-done{opacity:.92}
+.orbit-connected{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.orbit-help{margin-top:12px}
+.orbit-help summary{cursor:pointer;color:var(--muted);font-size:11px}
+.orbit-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:18px 0 16px}
+.orbit-tabs button{border:0;background:none;color:var(--muted);padding:10px 12px;font-size:12px;border-bottom:2px solid transparent}
+.orbit-tabs button.active{color:var(--ink);border-bottom-color:var(--teal)}
+.orbit-tab-panel{display:grid;gap:16px}
+.orbit-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px}
+.orbit-facts>div{display:grid;gap:4px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
+.orbit-facts span{font:9px ui-monospace,monospace;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.orbit-facts strong{font-size:16px}
+.orbit-facts small{color:var(--muted);font-size:10px}
+.orbit-config{padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
+.orbit-config p{margin:0 0 10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.orbit-config code{overflow-wrap:anywhere}
+.orbit-mini-steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:orbit-mini}
+.orbit-mini-steps li{counter-increment:orbit-mini;display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
+.orbit-mini-steps li strong::before{content:counter(orbit-mini) ". ";color:var(--teal)}
+.orbit-mini-steps li span{color:var(--muted);font-size:11px;line-height:1.7}
 @media(max-width:900px){.orbit-connection{grid-template-columns:minmax(0,1fr)}}
 
 .functional-app .page-heading{margin-bottom:24px}
