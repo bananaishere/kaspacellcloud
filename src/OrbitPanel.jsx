@@ -61,6 +61,19 @@ export function OrbitPanel(){
    setName('');await loadProjects();setSelected(result.project);setMessage(t('Projeto criado com licença de piloto de 6 meses.','Project created with a six-month pilot licence.'));
   }catch(error){report(error);}finally{setBusy(false);}
  }
+ async function useWallet(){
+  try{
+   const kasware=window.kasware;
+   if(kasware){
+    let accounts=typeof kasware.getAccounts==='function'?await kasware.getAccounts():null;
+    if(!accounts?.length&&typeof kasware.requestAccounts==='function')accounts=await kasware.requestAccounts();
+    if(accounts?.[0]){setOwner(accounts[0]);return;}
+   }
+   const kastle=window.kastle;
+   if(kastle?.getAccount){const account=await kastle.getAccount();if(account?.address){setOwner(account.address);return;}}
+   setMessage(t('Liga a carteira KasWare ou Kastle e tenta outra vez.','Connect KasWare or Kastle and try again.'));
+  }catch(error){report(error);}
+ }
  async function activateLicense(){
   if(!peer||!selected||busy)return;setBusy(true);setMessage('');
   try{
@@ -102,7 +115,7 @@ export function OrbitPanel(){
      <h3>{t('Novo projeto','New project')}</h3>
      <div className="peer-fields">
       <label>{t('Nome','Name')}<input required maxLength={80} value={name} onChange={event=>setName(event.target.value)} placeholder="Notas"/></label>
-      <label>{t('Carteira do dono (Testnet-10)','Owner wallet (Testnet-10)')}<input required value={owner} onChange={event=>setOwner(event.target.value)} placeholder="kaspatest:..."/></label>
+      <label>{t('Carteira do dono (Testnet-10)','Owner wallet (Testnet-10)')}<input required value={owner} onChange={event=>setOwner(event.target.value)} placeholder="kaspatest:..."/><button type="button" className="secondary small" onClick={useWallet}>{t('Usar a minha carteira','Use my wallet')}</button></label>
       <label>{t('Origem da app','App origin')}<input required value={appOrigin} onChange={event=>setAppOrigin(event.target.value)} placeholder="https://kaspacell.cloud"/></label>
       <button type="submit" disabled={busy}><Plus size={15}/>{t('Criar projeto','Create project')}</button>
      </div>
