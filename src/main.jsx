@@ -11,8 +11,13 @@ import {request} from './service.js';
 import {PageHelp} from './PageHelp.jsx';
 import {DocumentationPage} from './DocumentationPage.jsx';
 import {OrbitPanel} from './OrbitPanel.jsx';
+import {routeFromLocation} from './app-route.js';
 
-const route=()=>window.CELLCLOUD_CONFIG?.communityTestnet?(['guide','nodes'].includes(location.hash.slice(1))?location.hash.slice(1):'nodes'):location.hash==='#wallet'?'apps':location.hash.slice(1)||'home';
+const route=()=>{
+ const community=window.CELLCLOUD_CONFIG?.communityTestnet;
+ const page=routeFromLocation({pathname:location.pathname,hash:location.hash,fallback:community?'nodes':'home'});
+ return community?(['guide','nodes'].includes(page)?page:'nodes'):page;
+};
 let latestService=null,latestReceipts=[],currentWallet=null;
 function publishAccountView(){window.dispatchEvent(new CustomEvent('cellcloud:data',{detail:{status:walletView(latestService,currentWallet,{publicOnly:true})}}));window.dispatchEvent(new CustomEvent('cellcloud:receipts',{detail:walletReceipts(latestReceipts,currentWallet)}));}
 function reportService(status){latestService=status;publishAccountView();if(status)request('kaspa/receipts',{}).then(data=>{latestReceipts=data.receipts;publishAccountView();}).catch(()=>{});}

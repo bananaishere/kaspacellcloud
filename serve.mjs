@@ -7,6 +7,7 @@ import {PILOT_UPLOAD_LIMIT,UPLOAD_TIMEOUT_MS} from './lab/lib/upload-policy.mjs'
 import {localJsonFetch} from './lab/lib/local-json-fetch.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const port=Number(process.env.CELLCLOUD_FRONTEND_PORT||5188);
+const appPaths=new Set(['home','overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files']);
 process.on('disconnect',()=>process.exit());
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.wasm':'application/wasm'};
 const server=http.createServer(async (req,res) => {
@@ -20,7 +21,8 @@ const server=http.createServer(async (req,res) => {
     }catch(e){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;
   }
   try {
-  const file = path.resolve(root,'.'+decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+  const decoded=decodeURIComponent(pathname),route=decoded.replace(/^\/+|\/+$/g,'');
+  const file = path.resolve(root,'.'+(decoded==='/'||appPaths.has(route)?'/index.html':decoded));
   if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   const body = await fs.readFile(file); res.writeHead(200,{'Content-Type':types[path.extname(file)] || 'application/octet-stream','Cache-Control':'no-store'}); res.end(body);
   } catch { res.writeHead(404).end('Not found'); }
