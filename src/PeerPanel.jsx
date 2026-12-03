@@ -99,6 +99,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();distributed.current.close();codec.current?.close();kaspa.current?.close();};},[]);
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&CHECKOUT_STAGES.includes(stage)&&checkoutWanted.current){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
+ useEffect(()=>{setMessage('');setNotice('');},[page,destination]);
  useEffect(()=>{onBusyChange?.(busy||vaultPreparing||Boolean(tracking.checking));},[busy,vaultPreparing,tracking.checking,onBusyChange]);
  useEffect(()=>{setVaultFile(null);setVaultName('');},[page,destination,wallet?.publicKey]);
  useEffect(()=>{const timer=setInterval(()=>setCopyClock(Date.now()),10000);return()=>clearInterval(timer);},[]);
@@ -462,7 +463,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    record=await connection.current.signPeerHead(headReview.challenge,headReview.expected,{approved:true});
    setHeadReview({...headReview,signedRecord:record});
   }
-  const result=await write('headAuthorize',{record});
+  const result=await (async()=>{try{return await write('headAuthorize',{record});}catch(error){if(error.message!=='HEAD_ALREADY_EXISTS')throw error;return session.current.request('resolve',{rootManifestId:record.body.rootManifestId});}})();
   const head=verifyResolvedHead(result,{rootManifestId:record.body.rootManifestId,author:wallet.publicKey});
   if(head.manifestId!==publication.id||head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
   await syncDistributedHead(journal.current,result);
