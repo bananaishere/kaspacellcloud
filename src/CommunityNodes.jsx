@@ -104,9 +104,10 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
   if(!publicMode)return;
   window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,ready,checking,feedError:registrationError||directoryError,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));
  },[publicMode,online,ready,clock,checking,seedKey,discovered,registrationError,directoryError]);
+ const pending=checking&&Object.keys(reports).length===0;
  const metrics=[
-  [online,t('Nós de armazenamento ativos','Storage nodes online')],
-  [ready,t('Aceitam novos uploads','Accepting new uploads')],
+  [pending?'—':online,t('Nós de armazenamento ativos','Storage nodes online')],
+  [pending?'—':ready,t('Aceitam novos uploads','Accepting new uploads')],
   [profiles.length,t('Nós de armazenamento conhecidos','Known storage nodes')]
  ];
  return <div className="community-nodes" aria-labelledby="community-nodes-heading">
