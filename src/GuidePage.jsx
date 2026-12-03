@@ -46,6 +46,7 @@ export function GuidePage() {
           <span className="status-badge">Testnet-10</span>
           <span className="status-badge">P2P</span>
           <span className="status-badge">{t('Mainnet desativada','Mainnet disabled')}</span>
+          <span className="status-badge">MIT / {t('Código aberto','Open source')}</span>
         </div>
       </div>
       <aside className="guide-principle-card">
@@ -326,7 +327,7 @@ export function GuidePage() {
             <tr><td>UPDATE</td><td>{t('por faixa de tamanho','by size band')}</td><td>{t('desde 10','from 10')}</td></tr>
           </tbody>
         </table>
-        <p className="guide-table-note">{t('Divisão fixa: 90% para a pool, 10% para a plataforma, mais a taxa de rede. A pool de Testnet-10 é distribuída por rondas depois de provas PoR; não é um contrato de remuneração automática.','Fixed split: 90% to the pool, 10% to the platform, plus the network fee. The Testnet-10 pool is distributed in rounds after PoR proofs; it is not an automatic node-reward contract.')}</p>
+        <p className="guide-table-note">{t('Divisão fixa: 90% para a pool, 10% para a plataforma, mais a taxa de rede. A pool de Testnet-10 é distribuída por rondas depois de provas PoR; não é um contrato de remuneração automática. Publicar no teu próprio nó privado é gratuito.','Fixed split: 90% to the pool, 10% to the platform, plus the network fee. The Testnet-10 pool is distributed in rounds after PoR proofs; it is not an automatic node-reward contract. Publishing to your own private node is free.')}</p>
       </div>
     </section>
 
@@ -358,6 +359,9 @@ export function GuidePage() {
           <p>{t('As provas de retenção são leituras datadas; não há PoR contínuo, recompensa automática, consenso aberto ou resolução de conflitos entre operadores. O piloto não promete retenção perpétua.','Retention proofs are dated reads; there is no continuous PoR, automatic reward, open consensus or cross-operator conflict resolution. The pilot does not promise perpetual retention.')}</p>
         </article>
       </div>
+      <Callout tone="note" title={t('Uptime, escolha de nós e atualizações','Uptime, node choice and updates')}>
+        <p>{t('Em Nós, cada operador mostra há quanto tempo está online desde o último arranque do processo. No Deploy, podes escolher 1 a 3 nós compatíveis; o primeiro é o principal e a app confirma quantos nós receberam a publicação. Sem escolha, a app usa o modo automático. A app Windows organiza o deploy em três passos (privado, público e avançado), com temas claro e escuro, e atualiza-se sozinha a partir de releases assinadas; se a nova versão falhar, volta à última versão boa conhecida.','In Nodes, each operator shows how long it has been online since the process last started. In Deploy, you can choose 1 to 3 compatible nodes; the first is the primary and the app confirms how many nodes received the publication. With no selection, the app uses automatic mode. The Windows app arranges deployment in three steps (private, public and advanced), supports light and dark themes, and updates itself from signed releases; if the new version fails, it returns to the last known good version.')}</p>
+      </Callout>
       <Callout tone="note" title={t('Prova de retenção','Retention proof')}>
         <p>{t('O nó pode assinar uma prova depois de reler as células que guarda. A app verifica a assinatura, o manifesto, a transação, a raiz Merkle e o nonce. A prova demonstra leitura no momento indicado; não garante disponibilidade futura nem pagamento.','The node can sign a proof after re-reading the cells it stores. The app verifies the signature, manifest, transaction, Merkle root and nonce. The proof demonstrates a read at the indicated time; it does not guarantee future availability or payment.')}</p>
       </Callout>
@@ -398,7 +402,7 @@ export function GuidePage() {
         <p>{t('A documentação distingue o que foi implementado do que ainda é experimental. Esta distinção faz parte do produto.','The documentation separates what is implemented from what is still experimental. This distinction is part of the product.')}</p>
       </div>
       <Callout tone="note" title={t('Piloto hoje','Pilot today')}>
-        <p>{t('Dois nós públicos conhecidos. Um tem payout assinado e rondas pagas; o segundo está online mas ainda sem attestation, endpoint estável e provas. Duas rondas de 100 tKAS foram pagas e verificadas na Testnet-10, incluindo a origem dos fundos. O instalador Windows atual está na página de releases. Mainnet continua desligada.','Two public nodes are known. One has a signed payout and paid rounds; the second is online but still lacks an attestation, a stable endpoint and proofs. Two 100 tKAS rounds were paid and verified on Testnet-10, including the source of funds. The current Windows installer is on the releases page. Mainnet remains disabled.')}</p>
+        <p>{t('Dois nós públicos conhecidos. O Banana tem payout assinado, rondas pagas e uptime visível; o stp está online mas ainda sem attestation, endpoint estável e provas PoR. Duas rondas de 100 tKAS foram pagas e verificadas na Testnet-10, incluindo a origem dos fundos. O nó Windows está em .37, com atualização assinada e rollback. O Deploy permite escolher 1 a 3 nós compatíveis e indica quantos receberam a publicação. Mainnet continua desligada. O código está em repositórios públicos, com licença MIT.','Two public nodes are known. Banana has a signed payout, paid rounds and visible uptime; stp is online but still lacks an attestation, a stable endpoint and PoR proofs. Two 100 tKAS rounds were paid and verified on Testnet-10, including the source of funds. The Windows node is on .37 with signed updates and rollback. Deploy lets you choose 1 to 3 compatible nodes and shows how many received the publication. Mainnet remains disabled. The code is in public repositories under the MIT license.')}</p>
       </Callout>
       <div className="guide-limit-grid">
         <div><strong>{t('Mainnet','Mainnet')}</strong><span>{t('Desativada no código. Apenas Testnet-10.','Disabled in code. Testnet-10 only.')}</span></div>
@@ -410,23 +414,56 @@ export function GuidePage() {
       </div>
     </section>
 
+    <section className="guide-section" aria-labelledby="guide-source">
+      <div className="guide-section-heading">
+        <span className="eyebrow">10 / {t('CÓDIGO ABERTO','OPEN SOURCE')}</span>
+        <h2 id="guide-source">{t('Código público, verificável e aberto.','Public, verifiable and open code.')}</h2>
+        <p>{t('A app, o protocolo, o nó de armazenamento, o instalador Windows e a documentação estão em repositórios públicos com licença MIT. Podes ler o código, correr os testes, comparar hashes de release e abrir issues ou pull requests.','The app, protocol, storage node, Windows installer and documentation are in public repositories under the MIT license. You can read the code, run the tests, compare release hashes and open issues or pull requests.')}</p>
+      </div>
+      <div className="guide-kaspa-split">
+        <article className="surface guide-where-card">
+          <Icon><GitBranch size={22}/></Icon>
+          <span className="eyebrow">APP / PROTOCOLO</span>
+          <h3>kaspacellcloud</h3>
+          <p>{t('Frontend React, protocolo de células, visualizador, worker Cloudflare, testes e documentação.','React frontend, cell protocol, viewer, Cloudflare worker, tests and documentation.')}</p>
+          <p><a className="doc-inline-link" href="https://github.com/bananaishere/kaspacellcloud" target="_blank" rel="noopener noreferrer">{t('Abrir repositório','Open repository')}<ExternalLink size={13}/></a></p>
+        </article>
+        <article className="surface guide-where-card">
+          <Icon><HardDrive size={22}/></Icon>
+          <span className="eyebrow">NÓ / WINDOWS</span>
+          <h3>Kaspa-CellCloud-Storage-Node</h3>
+          <p>{t('Nó de armazenamento, app Windows, instalador, atualizações assinadas e guias de operador.','Storage node, Windows app, installer, signed updates and operator guides.')}</p>
+          <p><a className="doc-inline-link" href="https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node" target="_blank" rel="noopener noreferrer">{t('Abrir repositório','Open repository')}<ExternalLink size={13}/></a></p>
+        </article>
+      </div>
+      <div className="guide-version-rules">
+        <div><strong>{t('Licença','License')}</strong><span>MIT</span></div>
+        <div><strong>CI</strong><span>{t('Testes obrigatórios e branch protection nos dois repositórios.','Required tests and branch protection in both repositories.')}</span></div>
+        <div><strong>{t('Releases','Releases')}</strong><span>{t('Instalador Windows assinado, SHA-256 publicado e manifesto update.json.','Signed Windows installer, published SHA-256 and update.json manifest.')}</span></div>
+        <div><strong>{t('Atualizações','Updates')}</strong><span>{t('Diárias, com assinatura Ed25519 e rollback para a última versão boa.','Daily, with Ed25519 signature and rollback to the last known good version.')}</span></div>
+      </div>
+      <Callout tone="note" title={t('O que podes verificar','What you can verify')}>
+        <p>{t('Clona o repositório, corre pnpm test ou pnpm verify, lê o modelo de segurança e compara o SHA-256 do instalador com a release. A chave privada que assina as atualizações não está no repositório; só a chave pública está no código.','Clone the repository, run pnpm test or pnpm verify, read the security model and compare the installer SHA-256 with the release. The private key that signs updates is not in the repository; only the public key is in the code.')}</p>
+      </Callout>
+    </section>
+
     <section className="guide-section" aria-labelledby="guide-pages">
       <div className="guide-section-heading">
-        <span className="eyebrow">10 / {t('MAPA DA APP','APP MAP')}</span>
+        <span className="eyebrow">11 / {t('MAPA DA APP','APP MAP')}</span>
         <h2 id="guide-pages">{t('A app, página a página.','The app, page by page.')}</h2>
         <p>{t('Cada secção da barra lateral tem uma responsabilidade própria. Nenhuma página executa uma operação de carteira sem uma ação explícita.','Every sidebar section has its own responsibility. No page performs a wallet operation without an explicit action.')}</p>
       </div>
       <div className="guide-pages-grid">
         <div><strong>{t('Visão geral','Overview')}</strong><span>{t('Conta ligada, rede, saldo e resumo das publicações.','Connected account, network, balance and publication summary.')}</span></div>
-        <div><strong>Deploy</strong><span>{t('Publicar, rever o custo, assinar, confirmar e autorizar.','Publish, review cost, sign, confirm and authorise.')}</span></div>
+        <div><strong>Deploy</strong><span>{t('Publicar, escolher 1 a 3 nós, rever custo, assinar, confirmar e autorizar.','Publish, choose 1 to 3 nodes, review cost, sign, confirm and authorise.')}</span></div>
         <div><strong>Apps</strong><span>{t('Sites publicados, versões, UPDATE e ROLLBACK.','Published sites, versions, UPDATE and ROLLBACK.')}</span></div>
         <div><strong>{t('Ficheiros','Files')}</strong><span>{t('Ficheiros e ZIPs públicos, links e explorador.','Public files and ZIPs, links and explorer.')}</span></div>
         <div><strong>{t('Cofres','Vaults')}</strong><span>{t('Conteúdo privado com carteira e palavra-passe.','Private content with wallet and password.')}</span></div>
         <div><strong>{t('Histórico','History')}</strong><span>{t('Recibos, transações e estado de confirmação.','Receipts, transactions and confirmation state.')}</span></div>
-        <div><strong>{t('Vitrine','Showcase')}</strong><span>{t('Publicações revistas e submetidas à Vitrine do piloto.','Reviewed publications submitted to the pilot showcase.')}</span></div>
-        <div><strong>{t('Nós de armazenamento','Storage nodes')}</strong><span>{t('Operadores, disponibilidade, instalação e diagnóstico.','Operators, availability, setup and diagnostics.')}</span></div>
+        <div><strong>{t('Vitrine','Showcase')}</strong><span>{t('Publicações reais na página inicial; submissão por issue do GitHub, aberta num separador novo.','Real publications on the home page; submission via GitHub issue, opened in a new tab.')}</span></div>
+        <div><strong>{t('Nós de armazenamento','Storage nodes')}</strong><span>{t('Operadores, disponibilidade, uptime, instalação, diagnóstico e atualizações assinadas.','Operators, availability, uptime, setup, diagnostics and signed updates.')}</span></div>
         <div><strong>KasOrbit</strong><span>{t('Camada de dados privada para apps, num nó que controlas.','Private data layer for apps, on a node you control.')}</span></div>
-        <div><strong>{t('Documentação','Documentation')}</strong><span>{t('Guias completos, referência e whitepaper.','Complete guides, reference and whitepaper.')}</span></div>
+        <div><strong>{t('Documentação','Documentation')}</strong><span>{t('Guias completos, referência, whitepaper e repositórios públicos.','Complete guides, reference, whitepaper and public repositories.')}</span></div>
       </div>
       <Callout tone="note" title={t('KasOrbit não é armazenamento de ficheiros','KasOrbit is not file storage')}>
         <p>{t('O KasOrbit é uma base de dados privada para apps: os registos ficam num nó que controlas e a app cifra os dados no browser. Não substitui os nós de armazenamento CellCloud que guardam células e manifestos.','KasOrbit is a private database for apps: records stay on a node you control and the app encrypts data in the browser. It does not replace the CellCloud storage nodes that store cells and manifests.')}</p>
@@ -435,7 +472,7 @@ export function GuidePage() {
 
     <section className="guide-section" aria-labelledby="guide-faq">
       <div className="guide-section-heading">
-        <span className="eyebrow">11 / FAQ</span>
+        <span className="eyebrow">12 / FAQ</span>
         <h2 id="guide-faq">{t('Perguntas frequentes.','Frequently asked questions.')}</h2>
       </div>
       <div className="guide-faq">
@@ -447,12 +484,15 @@ export function GuidePage() {
         <details><summary>{t('Os Cofres funcionam com Kastle?','Do Vaults work with Kastle?')}</summary><p>{t('Não nesta versão. A Kastle devolveu assinaturas diferentes para a mesma mensagem no ensaio de derivação. O fluxo é recusado antes de cifrar ou enviar.','Not in this version. Kastle returned different signatures for the same message in the derivation test. The flow is refused before encrypting or uploading.')}</p></details>
         <details><summary>{t('Isto já serve para produção?','Is this production-ready?')}</summary><p>{t('Não. É um piloto Testnet-10 sem auditoria independente, sem contratos de armazenamento e sem garantia de retenção. Não uses para dados sensíveis ou pagamentos mainnet.','No. It is a Testnet-10 pilot without an independent audit, storage contracts or retention guarantees. Do not use it for sensitive data or mainnet payments.')}</p></details>
         <details><summary>{t('O que é a pool de 90%?','What is the 90% pool?')}</summary><p>{t('É um endereço de Testnet-10 que recebe 90% do valor da publicação. É distribuído por rondas com provas PoR verificadas; não é um pagamento imediato aos operadores nem prova de armazenamento.','It is a Testnet-10 address that receives 90% of the publication value. It is distributed in rounds with verified PoR proofs; it is not an immediate payment to operators and not proof of storage.')}</p></details>
+        <details><summary>{t('O código é aberto?','Is the code open source?')}</summary><p>{t('Sim. A app e o nó estão em repositórios públicos no GitHub, com licença MIT. Podes ler o código, correr os testes e comparar o SHA-256 de cada release. As atualizações do nó são assinadas; a chave privada fica fora do repositório.','Yes. The app and node are in public GitHub repositories under the MIT license. You can read the code, run the tests and compare each release SHA-256. Node updates are signed; the private key stays outside the repository.')}</p></details>
+        <details><summary>{t('Posso escolher os nós?','Can I choose the nodes?')}</summary><p>{t('Sim. No Deploy podes marcar 1 a 3 nós compatíveis; o primeiro é o principal. Sem seleção, a app escolhe automaticamente. Só entram nós com o mesmo contexto de pagamento.','Yes. In Deploy you can select 1 to 3 compatible nodes; the first is the primary. With no selection, the app chooses automatically. Only nodes with the same payment context are used.')}</p></details>
+        <details><summary>{t('E se um nó secundário falhar?','What if a secondary node fails?')}</summary><p>{t('A confirmação do nó principal é autoritativa. A publicação mantém-se ativa, a app mostra um aviso e não é criado um novo pagamento. Podes continuar a verificação mais tarde.','The primary node confirmation is authoritative. The publication stays active, the app shows a warning and no new payment is created. You can continue the check later.')}</p></details>
       </div>
     </section>
 
     <section className="guide-section" aria-labelledby="guide-glossary">
       <div className="guide-section-heading">
-        <span className="eyebrow">12 / {t('GLOSSÁRIO','GLOSSARY')}</span>
+        <span className="eyebrow">13 / {t('GLOSSÁRIO','GLOSSARY')}</span>
         <h2 id="guide-glossary">{t('Termos que vais ver.','Terms you will see.')}</h2>
       </div>
       <dl className="guide-glossary">
