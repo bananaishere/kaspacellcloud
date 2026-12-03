@@ -99,6 +99,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();distributed.current.close();codec.current?.close();kaspa.current?.close();};},[]);
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&CHECKOUT_STAGES.includes(stage)&&checkoutWanted.current){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
+ useEffect(()=>{setMessage('');setNotice('');},[page,destination]);
  useEffect(()=>{onBusyChange?.(busy||vaultPreparing||Boolean(tracking.checking));},[busy,vaultPreparing,tracking.checking,onBusyChange]);
  useEffect(()=>{setVaultFile(null);setVaultName('');},[page,destination,wallet?.publicKey]);
  useEffect(()=>{const timer=setInterval(()=>setCopyClock(Date.now()),10000);return()=>clearInterval(timer);},[]);
@@ -182,11 +183,16 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   const head=verifyResolvedHead(result,{rootManifestId:result.records[0].body.rootManifestId,author:record.author});
   const signedHead=result.records.at(-1);
   if(head.manifestId!==record.id||!result.placementWitness)throw Error('VERSION_CONSISTENCY_ERROR');
-  const targets=await distributed.current.targets(record,write);
+  let targets;
+  try{targets=await distributed.current.targets(record,write,{prompt:false});}catch{return;}
   for(const target of targets.slice(1)){
-   const response=await target.request('headAuthorize',{record:signedHead,placementWitness:result.placementWitness});
-   const other=verifyResolvedHead(response,{rootManifestId:head.rootManifestId,author:head.author_pubkey});
-   if(other.proof!==head.proof)throw Error('VERSION_CONSISTENCY_ERROR');
+   try{
+    const response=await target.request('headAuthorize',{record:signedHead,placementWitness:result.placementWitness});
+    const other=verifyResolvedHead(response,{rootManifestId:head.rootManifestId,author:head.author_pubkey});
+    if(other.proof!==head.proof)throw Error('VERSION_CONSISTENCY_ERROR');
+   }catch(error){
+    if(error.message==='VERSION_CONSISTENCY_ERROR')throw error;
+   }
   }
  }
  async function recoverPayment(record,restored){
@@ -381,7 +387,19 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    setReceipt({...result,state});remember({state,transactionId:result.transactionId});
    setTracking({checking:false,lastCheckedAt:Date.now(),...(peerFailures.length?{peerFailures}:{})});
    if(confirmed){
-    if(record.kind!=='vault'){setLink(contentLink(record));setOpenId(id);}setHeadReview(null);setStage(record.kind==='vault'||record.application?'done':'paid');
+    headTransaction.current=result.transactionId;headName.current=record.name||headName.current;
+    let application=record.application;
+    if(!application){
+     try{
+      const resolved=await peer.request('resolve',{rootManifestId:id});
+      const head=verifyResolvedHead(resolved,{rootManifestId:id,author:record.author});
+      if(head.manifestId===id){
+       application={rootManifestId:head.rootManifestId,author:head.author_pubkey,revision:head.revision,proof:head.proof};
+       journal.current={...record,application};remember({application});
+      }
+     }catch{}
+    }
+    if(record.kind!=='vault'){setLink(contentLink(record));setOpenId(id);}setHeadReview(null);setStage(record.kind==='vault'||application?'done':'paid');
    }else setStage('pending');
    return state;
   }catch(error){if(current())setTracking(previous=>({...previous,checking:false,error:error.message||String(error),needsConnection:!peer.socket||error.message==='PLACEMENT_RECONNECT_REQUIRED'}));throw error;}
@@ -394,10 +412,14 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   checkoutWanted.current=true;setTracking({});setStage('resuming');
   const restored=await recoverPayment(record,await write('resume',{manifestId:record.id})),{metadata,expected,application}=verifyRecoveredReceipt(restored,record,wallet);
   if(record.distributed&&restored.state!=='STAGED'){
-   await distributed.current.targets(record,write);
-   if(application){
-    const resolved=await session.current.request('resolve',{rootManifestId:application.rootManifestId});
-    if(resolved.publication?.id===record.id)await syncDistributedHead(record,resolved);
+   try{
+    await distributed.current.targets(record,write,{prompt:false});
+    if(application){
+     const resolved=await session.current.request('resolve',{rootManifestId:application.rootManifestId});
+     if(resolved.publication?.id===record.id)await syncDistributedHead(record,resolved);
+    }
+   }catch(error){
+    setNotice(t('O nó secundário não respondeu. A continuar com o nó principal; o link mantém-se disponível.','The secondary node did not respond. Continuing with the primary node; the link remains available.'));
    }
   }
   headName.current=restored.name||record.name||headName.current;headTransaction.current=restored.transactionId||record.transactionId||headTransaction.current;
@@ -414,7 +436,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  }
  async function openRecord(record){
   if(record.address!==wallet?.address||record.network!==wallet?.network)throw Error('WALLET_CHANGED');
-  onDeploy(recordDestination(record));
+  if(record.state==='STAGED'&&record.kind!=='vault')onDeploy(recordDestination(record));
   if(record.network!==network)selectNetwork(record.network);
   if(!session.current?.trusted||!session.current.socket||session.current.hello.nodeId!==record.nodeId||session.current.url!==record.url){setUrl(record.url);await connect(record);}
   if(new URL(record.url).protocol==='ws:'&&!session.current.hello.publicUploads?.enabled&&!uploadAccess.current.valid(session.current,wallet)){
@@ -441,7 +463,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    record=await connection.current.signPeerHead(headReview.challenge,headReview.expected,{approved:true});
    setHeadReview({...headReview,signedRecord:record});
   }
-  const result=await write('headAuthorize',{record});
+  const result=await (async()=>{try{return await write('headAuthorize',{record});}catch(error){if(error.message!=='HEAD_ALREADY_EXISTS')throw error;return session.current.request('resolve',{rootManifestId:record.body.rootManifestId});}})();
   const head=verifyResolvedHead(result,{rootManifestId:record.body.rootManifestId,author:wallet.publicKey});
   if(head.manifestId!==publication.id||head.proof!==proofHash(record))throw Error('VERSION_CONSISTENCY_ERROR');
   await syncDistributedHead(journal.current,result);
