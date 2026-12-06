@@ -18,6 +18,10 @@
     "network": "testnet-10",
     "rootManifestId": "da9e6889ce5c69b1b3cc9bcae94a987168b1c539febfbb2941ff8cccb715efa2",
     "manifestId": "da9e6889ce5c69b1b3cc9bcae94a987168b1c539febfbb2941ff8cccb715efa2",
+    "publishTx": "48192296239f5a56a1dbd0fde613fe6d60506bb53265bde8066d4eb00a008c7c",
+    "amountTKAS": 100,
+    "split": "95/5",
+    "historical": true,
     "example": false
   },
   {
@@ -41,6 +45,10 @@
     "network": "testnet-10",
     "rootManifestId": "001c83078231185804d0d3c872b1901daefed1f7c8b3b997d420991f307bc49f",
     "manifestId": "001c83078231185804d0d3c872b1901daefed1f7c8b3b997d420991f307bc49f",
+    "publishTx": "9c4dc9c379129d31a6b0c9e27cc3b353482b4efaf4ce53aac1153653d31323c0",
+    "amountTKAS": 100,
+    "split": "95/5",
+    "historical": true,
     "example": false
   }
 ]

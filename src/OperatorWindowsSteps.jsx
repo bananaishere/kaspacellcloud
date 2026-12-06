@@ -3,8 +3,8 @@ import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {PublicEndpointHelp,PublicHostnameSteps} from './PublicEndpointHelp.jsx';
 
 const releases='https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node/releases';
-const release='windows-testnet.41';
-const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.41-Windows-x64.exe';
+const release='windows-testnet.42';
+const download=releases+'/download/'+release+'/CellCloud-Node-Testnet-0.2.0-testnet.42-Windows-x64.exe';
 
 export function OperatorWindowsSteps({privateMode=false,embedded=false}){
  const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
@@ -24,7 +24,18 @@ export function OperatorWindowsSteps({privateMode=false,embedded=false}){
     <li>{t('Confirma o HTTPS com dados móveis. Um 404 na raiz é normal se o certificado for aceite. Depois carrega em Abrir registo público no programa, submete a issue no GitHub e procura o nó em Disponibilidade dos nós de armazenamento.','Check HTTPS over mobile data. A 404 at the root is expected if the certificate is trusted. Then use Open public registration in the program, submit the GitHub issue and look for the node under Storage node availability.')}</li></>}
   </ol>
   {!privateMode&&<p className="muted">{t('Se o domínio abre por dados móveis, mas a verificação no PC falha, o router pode bloquear o acesso ao domínio a partir de casa. Podes verificar o WSS e registar o perfil noutra rede em «Já tenho um nó», com o endereço e o Node ID mostrados no programa. Mantém o PC ligado e sem suspensão enquanto o nó estiver disponível.','If the hostname opens over mobile data but the PC check fails, your router may block access from inside your home network. You can check WSS and register the profile from another network under “I already run a node”, using the address and Node ID shown in the installer. Keep the PC awake and the node running while it is available.')}</p>}
- </>;
+   {!privateMode&&<>
+   <details className="node-network-options">
+    <summary>{t('Nó a correr mas não aparece na app?','Node running but not in the app?')}</summary>
+    <ol>
+     <li>{t('No campo Domínio público usa apenas o hostname, por exemplo','In Public hostname use only the hostname, for example')} <code>kaspanode.duckdns.org</code>. {t('Não coloques','Do not paste')} <code>https://</code>, <code>wss://</code>, <code>/peer</code>, {t('uma porta ou um caminho.','a port, or a path.')}</li>
+     <li>{t('Clica Iniciar nó e espera por Running. Depois usa Check connection e confirma o HTTPS/WSS a partir de dados móveis.','Click Start node and wait for Running. Then use Check connection and confirm HTTPS/WSS over mobile data.')}</li>
+     <li>{t('Clica Open public registration, submete a issue no GitHub com o título exato','Click Open public registration, submit the GitHub issue with the exact title')} <code>[Testnet node] {t('o-teu-nome','your-name')}</code> {t('e o perfil gerado, e mantém a issue aberta.','and the generated profile, and keep the issue open.')}</li>
+     <li>{t('Espera cerca de dois minutos, abre Nodes e clica Refresh directory. Issues antigas ou fechadas são ignoradas.','Wait about two minutes, open Nodes and click Refresh directory. Old or closed issues are ignored.')}</li>
+    </ol>
+   </details>
+  </>}
+  </>;
  return embedded?content:<details className="node-network-options node-windows-setup">
   <summary>{t('Windows · instalador .exe','Windows · .exe installer')}</summary>
   {content}
