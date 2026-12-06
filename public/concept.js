@@ -67,7 +67,8 @@
     const files=entry.kind==='files';
     const label=files?(language==='en'?'Files':'Ficheiros'):'App';
     const action=`<a class="secondary" href="${esc(safeURL(entry.url))}" target="_blank" rel="noopener noreferrer">${files?(language==='en'?'Open explorer ↗':'Abrir explorador ↗'):(language==='en'?'Open app ↗':'Abrir app ↗')}</a>`;
-    return `<article class="surface showcase-card" data-showcase-registry-item><div class="showcase-card-head"><span class="showcase-icon" aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</span><span class="status-badge">${label}</span></div><h3>${esc(name)}</h3><p>${esc(description)}</p><div class="showcase-tags">${tags}</div><div class="showcase-card-foot"><span class="muted">${esc(entry.author||'CellCloud')}</span>${action}</div></article>`;
+    const proof=entry.publishTx?`<p class="muted">${language==='en'?'Publish tx':'Tx de publicação'}: <a class="text-button" href="https://api-tn10.kaspa.org/transactions/${esc(entry.publishTx)}" target="_blank" rel="noopener noreferrer">${esc(entry.publishTx.slice(0,12))}… ↗</a>${entry.historical?` · ${language==='en'?'historical 95/5 split':'split histórico 95/5'}`:''}</p>`:'';
+    return `<article class="surface showcase-card" data-showcase-registry-item><div class="showcase-card-head"><span class="showcase-icon" aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</span><span class="status-badge">${label}</span></div><h3>${esc(name)}</h3><p>${esc(description)}</p><div class="showcase-tags">${tags}</div>${proof}<div class="showcase-card-foot"><span class="muted">${esc(entry.author||'CellCloud')}</span>${action}</div></article>`;
   }
   const landingShowcaseIds=['8c8d375fcb1a306ea708a8f3f31d5f0cebe2625b10a652e5c03af4e7f7c1f5c3','001c83078231185804d0d3c872b1901daefed1f7c8b3b997d420991f307bc49f'];
   function renderLandingShowcase(){
