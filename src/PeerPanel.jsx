@@ -2,6 +2,7 @@ import {WalletAction} from './WalletAction.jsx';
 import {UploadAccess} from './UploadAccess.jsx';
 import {createUploadAccess} from './upload-access-client.js';
 import {connectDeployNode} from './deploy-node.js';
+import {browserKind,splitDeployNodes} from './deploy-node-list.js';
 import {checkPlacementResult,createDistributedDeploy,placementEvidence,recoverPlacementPayment} from './distributed-deploy.js';
 import {publicPeerRecord} from './public-testnet.js';
 import {useContext,useEffect,useRef,useState} from 'react';
@@ -68,6 +69,8 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const [vaultFile,setVaultFile]=useState(null),[vaultName,setVaultName]=useState(''),[vaultPreparing,setVaultPreparing]=useState(false);
  const [uploadWallet,setUploadWallet]=useState(null);
  const [deployNodes,setDeployNodes]=useState([]);
+ const [nodeNetwork,setNodeNetwork]=useState(()=>{try{return window.CELLCLOUD_NETWORK_STATUS||null;}catch{return null;}});
+ const [browser]=useState(()=>{try{return browserKind({userAgent:navigator.userAgent,brave:Boolean(navigator.brave)});}catch{return 'other';}});
  const [deploySelection,setDeploySelection]=useState(()=>{try{const value=JSON.parse(localStorage.getItem('cellcloud-deploy-nodes')||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string').slice(0,3):[];}catch{return [];}});
  const [preferredNode,setPreferredNode]=useState(null),[privateOwner,setPrivateOwner]=useState(null);
  const [tracking,setTracking]=useState({});
@@ -97,6 +100,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const coder=()=>{if(!codec.current||codec.current.closed)codec.current=new WorkerClient('/peer-worker.js');return codec.current;};
  const rpc=(operation,args=[])=>{if(!kaspa.current||kaspa.current.closed)kaspa.current=new BrowserKaspaClient();return kaspa.current.call(operation,{network,url:rpcUrl,args});};
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;session.current?.close();distributed.current.close();codec.current?.close();kaspa.current?.close();};},[]);
+ useEffect(()=>{const update=event=>setNodeNetwork(event.detail||null);window.addEventListener('cellcloud:network',update);return()=>window.removeEventListener('cellcloud:network',update);},[]);
  const accountMatches=Boolean(journal.current&&journal.current.address===wallet?.address&&journal.current.network===wallet?.network);
  useEffect(()=>{if(modal.current){if(accountMatches&&CHECKOUT_STAGES.includes(stage)&&checkoutWanted.current){if(!modal.current.open)modal.current.showModal();}else if(modal.current.open)modal.current.close();}},[stage,accountMatches]);
  useEffect(()=>{setMessage('');setNotice('');},[page,destination]);
@@ -580,6 +584,19 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const preparingCheckout=accountMatches&&CHECKOUT_STAGES.includes(stage);
  const continueDeploy=preparingCheckout&&<button type="button" disabled={busy} onClick={()=>{checkoutWanted.current=true;modal.current.showModal();}}>{t('Continuar este deploy','Continue this deploy')}</button>;
  const DestinationIcon=destination==='apps'?FileCode:FileArchive;
+ const deployPaymentContext=paymentContext('testnet-10');
+ const {compatible:storageNodes,unavailable:unavailableStorageNodes}=splitDeployNodes(deployNodes,deployPaymentContext);
+ const selectedStorageNodes=deploySelection.map(id=>storageNodes.find(node=>node.nodeId===id)).filter(Boolean);
+ const storageHint={
+  brave:[t('O Brave pode estar a bloquear os nós.','Brave may be blocking the nodes.'),t('Abre o ícone Shields na barra de endereço e escolhe Shields Down para kaspacell.cloud. Recarrega e verifica outra vez.','Open the Shields icon in the address bar and choose Shields Down for kaspacell.cloud. Reload and check again.')],
+  firefox:[t('O Firefox pode estar a bloquear ligações entre sites.','Firefox may be blocking cross-site connections.'),t('Em Definições, Privacidade, usa a proteção padrão ou desativa a proteção melhorada para kaspacell.cloud. Extensões como uBlock Origin também podem bloquear o WSS.','In Settings, Privacy, use standard protection or turn off enhanced tracking protection for kaspacell.cloud. Extensions such as uBlock Origin can also block the WSS.')],
+  safari:[t('O Safari pode estar a bloquear rastreio entre sites.','Safari may be blocking cross-site tracking.'),t('Desativa Impedir rastreio entre sites para kaspacell.cloud e recarrega. Bloqueadores de conteúdo também podem interferir.','Turn off Prevent Cross-Site Tracking for kaspacell.cloud and reload. Content blockers can also interfere.')],
+  edge:[t('O Edge pode estar a bloquear a ligação.','Edge may be blocking the connection.'),t('Em Privacidade, pesquisa e serviços, usa o nível Equilibrado para kaspacell.cloud ou desativa a prevenção de rastreio neste site.','In Privacy, search and services, use Balanced for kaspacell.cloud or turn off tracking prevention for this site.')],
+  opera:[t('O Opera pode estar a bloquear a ligação.','Opera may be blocking the connection.'),t('Desativa bloqueadores de conteúdo e VPN para kaspacell.cloud e recarrega.','Turn off content blockers and VPN for kaspacell.cloud and reload.')],
+  samsung:[t('O browser Samsung pode estar a bloquear a ligação.','Samsung Internet may be blocking the connection.'),t('Desativa bloqueadores de conteúdo para kaspacell.cloud e recarrega.','Turn off content blockers for kaspacell.cloud and reload.')]
+ }[browser]||[t('Não foi possível verificar os nós neste browser.','Could not verify the nodes in this browser.'),t('Desativa bloqueadores de conteúdo e VPN para kaspacell.cloud, confirma a rede e tenta no Chrome ou Firefox.','Turn off content blockers and VPN for kaspacell.cloud, check the network and try Chrome or Firefox.')];
+ function chooseAutomatic(){setDeploySelection([]);try{localStorage.setItem('cellcloud-deploy-nodes','[]');}catch{}}
+ function checkStorageNodes(){setNodeNetwork(prior=>({...prior,checking:true}));window.dispatchEvent(new CustomEvent('cellcloud:check-nodes'));}
  const deploy=destination==='vaults'?<div className="workspace-layout">
   <div className="deploy-workspace-grid">
   <div className="deploy-file-column">
@@ -627,7 +644,18 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   </section>
   <WorkspaceCard icon={HardDrive} title={t('Armazenamento','Storage')} open className="deploy-storage-card" description={authenticated?t('Ligação pronta','Connection ready'):t('Ligação automática ao continuar','Connects automatically when you continue')}>
    <p>{authenticated?t('A sessão é reutilizada enquanto estiver válida.','Your session is reused while valid.'):t('A carteira só pede autorização de armazenamento se faltar. O pagamento é revisto numa etapa separada.','Your wallet requests storage authorization only when needed. Payment is reviewed in a separate step.')}</p>
-   {publicMode&&<div className="node-picker"><div className="node-picker-mode"><div><strong>{deploySelection.length?t('Seleção manual','Manual selection'):t('Seleção automática','Automatic selection')}</strong><small>{deploySelection.length?t('O primeiro nó é o principal.','The first node is the primary.'):t('A app escolhe 1 a 3 nós compatíveis.','The app chooses 1 to 3 compatible nodes.')}</small></div>{deploySelection.length>0&&<button type="button" onClick={()=>{setDeploySelection([]);try{localStorage.setItem('cellcloud-deploy-nodes','[]');}catch{}}}>{t('Usar automático','Use automatic')}</button>}</div><strong>{t('Nós de armazenamento','Storage nodes')}</strong>{deployNodes.filter(node=>node.cellPlacementVersion===1&&node.paymentContext===paymentContext('testnet-10')).map(node=>{const index=deploySelection.indexOf(node.nodeId);return <label className="wallet-confirm" key={node.nodeId}><input type="checkbox" checked={index>=0} onChange={event=>{const enabled=event.target.checked;setDeploySelection(previous=>{const next=(enabled?[...previous.filter(id=>id!==node.nodeId),node.nodeId]:previous.filter(id=>id!==node.nodeId)).slice(0,3);try{localStorage.setItem('cellcloud-deploy-nodes',JSON.stringify(next));}catch{}return next;});}}/>{index>=0?(index+1)+'. ':''}{node.name}{Number.isSafeInteger(node.uptimeMs)?' · '+peerUptime(node.uptimeMs):''}{node.nodeId===session.current?.hello?.nodeId?' · ligado':''}</label>;})}<small className="muted">{t('Escolhe 1 a 3 nós. O primeiro é o principal. Sem seleção, a app escolhe automaticamente.','Select 1 to 3 nodes. The first is the primary. With no selection, the app chooses automatically.')}</small></div>}
+   {publicMode&&<div className="node-picker">
+    <div className="node-picker-mode">
+     <div><strong>{selectedStorageNodes.length?t('Seleção manual','Manual selection'):t('Seleção automática','Automatic selection')}</strong><small>{selectedStorageNodes.length?t('O primeiro nó é o principal.','The first node is the primary.'):t('A app escolhe 1 a 3 nós compatíveis.','The app chooses 1 to 3 compatible nodes.')}</small></div>
+     {selectedStorageNodes.length>0&&<button type="button" onClick={chooseAutomatic}>{t('Usar automático','Use automatic')}</button>}
+    </div>
+    <strong>{t('Nós de armazenamento','Storage nodes')}</strong>
+    {storageNodes.map(node=>{const index=selectedStorageNodes.findIndex(item=>item.nodeId===node.nodeId);return <label className="wallet-confirm" key={node.nodeId}><input type="checkbox" checked={index>=0} onChange={event=>{const enabled=event.target.checked;setDeploySelection(previous=>{const next=(enabled?[...previous.filter(id=>id!==node.nodeId),node.nodeId]:previous.filter(id=>id!==node.nodeId)).slice(0,3);try{localStorage.setItem('cellcloud-deploy-nodes',JSON.stringify(next));}catch{}return next;});}}/>{index>=0?(index+1)+'. ':''}{node.name}{Number.isSafeInteger(node.uptimeMs)?' · '+peerUptime(node.uptimeMs):''}{node.nodeId===session.current?.hello?.nodeId?' · ligado':''}</label>;})}
+    {!storageNodes.length&&<p className="node-picker-empty" role="status">{nodeNetwork?.checking||!nodeNetwork?t('A verificar os nós de armazenamento…','Checking storage nodes…'):t('Nenhum nó compatível verificado neste browser.','No compatible node verified in this browser.')}</p>}
+    {!storageNodes.length&&nodeNetwork&&!nodeNetwork.checking&&<div className="access-note node-picker-hint" role="alert"><div><strong>{storageHint[0]}</strong><p>{storageHint[1]}</p></div><button type="button" className="secondary" onClick={checkStorageNodes}>{t('Verificar nós agora','Check nodes now')}</button></div>}
+    {unavailableStorageNodes.length>0&&<details className="node-picker-more"><summary>{t('Outros nós conhecidos','Other known nodes')} ({unavailableStorageNodes.length})</summary><ul className="node-picker-unavailable">{unavailableStorageNodes.map(node=><li key={node.nodeId}><strong>{node.name}</strong><span>{t('não verificado ou incompatível','not verified or incompatible')}</span></li>)}</ul></details>}
+    <small className="muted">{storageNodes.length?t('Escolhe 1 a 3 nós. O primeiro é o principal. Sem seleção, a app escolhe automaticamente.','Select 1 to 3 nodes. The first is the primary. With no selection, the app chooses automatically.'):t('O deploy precisa de pelo menos um nó verificado com o mesmo contexto de pagamento.','Deploy needs at least one verified node with the same payment context.')}</small>
+   </div>}
    {publicMode&&<small className="muted">{t('Só são usados nós com o mesmo contexto de pagamento.','Only nodes with the same payment context are used.')}</small>}
    <button type="button" disabled={busy} onClick={()=>window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:'nodes'}}))}>{t('Ver nós','View nodes')} →</button>
   </WorkspaceCard>

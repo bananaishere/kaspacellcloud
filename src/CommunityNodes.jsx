@@ -74,6 +74,7 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
   }finally{running.current=false;if(mounted.current){setChecking(false);setClock(Date.now());}}
  }
  checkNow.current=checkAll;
+ useEffect(()=>{const check=()=>void checkNow.current?.();window.addEventListener('cellcloud:check-nodes',check);return()=>window.removeEventListener('cellcloud:check-nodes',check);},[]);
  useEffect(()=>{
   if(!monitor)return;
   const wake=()=>{if(document.visibilityState==='hidden'){controller.current?.abort();return;}setDirectoryRevision(value=>value+1);void checkNow.current();};
@@ -102,7 +103,9 @@ export function CommunityNodes({onProfiles,busy=false,children,showMailAvailabil
  }).map(profile=>new URL(profile.url).hostname));
  useEffect(()=>{
   if(!publicMode)return;
-  window.dispatchEvent(new CustomEvent('cellcloud:network',{detail:{registered:profiles.length,online,ready,checking,feedError:registrationError||directoryError,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))}}));
+  const detail={registered:profiles.length,online,ready,checking,feedError:registrationError||directoryError,nodes:profiles.map(profile=>({name:profile.name,nodeId:profile.nodeId,online:Boolean(current(reports[profile.nodeId],profile)&&reports[profile.nodeId].online)}))};
+  window.CELLCLOUD_NETWORK_STATUS=detail;
+  window.dispatchEvent(new CustomEvent('cellcloud:network',{detail}));
  },[publicMode,online,ready,clock,checking,seedKey,discovered,registrationError,directoryError]);
  const pending=checking&&Object.keys(reports).length===0;
  const metrics=[
