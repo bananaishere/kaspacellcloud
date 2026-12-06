@@ -327,7 +327,7 @@ html[data-theme="light"] .operations .flow-primary,html[data-theme="light"] .pag
 .workspace-panel .workspace-status:empty{margin:0}
 .workspace-help.node-install-options{margin:0}
 .deploy-workspace-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--card-gap);align-items:start}
-.deploy-review-column{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
+.deploy-file-column,.deploy-review-column{display:grid;gap:var(--card-gap);align-content:start;min-width:0}
 .operations .deploy-storage-card{border-color:color-mix(in srgb,var(--teal) 45%,var(--line));background:linear-gradient(150deg,color-mix(in srgb,var(--teal) 7%,var(--surface)),var(--surface) 70%)}
 .operations .deploy-storage-card>summary strong{color:var(--teal)}
 .node-picker{display:grid;gap:8px}

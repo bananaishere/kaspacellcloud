@@ -575,12 +575,15 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  const DestinationIcon=destination==='apps'?FileCode:FileArchive;
  const deploy=destination==='vaults'?<div className="workspace-layout">
   <div className="deploy-workspace-grid">
+  <div className="deploy-file-column">
   <section className="surface workspace-panel deploy-form">
   <div className="workspace-title"><span className="node-setup-symbol"><FileLock2 size={20} aria-hidden="true"/></span><h2>{t('Guardar num cofre','Save to a vault')}</h2></div>
   <p>{t('Piloto Testnet-10. Usa um ficheiro de teste. O nó guarda apenas o envelope cifrado.','Testnet-10 pilot. Use a test file. The node stores only the encrypted envelope.')}</p>
   <label>{t('Nome privado','Private name')}<input value={vaultName} maxLength={80} disabled={disabled||vaultPreparing} onChange={event=>setVaultName(event.target.value)}/></label>
   <DeployFilePicker file={vaultFile} disabled={disabled||vaultPreparing} onFile={setVaultFile}/>
   </section>
+
+  </div>
   <VaultPanel createOnly peerCreation wallet={wallet} connection={connection} creationFile={vaultFile} creationName={vaultName} canPublish={!disabled&&!tracking.checking} onPublish={prepareVault} onBusyChange={setVaultPreparing}/>
   </div>
   {continueDeploy&&<div className="surface workspace-panel">{continueDeploy}</div>}
@@ -588,6 +591,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
  </div>:<div className="workspace-layout">
   {preferredNode?.owner===walletAddress&&preferredNode&&!updateTarget&&<div className="access-note"><div><strong>{t('Destino nesta sessão','Destination for this session')} · {preferredNode.name}</strong><p>{t('Os novos deploys usam este nó. Se estiver indisponível, a app espera que escolhas outro.','New deployments use this node. If it is unavailable, choose another node to continue.')}</p></div><button type="button" disabled={busy||Boolean(journal.current)} onClick={()=>{setPreferredNode(null);resetConnection(true);}}>{t('Usar seleção automática','Use automatic selection')}</button></div>}
   <div className="deploy-workspace-grid">
+  <div className="deploy-file-column">
   <section className="surface workspace-panel deploy-form">
   <div className="workspace-title"><span className="node-setup-symbol"><DestinationIcon size={20} aria-hidden="true"/></span><h2>{destination==='apps'?t('Pacote da app','App package'):t('Ficheiro para publicar','File to publish')}</h2></div>
   <p>{t('O ficheiro completo ficará acessível a quem tiver o link. Confirma que o pacote pode ser partilhado.','Anyone with the link can download the entire file. Check that the package can be shared.')}</p>
@@ -596,6 +600,10 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   <DeployFilePicker file={file} disabled={disabled} onFile={selected=>{setFile(selected);setPublication(null);setPayment(null);setReceipt(null);setStage('idle');setProgress(null);setMessage('');setNotice('');signed.current=null;if(!name)setName(selected.name);}}/>
   {file&&<PackageInspection inspection={inspected} error={inspectionError} destination={destination} accepted={inspectionAccepted} onAccept={setInspectionAccepted} onApps={()=>onDeploy('apps')}/>}
   </section>
+  <WorkspaceCard icon={Info} title={t('Sites e versões','Websites and versions')}>
+   <p>{t('Um ZIP com index.html na raiz abre como site. A visualização suporta até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. A autorização do autor ativa o link estável para gerir versões. O backend deve estar acessível separadamente.','A ZIP with a root index.html opens as a website. The viewer supports up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Author approval activates the stable link for version management. The backend must be accessible separately.')}</p>
+  </WorkspaceCard>
+  </div>
   <div className="deploy-review-column">
   <section className="surface workspace-panel deploy-form">
   <div className="workspace-title"><span className="node-setup-symbol"><ReceiptText size={20} aria-hidden="true"/></span><h2>{t('Rever publicação','Review publication')}</h2></div>
@@ -617,11 +625,6 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    {!updateTarget&&<div className="peer-plan-grid">{['MICRO','STANDARD','HEAVY'].map(tier=><article key={tier} className={selectedPlan===tier?'peer-plan selected':'peer-plan'}><strong>{tier}</strong><span>≤ {TIER_LIMITS[tier]/1048576} MiB</span><b>{deploymentPrice(tier)} tKAS</b></article>)}</div>}
    <p>{updateTarget?t('UPDATE: 10 tKAS até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional até 5 GiB. Taxa de rede à parte.','UPDATE: 10 tKAS up to 100 MiB; 50 up to 500 MiB; 100 up to 1 GiB; 150 up to 2 GiB; +50 per additional GiB up to 5 GiB. Network fee is separate.'):t('O plano é automático. Acima de 500 MiB: 500 tKAS até 1 GiB; 800 até 2 GiB; +200 por GiB adicional até 5 GiB. Taxa de rede à parte. Divisão: 90% pool / 10% plataforma.','The tier is automatic. Above 500 MiB: 500 tKAS up to 1 GiB; 800 up to 2 GiB; +200 per additional GiB up to 5 GiB. Network fee is separate. Split: 90% pool / 10% platform.')}</p>
   </WorkspaceCard>
-  <div className="node-install-options workspace-help">
-
-  <WorkspaceCard icon={Info} title={t('Sites e versões','Websites and versions')}>
-   <p>{t('Um ZIP com index.html na raiz abre como site. A visualização suporta até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. A autorização do autor ativa o link estável para gerir versões. O backend deve estar acessível separadamente.','A ZIP with a root index.html opens as a website. The viewer supports up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Author approval activates the stable link for version management. The backend must be accessible separately.')}</p>
-  </WorkspaceCard></div>
   {(destination==='apps'?appRecords:fileRecords).some(publicationIncomplete)&&<button type="button" disabled={busy} onClick={()=>onLibrary(destination)}>{destination==='apps'?t('Retomar pendentes em Apps','Resume pending items in Apps'):t('Retomar pendentes em Ficheiros','Resume pending items in Files')}</button>}
  </div>;
  const checkout=<div className="operations"><PeerCheckout dialogRef={modal} stage={stage} busy={busy} name={name} publication={publication} summary={summary} payment={payment} receipt={receipt} record={journal.current} headReview={headReview} wallet={wallet} sendApproved={sendApproved} tracking={tracking} websiteLink={websiteLink} canSubmitShowcase={canSubmitShowcase} onShowcase={()=>run(()=>submitShowcase(journal.current,websiteLink))} link={link} viewerError={viewerError} copyReport={journal.current&&copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} message={message}
