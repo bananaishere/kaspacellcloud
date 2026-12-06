@@ -4,11 +4,23 @@ import {probeNode} from './node-topology.js';
 
 export const DIRECTORY_LIMIT=16,STATUS_MAX_AGE=90000;
 const storageKey='cellcloud-community-nodes-v1:testnet-10';
+const relayHosts=new Map([
+ ['cellcloud-banana.duckdns.org','banana.kaspacell.cloud'],
+ ['kaspanode.duckdns.org','kakaroto.kaspacell.cloud']
+]);
+export function sameSiteNodeUrl(value){
+ try{
+  const url=new URL(value);
+  if(url.protocol!=='wss:'||url.pathname!=='/peer')return value;
+  const relay=relayHosts.get(url.hostname.toLowerCase());
+  return relay?`wss://${relay}/peer`:value;
+ }catch{return value;}
+}
 export function nodeProfile(input){
  if(!input||Array.isArray(input)||typeof input!=='object'||Object.keys(input).some(key=>!['version','networkId','name','url','nodeId'].includes(key)))throw Error('PUBLIC_PROFILE_FIELDS_ONLY');
  if(input.version!==1||input.networkId!=='testnet-10')throw Error('TESTNET_PROFILE_REQUIRED');
  if(typeof input.name!=='string'||!input.name.trim()||input.name.length>60||!isDigest(input.nodeId))throw Error('NODE_NAME_AND_ID_REQUIRED');
- const endpoint=publicPeerUrl(input.url);
+ const endpoint=sameSiteNodeUrl(publicPeerUrl(input.url));
  // Community announcements use public DNS names with TLS. Local/LAN endpoints
  // remain in the separate laboratory connection, never in the public directory.
  return {version:1,networkId:'testnet-10',name:input.name.trim(),url:endpoint,nodeId:input.nodeId};

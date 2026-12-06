@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import WebSocket from 'ws';
-import {nodeProfile,nodeDirectory,storedNodeProfiles,storeNodeProfiles,parseNodeProfile,nodeSubmissionUrl,checkCommunityNode} from '../src/community-nodes.js';
+import {nodeProfile,nodeDirectory,storedNodeProfiles,storeNodeProfiles,parseNodeProfile,nodeSubmissionUrl,checkCommunityNode,sameSiteNodeUrl} from '../src/community-nodes.js';
 import {PeerClient} from '../src/peer-client.js';
 import {PeerStore} from '../peer/store.mjs';
 import {startPeerServer} from '../peer/server.mjs';
@@ -24,6 +24,12 @@ test('community profiles reject credentials, secret fields, private transports/n
  assert.throws(()=>nodeDirectory({version:1,networkId:'testnet-10',peers:Array(17).fill(profile)}),/DIRECTORY/);
  assert.throws(()=>parseNodeProfile('seed-not-json'),error=>error.message==='INVALID_PUBLIC_PROFILE_JSON');assert.throws(()=>parseNodeProfile('x'.repeat(4097)),/LIMIT/);
  const issue=new URL(nodeSubmissionUrl(profile));assert.equal(issue.hostname,'github.com');assert.equal(issue.pathname,'/bananaishere/Kaspa-CellCloud-Storage-Node/issues/new');assert.match(issue.searchParams.get('body'),/"networkId": "testnet-10"/);assert.match(issue.searchParams.get('body'),/not automatic admission/);
+});
+test('known node hosts use the same-site relay',()=>{
+ assert.equal(sameSiteNodeUrl('wss://cellcloud-banana.duckdns.org/peer'),'wss://banana.kaspacell.cloud/peer');
+ assert.equal(sameSiteNodeUrl('wss://kaspanode.duckdns.org/peer'),'wss://kakaroto.kaspacell.cloud/peer');
+ assert.equal(sameSiteNodeUrl('wss://node.example.com/peer'),'wss://node.example.com/peer');
+ assert.equal(nodeProfile({...profile,url:'wss://kaspanode.duckdns.org/peer'}).url,'wss://kakaroto.kaspacell.cloud/peer');
 });
 test('local directory persists only explicitly accepted public profiles and corrupted storage cannot advertise nodes',()=>{
  const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
