@@ -603,6 +603,10 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
   <WorkspaceCard icon={Info} title={t('Sites e versões','Websites and versions')}>
    <p>{t('Um ZIP com index.html na raiz abre como site. A visualização suporta até 1.000 entradas, 500 MiB descomprimidos e 64 MiB por recurso. A autorização do autor ativa o link estável para gerir versões. O backend deve estar acessível separadamente.','A ZIP with a root index.html opens as a website. The viewer supports up to 1,000 entries, 500 MiB expanded and 64 MiB per resource. Author approval activates the stable link for version management. The backend must be accessible separately.')}</p>
   </WorkspaceCard>
+  <WorkspaceCard icon={ReceiptText} title={t('Preços e limites','Prices and limits')}>
+   {!updateTarget&&<div className="peer-plan-grid">{['MICRO','STANDARD','HEAVY'].map(tier=><article key={tier} className={selectedPlan===tier?'peer-plan selected':'peer-plan'}><strong>{tier}</strong><span>≤ {TIER_LIMITS[tier]/1048576} MiB</span><b>{deploymentPrice(tier)} tKAS</b></article>)}</div>}
+   <p>{updateTarget?t('UPDATE: 10 tKAS até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional até 5 GiB. Taxa de rede à parte.','UPDATE: 10 tKAS up to 100 MiB; 50 up to 500 MiB; 100 up to 1 GiB; 150 up to 2 GiB; +50 per additional GiB up to 5 GiB. Network fee is separate.'):t('O plano é automático. Acima de 500 MiB: 500 tKAS até 1 GiB; 800 até 2 GiB; +200 por GiB adicional até 5 GiB. Taxa de rede à parte. Divisão: 90% pool / 10% plataforma.','The tier is automatic. Above 500 MiB: 500 tKAS up to 1 GiB; 800 up to 2 GiB; +200 per additional GiB up to 5 GiB. Network fee is separate. Split: 90% pool / 10% platform.')}</p>
+  </WorkspaceCard>
   </div>
   <div className="deploy-review-column">
   <section className="surface workspace-panel deploy-form">
@@ -621,10 +625,7 @@ export function PeerPanel({wallet,connection,page,destination='files',deployVisi
    <button type="button" disabled={busy} onClick={()=>window.dispatchEvent(new CustomEvent('cellcloud:go',{detail:{page:'nodes'}}))}>{t('Ver nós','View nodes')} →</button>
   </WorkspaceCard>
   </div></div>
-  <WorkspaceCard icon={ReceiptText} title={t('Preços e limites','Prices and limits')}>
-   {!updateTarget&&<div className="peer-plan-grid">{['MICRO','STANDARD','HEAVY'].map(tier=><article key={tier} className={selectedPlan===tier?'peer-plan selected':'peer-plan'}><strong>{tier}</strong><span>≤ {TIER_LIMITS[tier]/1048576} MiB</span><b>{deploymentPrice(tier)} tKAS</b></article>)}</div>}
-   <p>{updateTarget?t('UPDATE: 10 tKAS até 100 MiB; 50 até 500 MiB; 100 até 1 GiB; 150 até 2 GiB; +50 por GiB adicional até 5 GiB. Taxa de rede à parte.','UPDATE: 10 tKAS up to 100 MiB; 50 up to 500 MiB; 100 up to 1 GiB; 150 up to 2 GiB; +50 per additional GiB up to 5 GiB. Network fee is separate.'):t('O plano é automático. Acima de 500 MiB: 500 tKAS até 1 GiB; 800 até 2 GiB; +200 por GiB adicional até 5 GiB. Taxa de rede à parte. Divisão: 90% pool / 10% plataforma.','The tier is automatic. Above 500 MiB: 500 tKAS up to 1 GiB; 800 up to 2 GiB; +200 per additional GiB up to 5 GiB. Network fee is separate. Split: 90% pool / 10% platform.')}</p>
-  </WorkspaceCard>
+
   {(destination==='apps'?appRecords:fileRecords).some(publicationIncomplete)&&<button type="button" disabled={busy} onClick={()=>onLibrary(destination)}>{destination==='apps'?t('Retomar pendentes em Apps','Resume pending items in Apps'):t('Retomar pendentes em Ficheiros','Resume pending items in Files')}</button>}
  </div>;
  const checkout=<div className="operations"><PeerCheckout dialogRef={modal} stage={stage} busy={busy} name={name} publication={publication} summary={summary} payment={payment} receipt={receipt} record={journal.current} headReview={headReview} wallet={wallet} sendApproved={sendApproved} tracking={tracking} websiteLink={websiteLink} canSubmitShowcase={canSubmitShowcase} onShowcase={()=>run(()=>submitShowcase(journal.current,websiteLink))} link={link} viewerError={viewerError} copyReport={journal.current&&copyReports[journal.current.nodeId+journal.current.id]} now={copyClock} message={message}
