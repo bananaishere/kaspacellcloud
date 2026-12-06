@@ -108,6 +108,55 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   return new Response(body, { status: 200, headers });
 }
 
+const nodeRelayTargets = new Map([
+  ['banana.kaspacell.cloud', 'https://cellcloud-banana.duckdns.org/peer'],
+  ['kakaroto.kaspacell.cloud', 'https://kaspanode.duckdns.org/peer'],
+]);
+
+// Same-site WebSocket relay for browsers that block cross-site WSS (Brave
+// Shields, strict tracking protection). The node still verifies the signed
+// hello and the app origin; this Worker only forwards frames.
+export async function serveNodeRelay(request, target, fetcher = fetch, pairFactory = () => new WebSocketPair()) {
+  if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+    return new Response('Expected WebSocket', { status: 426, headers: { Allow: 'GET', 'Cache-Control': 'no-store' } });
+  }
+  let upstreamResponse;
+  try {
+    upstreamResponse = await fetcher(target, {
+      headers: {
+        Upgrade: 'websocket',
+        Connection: 'Upgrade',
+        Origin: 'https://kaspacell.cloud',
+      },
+    });
+  } catch {
+    return new Response('Node unavailable', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (upstreamResponse.status !== 101 || !upstreamResponse.webSocket) {
+    return new Response('Node refused the WebSocket', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const upstream = upstreamResponse.webSocket;
+  upstream.accept();
+  const pair = pairFactory();
+  const [client, server] = Object.values(pair);
+  server.accept();
+  server.addEventListener('message', event => {
+    try { upstream.send(event.data); } catch { try { server.close(1011, 'relay write failed'); } catch {} }
+  });
+  upstream.addEventListener('message', event => {
+    try { server.send(event.data); } catch { try { upstream.close(1011, 'relay write failed'); } catch {} }
+  });
+  server.addEventListener('close', event => {
+    try { upstream.close(event.code, event.reason); } catch {}
+  });
+  upstream.addEventListener('close', event => {
+    try { server.close(event.code, event.reason); } catch {}
+  });
+  server.addEventListener('error', () => { try { upstream.close(1011, 'relay error'); } catch {} });
+  upstream.addEventListener('error', () => { try { server.close(1011, 'relay error'); } catch {} });
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export async function serveShowcase(request, assets, fetcher = fetch) {
   const base = await assets.fetch(request);
   if (!base.ok) return base;
@@ -136,6 +185,11 @@ export async function serveShowcase(request, assets, fetcher = fetch) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const relayTarget = nodeRelayTargets.get(url.hostname);
+    if (relayTarget) {
+      if (url.pathname !== '/peer') return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      return serveNodeRelay(request, relayTarget);
+    }
     if (isCloudflareViewer(url)) return serveCloudflareViewer(request, url, env.ASSETS);
     if (!appHosts.has(url.hostname) || url.pathname.startsWith('/viewer/')) {
       return new Response(null, { status: 404 });

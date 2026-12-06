@@ -37,7 +37,7 @@ const errors={
 
 export function OrbitPanel(){
  const language=useContext(LanguageContext),en=language==='en',t=(pt,english)=>en?english:pt;
- const defaultUrl=()=>{try{return localStorage.getItem('cellcloud-orbit-url')||(location.protocol==='https:'?'wss://cellcloud-banana.duckdns.org/peer':'ws://127.0.0.1:8080/peer');}catch{return 'ws://127.0.0.1:8080/peer';}};
+ const defaultUrl=()=>{try{return localStorage.getItem('cellcloud-orbit-url')||(location.protocol==='https:'?'wss://banana.kaspacell.cloud/peer':'ws://127.0.0.1:8080/peer');}catch{return 'ws://127.0.0.1:8080/peer';}};
  const [url,setUrl]=useState(defaultUrl);
  const [token,setToken]=useState(()=>{try{return sessionStorage.getItem('cellcloud-orbit-token')||'';}catch{return '';}});
  const [peer,setPeer]=useState(null),[hello,setHello]=useState(null),[trusted,setTrusted]=useState(false),[authed,setAuthed]=useState(false);

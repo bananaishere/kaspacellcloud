@@ -6,7 +6,7 @@
       "version": 1,
       "networkId": "testnet-10",
       "name": "Banana",
-      "url": "wss://cellcloud-banana.duckdns.org/peer",
+      "url": "wss://banana.kaspacell.cloud/peer",
       "nodeId": "f311a58993c61c32bcb89fb6154cd2c3d806b072e768fcd7d938c681744fe12a"
     }
   ]

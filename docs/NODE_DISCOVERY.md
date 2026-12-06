@@ -50,6 +50,25 @@ Este resultado confirma disponibilidade observada neste computador. Não prova
 máquinas independentes, retenção futura, remuneração dos operadores ou alcance WAN.
 Mainnet permanece desativada.
 
+## Relay same-site para browsers restritos
+
+O Brave Shields, a proteção estrita do Firefox e algumas extensões podem bloquear
+o WSS entre sites de `https://kaspacell.cloud` para `*.duckdns.org`. O Worker de
+produção expõe aliases no mesmo site:
+
+- `wss://banana.kaspacell.cloud/peer` → `wss://cellcloud-banana.duckdns.org/peer`
+- `wss://kakaroto.kaspacell.cloud/peer` → `wss://kaspanode.duckdns.org/peer`
+
+O `nodeProfile` reescreve esses hosts DuckDNS conhecidos para o alias same-site
+antes de verificar ou publicar, por isso os registos existentes não precisam de
+ser alterados. O Worker só reencaminha frames WebSocket; o nó continua a verificar
+o `hello` assinado, o `nodeId`, a rede e a origem da app. O relay não guarda fundos,
+não desencripta conteúdo e não contorna a autorização de upload.
+
+O nó vê o IP de saída da Cloudflare, pelo que os limites por IP passam a ser
+partilhados entre utilizadores do relay. Para o piloto é aceitável; um operador
+que queira limites próprios deve manter também um endpoint WSS direto.
+
 ## Versão pública
 
 O build Production da Cloudflare ativa o modo `publicTestnet`. Não consulta a API do laboratório, não usa o gateway local e não permite ligações a nós loopback/LAN. O frontend completo mantém a carteira nativa e o percurso P2P; não é a página restrita de operadores. A página Nós e a Visão geral mostram a disponibilidade verificada. Sem registos disponíveis, mostram zero, sem inventar nós.
