@@ -83,6 +83,22 @@ export class DirectKaspaClient{
   Object.assign(plan,{mode:'RPC_TESTNET_DRAFT',chainVerified:true,expiresAt:Date.now()+120000,billing:{operation:expected.updateIntent?'UPDATE':'PUBLISH',...expected.updateIntent,manifestId:expected.manifestId,tier:expected.tier,sizeBytes:expected.sizeBytes}});
   verifyPaymentReview(plan,expected);return {plan,expected};
  }
+ async prepareDirect({address,merchantAddress,amountSompi,payload}){
+  const expected={address,merchantAddress,amountSompi:String(amountSompi),payload};
+  const snapshot=await this.snapshot(address);
+  const plan=this.engine.prepareDirectPayment({networkId:this.network,...expected,...snapshot});
+  Object.assign(plan,{chainVerified:true,expiresAt:Date.now()+120000});
+  this.engine.verifyDirectReview(plan,expected);return {plan,expected};
+ }
+ async directPlan(args){return this.prepareDirect(args);}
+ async validateDirect(plan,expected,signedJson){
+  this.engine.verifyDirectReview(plan,expected);
+  if(hash(plan.unsignedJson)!==plan.unsignedSha256)throw Error('PLAN_CHANGED');
+  this.engine.validateSignedPaymentSignatures(plan,signedJson);
+  return {valid:true};
+ }
+ async directValidate(plan,expected,signedJson){return this.validateDirect(plan,expected,signedJson);}
+ async directSubmit(signedJson,{approved=false}={}){return this.submit(signedJson,{approved});}
  async recheck(plan,expected){
   requirePaymentNetwork(this.network);verifyPaymentReview(plan,expected);
   if(hash(plan.unsignedJson)!==plan.unsignedSha256)throw Error('PLAN_CHANGED');

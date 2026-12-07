@@ -63,7 +63,7 @@ function prepareTestnetPayment({networkId,address,treasuryAddress,poolAddress,ma
 }
 function immutable(serialized){const value=JSON.parse(serialized);delete value.id;for(const input of value.inputs)input.signatureScript='';return value;}
 function validateSignedPaymentShape(plan,signedJson){
-  if(!['OFFLINE_TESTNET_DRAFT','RPC_TESTNET_DRAFT','ORBIT_TESTNET_DRAFT'].includes(plan.mode)||plan.networkId!==NETWORK||plan.broadcastEnabled!==false)throw Error('INVALID_TESTNET_PLAN');
+  if(!['OFFLINE_TESTNET_DRAFT','RPC_TESTNET_DRAFT','ORBIT_TESTNET_DRAFT','DIRECT_TESTNET_DRAFT'].includes(plan.mode)||plan.networkId!==NETWORK||plan.broadcastEnabled!==false)throw Error('INVALID_TESTNET_PLAN');
   if(hash(plan.unsignedJson)!==plan.unsignedSha256)throw Error('PLAN_CHANGED');
   if(typeof signedJson!=='string'||utf8(signedJson).length>200000)throw Error('INVALID_SIGNED_TRANSACTION');
   const signed=k.Transaction.deserializeFromSafeJSON(signedJson);
@@ -166,5 +166,74 @@ function validateOrbitPayment(plan,signedJson,expected){
   const shape=validateSignedPaymentSignatures(plan,signedJson);
   return {...shape,orbit:true};
 }
-return {prepareTestnetPayment,prepareOrbitPayment,verifyOrbitReview,validateOrbitPayment,requiredFeeForReview,validateSignedPaymentShape,validateSignedPaymentSignatures};
+function prepareDirectPayment({networkId,address,merchantAddress,amountSompi,payload,utxos,virtualDaaScore,feeRate=1}){
+ if(networkId!==NETWORK)throw Error('TESTNET_ONLY');
+ const owner=account(address),merchant=account(merchantAddress);
+ if(owner.address===merchant.address)throw Error('DISTINCT_PAYMENT_ADDRESSES_REQUIRED');
+ const total=BigInt(amountSompi);
+ if(total<=0n||total>18446744073709551615n)throw Error('INVALID_PAYMENT_AMOUNT');
+ if(typeof payload!=='string'||!payload.length||payload.length>200)throw Error('INVALID_PAYMENT_PAYLOAD');
+ if(!Number.isSafeInteger(feeRate)||feeRate<1||feeRate>1000)throw Error('INVALID_FEE_RATE');
+ const daa=BigInt(virtualDaaScore);
+ if(daa<=0n||!Array.isArray(utxos)||!utxos.length||utxos.length>1000)throw Error('INVALID_UTXO_SET');
+ const seen=new Set(),available=[];
+ for(const u of utxos){
+  const op=u.outpoint;
+  if(!op||!/^[a-f0-9]{64}$/.test(op.transactionId)||!Number.isInteger(op.index)||op.index<0||op.index>4294967295)throw Error('INVALID_OUTPOINT');
+  const id=op.transactionId+':'+op.index;if(seen.has(id))throw Error('DUPLICATE_UTXO');seen.add(id);
+  const amount=BigInt(u.amount),score=BigInt(u.blockDaaScore),spk=u.scriptPublicKey;
+  if(amount<=0n||amount>18446744073709551615n||score<=0n||score>daa||u.isCoinbase!==false||u.covenantId||spk?.version!==owner.spk.version||spk?.script!==owner.spk.script)throw Error('UNSUPPORTED_OR_UNCONFIRMED_UTXO');
+  available.push({...u,amount,blockDaaScore:score,address:owner.address});
+ }
+ available.sort((a,b)=>a.amount===b.amount?0:a.amount>b.amount?-1:1);
+ const selected=[];let inputTotal=0n;
+ for(const u of available){selected.push(u);inputTotal+=u.amount;if(inputTotal>=total+SOMPI+MAX_FEE)break;if(selected.length>=32)break;}
+ if(inputTotal<total+SOMPI+MAX_FEE)throw Error('MORE_CONFIRMED_TEST_KAS_REQUIRED');
+ const payloadHex=bytesToHex(utf8(payload));
+ let fee=1000n,tx,measured;
+ try{
+  for(let round=0;round<10;round++){
+   const change=inputTotal-total-fee;tx?.free();tx=null;
+   tx=k.createTransaction(selected,[{address:merchant.address,amount:total},{address:owner.address,amount:change}],0n,payloadHex,1);
+   measured=measure(tx);const required=estimatedFee(measured,feeRate),buffered=required+required/5n,target=buffered>MAX_FEE?required:buffered;
+   if(required>MAX_FEE)throw Error('FEE_CAP_EXCEEDED');
+   if(fee>=target)break;fee=target;
+  }
+  if(fee<estimatedFee(measured,feeRate))throw Error('FEE_DID_NOT_CONVERGE');
+  if(!k.updateTransactionMass(NETWORK,tx,1))throw Error('TRANSACTION_MASS_LIMIT');tx.finalize();
+  const unsignedJson=tx.serializeToSafeJSON();
+  return {version:1,mode:'DIRECT_TESTNET_DRAFT',networkId:NETWORK,merchantAddress:merchant.address,amountSompi:total.toString(),payload,payloadHex,address:owner.address,totalSompi:total.toString(),feeSompi:fee.toString(),changeSompi:(inputTotal-total-fee).toString(),mass:measured.mass.toString(),unsignedJson,unsignedSha256:hash(unsignedJson),transactionId:tx.id,signInputs:tx.inputs.map((_,index)=>({index,sighashType:1})),chainVerified:false,broadcastEnabled:false};
+ }finally{tx?.free();}
+}
+function verifyDirectReview(plan,expected){
+ if(!expected||typeof expected!=='object')throw Error('INVALID_DIRECT_REVIEW');
+ if(plan?.version!==1||plan.mode!=='DIRECT_TESTNET_DRAFT'||plan.networkId!==NETWORK||plan.broadcastEnabled!==false)throw Error('INVALID_TESTNET_PLAN');
+ const amount=BigInt(expected.amountSompi);
+ if(plan.address!==expected.address||plan.merchantAddress!==expected.merchantAddress||plan.amountSompi!==amount.toString()||plan.totalSompi!==amount.toString()||plan.payload!==expected.payload||plan.payloadHex!==bytesToHex(utf8(expected.payload)))throw Error('DIRECT_PAYMENT_CONTEXT_CHANGED');
+ if(typeof plan.unsignedJson!=='string'||plan.unsignedJson.length>200000||hash(plan.unsignedJson)!==plan.unsignedSha256)throw Error('PLAN_CHANGED');
+ const owner=account(expected.address),merchant=account(expected.merchantAddress),tx=JSON.parse(plan.unsignedJson);
+ if(tx.version!==0||tx.subnetworkId!=='00'.repeat(20)||tx.lockTime!=='0'||tx.gas!=='0'||!Array.isArray(tx.inputs)||tx.inputs.length<1||tx.inputs.length>32||!Array.isArray(tx.outputs)||tx.outputs.length!==2)throw Error('INVALID_DIRECT_PAYMENT');
+ let funding=0n;const seen=new Set();
+ for(const [ordinal,input] of tx.inputs.entries()){
+  const key=input.transactionId+':'+input.index;
+  if(!/^[a-f0-9]{64}$/.test(input.transactionId)||!Number.isInteger(input.index)||input.index<0||input.index>4294967295||seen.has(key))throw Error('INVALID_DIRECT_PAYMENT');
+  seen.add(key);
+  if(input.sequence!==String(ordinal)||input.sigOpCount!==1||input.computeBudget!==0||input.signatureScript)throw Error('INVALID_DIRECT_PAYMENT');
+  if(input.utxo?.address!==owner.address||input.utxo.scriptPublicKey!=='0000'+owner.spk.script||input.utxo.isCoinbase!==false||input.utxo.covenantId)throw Error('INVALID_DIRECT_PAYMENT');
+  const value=BigInt(input.utxo.amount),score=BigInt(input.utxo.blockDaaScore);
+  if(value<=0n||score<=0n)throw Error('INVALID_DIRECT_PAYMENT');
+  funding+=value;
+ }
+ const payout=tx.outputs[0],changeOut=tx.outputs[1];
+ if(payout.scriptPublicKey!=='0000'+merchant.spk.script||payout.covenant||BigInt(payout.value)!==amount)throw Error('INVALID_DIRECT_PAYMENT');
+ if(changeOut.scriptPublicKey!=='0000'+owner.spk.script||changeOut.covenant||BigInt(changeOut.value)<=0n)throw Error('INVALID_DIRECT_PAYMENT');
+ const fee=funding-amount-BigInt(changeOut.value);
+ if(fee<=0n||fee>MAX_FEE)throw Error('INVALID_DIRECT_PAYMENT');
+ if(plan.feeSompi!==String(fee)||plan.changeSompi!==changeOut.value)throw Error('INVALID_DIRECT_PAYMENT');
+ if(tx.payload!==plan.payloadHex||plan.signInputs?.length!==tx.inputs.length||plan.signInputs.some((s,i)=>s.index!==i||s.sighashType!==1))throw Error('INVALID_DIRECT_PAYMENT');
+ return {verified:true,totalSompi:amount.toString(),feeSompi:String(fee)};
+}
+function validateDirectPayment(plan,signedJson,expected){verifyDirectReview(plan,expected);return validateSignedPaymentSignatures(plan,signedJson);}
+
+return {prepareTestnetPayment,prepareDirectPayment,verifyDirectReview,validateDirectPayment,prepareOrbitPayment,verifyOrbitReview,validateOrbitPayment,requiredFeeForReview,validateSignedPaymentShape,validateSignedPaymentSignatures};
 }

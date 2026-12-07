@@ -6,6 +6,7 @@ import {ORDER_TTL_MS, isTxid, newOrderId, orderPayload, publicOrder, tkas, verif
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'public');
+const sdkDir = path.resolve(root, '..', 'vendor', 'kaspa-web');
 const dataDir = process.env.PAY_DATA_DIR ? path.resolve(process.env.PAY_DATA_DIR) : path.resolve(root, '..', '.local', 'pay-demo');
 const ordersFile = path.join(dataDir, 'orders.json');
 const merchant = JSON.parse(await fs.readFile(path.join(root, 'merchant.json'), 'utf8'));
@@ -192,6 +193,16 @@ const server = http.createServer(async (request, response) => {
         return json(response, 200, publicOrder(order));
       }
       return json(response, 405, {error: 'METHOD_NOT_ALLOWED'});
+    }
+
+    if (pathname.startsWith('/kaspa-sdk/')) {
+      const relative = pathname.slice('/kaspa-sdk/'.length);
+      const file = path.resolve(sdkDir, relative);
+      if (!file.startsWith(sdkDir + path.sep)) return json(response, 404, {error: 'NOT_FOUND'});
+      const sdkTypes = {'.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.json': 'application/json; charset=utf-8'};
+      const body = await fs.readFile(file);
+      response.writeHead(200, {'Content-Type': sdkTypes[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600'});
+      return response.end(body);
     }
 
     const deliveryMatch = pathname.match(/^\/delivery\/(pay_[a-f0-9]{24})$/);

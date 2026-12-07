@@ -49,8 +49,12 @@ pnpm pay-demo
 2. O comprador liga KasWare ou Kastle em Testnet-10.
 3. **Criar encomenda** gera um `orderId` e um payload determinístico:
    `cellcloud-pay:<orderId>`.
-4. **Pagar com a carteira** chama `sendKaspa` diretamente para o comerciante,
-   com o payload. A carteira mostra sempre a confirmação.
+4. **Pagar com a carteira**:
+   - KasWare e Kastle chamam `sendKaspa` diretamente para o comerciante com o
+     payload.
+   - Kaspire assina um PSKT revisto com o payload; a demo valida a assinatura e
+     transmite a transação pelo RPC. A Kaspire nunca transmite PSKT genérico.
+   A carteira mostra sempre a confirmação.
 5. A app entrega o TxID ao servidor local.
 6. O watcher consulta a transação em `api-tn10.kaspa.org` e verifica:
    - `is_accepted`;
@@ -61,6 +65,17 @@ pnpm pay-demo
 
 O comprador também pode pagar numa carteira móvel e colar o TxID em
 **Já paguei noutra carteira**. O watcher verifica da mesma forma.
+
+## Painel do comerciante
+
+Abrir:
+
+```text
+http://127.0.0.1:5196/merchant.html
+```
+
+Mostra todas as encomendas, estados, confirmações, TxID, motivo de invalidação
+e links de entrega. Atualiza a cada 5 segundos. Não precisa de carteira.
 
 ## Estados
 
@@ -85,10 +100,10 @@ O comprador também pode pagar numa carteira móvel e colar o TxID em
 
 ## O que ainda não faz
 
-- Não suporta Kaspire no pagamento direto nesta primeira versão. KasWare e
-  Kastle estão implementados; Kaspire exige o caminho PSKT/assinatura.
+- O caminho Kaspire está implementado (PSKT assinado + broadcast), mas ainda
+  não foi testado com uma carteira Kaspire real e fundos de teste.
 - Não tem refunds, faturas, IVA, multilíngua, base de dados, autenticação de
-  comerciante nem painel de encomendas.
+  comerciante nem painel de encomendas público.
 - Usa a API pública `api-tn10.kaspa.org` como watcher. Para produção, o watcher
   deve usar o RPC próprio e um indexer com reconexão/reorg.
 - Não tem custódia, escrow, subscrições nem mainnet.

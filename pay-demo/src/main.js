@@ -1,4 +1,5 @@
 import {WalletConnection, detectWallets} from '../../src/wallets.js';
+import {BrowserKaspaClient} from '../../src/peer-kaspa.js';
 
 const $ = id => document.getElementById(id);
 let config = null;
@@ -7,6 +8,7 @@ let wallet = null;
 let order = null;
 let poll = null;
 let busy = false;
+const browserRpc = new BrowserKaspaClient();
 
 const statusLabels = {
   pending: 'À espera de pagamento',
@@ -30,6 +32,11 @@ const walletErrors = {
   PAY_WALLET_UNSUPPORTED: 'Esta carteira ainda não suporta pagamento direto nesta demo. Usa KasWare ou Kastle, ou paga por outra carteira e cola o TxID.',
   TESTNET_WALLET_REQUIRED: 'Muda a carteira para Testnet-10 antes de pagar.',
   PAY_REVIEW_APPROVAL_REQUIRED: 'Confirma primeiro a revisão do pagamento.',
+  KASPIRE_SIGN_FAILED: 'A Kaspire não devolveu a transação assinada.',
+  MORE_CONFIRMED_TEST_KAS_REQUIRED: 'A carteira não tem tKAS de teste confirmado suficiente para este pagamento.',
+  PLAN_MISMATCH: 'O plano de pagamento não corresponde à encomenda. Nada foi enviado.',
+  DIRECT_PAYMENT_CONTEXT_CHANGED: 'O plano de pagamento mudou. Cria uma nova encomenda.',
+  INVALID_WALLET_TXID: 'A carteira não devolveu um TxID válido.',
 };
 
 function sompiText(value) {
@@ -181,19 +188,64 @@ async function pay() {
   renderOrder();
   message('A pedir confirmação à carteira…');
   try {
-    const {txid} = await connection.sendKaspa({
-      toAddress: order.merchantAddress,
-      sompi: order.amountSompi,
-      payload: order.payload,
-      approved: true,
-    });
-    await bindTx(txid);
+    if (wallet.id === 'kaspire') {
+      await payKaspire();
+    } else {
+      const {txid} = await connection.sendKaspa({
+        toAddress: order.merchantAddress,
+        sompi: order.amountSompi,
+        payload: order.payload,
+        approved: true,
+      });
+      await bindTx(txid);
+    }
   } catch (error) {
     message(walletErrors[error.message] || error.message, 'error');
   } finally {
     busy = false;
     renderOrder();
   }
+}
+
+async function payKaspire() {
+  message('A preparar a transação para a Kaspire…');
+  const prepared = await browserRpc.call('directPlan', {
+    network: 'testnet-10',
+    url: '',
+    args: [{
+      address: wallet.address,
+      merchantAddress: order.merchantAddress,
+      amountSompi: order.amountSompi,
+      payload: order.payload,
+    }],
+  });
+  const {plan, expected} = prepared;
+  if (plan.address !== wallet.address
+    || plan.merchantAddress !== order.merchantAddress
+    || plan.amountSompi !== order.amountSompi
+    || plan.payload !== order.payload
+    || plan.totalSompi !== order.amountSompi) {
+    throw Error('PLAN_MISMATCH');
+  }
+  message('Kaspire: confirma o destino, o montante e o payload. Taxa de rede: ' + sompiText(plan.feeSompi) + ' · troco: ' + sompiText(plan.changeSompi));
+  const provider = connection.session.wallet.provider;
+  const response = await connection.requestSignature(() => provider.request({
+    method: 'signPskt',
+    params: {
+      psktTransactionJson: plan.unsignedJson,
+      signInputs: plan.signInputs,
+      submitTransaction: false,
+    },
+  }));
+  const signed = typeof response === 'string' ? response : response?.psktTransactionJson;
+  if (!signed) throw Error('KASPIRE_SIGN_FAILED');
+  await browserRpc.call('directValidate', {network: 'testnet-10', url: '', args: [plan, expected, signed]});
+  const submitted = await browserRpc.call('directSubmit', {network: 'testnet-10', url: '', args: [signed, {approved: true}]});
+  const txid = typeof submitted === 'string'
+    ? submitted
+    : submitted?.transactionId || submitted?.id || submitted?.transaction_id;
+  if (!/^[a-f0-9]{64}$/.test(String(txid))) throw Error('INVALID_WALLET_TXID');
+  await bindTx(txid);
 }
 
 async function bindTx(txid) {
@@ -260,3 +312,5 @@ async function start() {
 }
 
 start();
+
+export {browserRpc};

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KaspaCell Pay — painel local de encomendas do comerciante.">
+  <title>KaspaCell Pay — Painel do comerciante</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell wide">
+    <header class="top">
+      <div>
+        <p class="eyebrow">KaspaCell Pay · demo local</p>
+        <h1>Painel do comerciante</h1>
+      </div>
+      <span class="network">Testnet-10</span>
+    </header>
+    <p class="lede">Encomendas criadas nesta máquina. O estado é atualizado pelo watcher; a entrega só fica disponível depois de <code>confirmed</code>.</p>
+
+    <section class="card">
+      <div class="section-title"><h2>Resumo</h2><span id="refreshed">—</span></div>
+      <div class="merchant-metrics">
+        <div><strong id="metric-total">—</strong><span>Encomendas</span></div>
+        <div><strong id="metric-confirmed">—</strong><span>Confirmadas</span></div>
+        <div><strong id="metric-pending">—</strong><span>Em curso</span></div>
+        <div><strong id="metric-invalid">—</strong><span>Inválidas</span></div>
+      </div>
+      <div class="merchant-actions">
+        <button id="refresh" type="button">Atualizar</button>
+        <a class="text-link" href="/">Voltar ao checkout →</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><h2>Encomendas</h2><span id="count">—</span></div>
+      <div id="orders" class="order-list"></div>
+      <p id="empty" class="muted" hidden>Ainda não há encomendas nesta máquina.</p>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <footer>Demo local · dados em .local/pay-demo/orders.json · sem custódia</footer>
+  </main>
+  <script type="module" src="/merchant.js"></script>
+</body>
+</html>
