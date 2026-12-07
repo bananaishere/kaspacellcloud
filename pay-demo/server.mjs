@@ -134,6 +134,10 @@ const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
     const pathname = url.pathname;
+    const origin = request.headers.origin;
+    if (request.method === 'POST' && origin && !['http://127.0.0.1:' + port, 'http://localhost:' + port].includes(origin)) {
+      return json(response, 403, {error: 'ORIGIN_DENIED'});
+    }
 
     if (pathname === '/api/config' && request.method === 'GET') return json(response, 200, configView());
     if (pathname === '/api/health' && request.method === 'GET') {
