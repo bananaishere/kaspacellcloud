@@ -5,6 +5,7 @@ import {recommendedTier} from '../lab/lib/upload-policy.mjs';
 import {verifyPaymentReview} from '../src/wallet-verifier.js';
 import {updateIntent} from '../lab/lib/payment-intent.mjs';
 
+export const TESTNET_RPC_RELAY='wss://rpc.kaspacell.cloud/kaspa/testnet-10/wrpc/borsh';
 export async function deadline(promise,ms=12000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('KASPA_RPC_TIMEOUT')),ms);})]);}finally{clearTimeout(timer);}}
 export class DirectKaspaClient{
  constructor({sdk,network='testnet-10',url='',factory,resolverTimeoutMs=4000}={}){
@@ -16,6 +17,9 @@ export class DirectKaspaClient{
   this.connecting=(async()=>{
    let candidates=this.url?[this.url]:[];
    if(!this.url){
+    // Prefer the same-site relay so strict browser privacy modes do not block
+    // the wRPC WebSocket. Resolver and direct public endpoints stay as fallback.
+    if(this.network==='testnet-10')candidates.push(TESTNET_RPC_RELAY);
     const resolver=new this.sdk.Resolver();
     try{const pending=Promise.resolve(resolver.getUrl(this.sdk.Encoding.Borsh,this.network)).finally(()=>resolver.free());candidates.push(await deadline(pending,this.resolverTimeoutMs));}catch{}
     // A previously Resolver-discovered public TN10 endpoint, checked on every
