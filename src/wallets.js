@@ -81,6 +81,26 @@ export class WalletConnection {
     if(epoch!==this.epoch||this.session!==session||this.host[next.id]!==session.wallet.provider||next.address!==session.snapshot.address||next.network!==session.snapshot.network||next.publicKey!==session.snapshot.publicKey){this.clear();throw Error('Conta ou rede alterada. Liga novamente a carteira.');}
     return next;
   }
+  async sendKaspa({toAddress,sompi,payload='',approved=false}={}){
+    if(!approved)throw Error('Confirma primeiro a revisão do pagamento.');
+    const current=await this.current();
+    if(current.network!=='testnet-10')throw Error('É necessária uma carteira em Testnet-10.');
+    accountScript(toAddress,{testnetOnly:true});
+    const amount=Number(sompi);
+    if(!Number.isSafeInteger(amount)||amount<=0)throw Error('Montante de pagamento inválido.');
+    const text=String(payload||'');
+    if(text.length>200)throw Error('O payload do pagamento é demasiado grande.');
+    const session=this.session,p=session.wallet.provider;
+    if(current.id!=='kasware'&&current.id!=='kastle')throw Error('PAY_WALLET_UNSUPPORTED');
+    if(typeof p.sendKaspa!=='function')throw Error('PAY_WALLET_UNSUPPORTED');
+    const options=current.id==='kastle'?{payload:[...new TextEncoder().encode(text)].map(byte=>byte.toString(16).padStart(2,'0')).join('')}:{payload:text};
+    const result=await this.requestSignature(()=>p.sendKaspa(toAddress,amount,options));
+    let txid=typeof result==='string'?result.trim():'';
+    if(txid.startsWith('{')){try{const parsed=JSON.parse(txid);txid=parsed.id||parsed.transactionId||parsed.transaction_id||'';}catch{}}
+    else if(result&&typeof result==='object')txid=result.id||result.transactionId||result.transaction_id||'';
+    if(!/^[a-f0-9]{64}$/.test(txid))throw Error('A carteira não devolveu um txid válido.');
+    return {txid,sentAt:Date.now()};
+  }
   async signReview(plan,expected,{approved=false}={}){
     if(!approved)throw Error('Confirma primeiro a revisão da transação.');
     const current=await this.current();if(current.network!=='testnet-10'||current.address!==expected.address)throw Error('É necessária a conta revista na testnet-10.');

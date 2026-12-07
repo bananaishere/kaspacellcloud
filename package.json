@@ -12,6 +12,8 @@
     "peer-node": "node peer/cli.mjs",
     "viewer": "node scripts/serve-viewer.mjs",
     "preview": "node serve.mjs",
+    "pay-demo": "node pay-demo/build.mjs && node pay-demo/server.mjs",
+    "pay-demo:build": "node pay-demo/build.mjs",
     "lab": "node lab/server.mjs",
     "test": "node --test lab/test/lab.test.mjs test/*.test.mjs",
     "test:http": "node lab/test/verify-http.mjs",
