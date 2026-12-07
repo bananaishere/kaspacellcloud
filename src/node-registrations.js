@@ -1,6 +1,6 @@
 import {nodeProfile} from './community-nodes.js';
 
-export const REGISTRATIONS_URL='https://api.github.com/repos/bananaishere/Kaspa-CellCloud-Storage-Node/issues?state=open&per_page=100&sort=updated&direction=desc';
+export const REGISTRATIONS_URL='/api/testnet-nodes';
 export const REGISTRATION_INTERVAL=120000;
 export function registrationProfiles(issues){
  if(!Array.isArray(issues)||issues.length>100)throw Error('INVALID_NODE_REGISTRATIONS');

@@ -69,6 +69,15 @@ O nó vê o IP de saída da Cloudflare, pelo que os limites por IP passam a ser
 partilhados entre utilizadores do relay. Para o piloto é aceitável; um operador
 que queira limites próprios deve manter também um endpoint WSS direto.
 
+O diretório de registos também é servido pela app em `/api/testnet-nodes`; o
+Worker consulta o GitHub e guarda a última resposta válida. O browser deixa de
+precisar de contactar `api.github.com` diretamente.
+
+Para pagamentos, o cliente tenta primeiro
+`wss://rpc.kaspacell.cloud/kaspa/testnet-10/wrpc/borsh`. Se o relay falhar, usa
+a descoberta oficial e o endpoint público de reserva. O botão **Verificar RPC
+Kaspa** em Diagnóstico mostra o URL efetivamente usado.
+
 ## Versão pública
 
 O build Production da Cloudflare ativa o modo `publicTestnet`. Não consulta a API do laboratório, não usa o gateway local e não permite ligações a nós loopback/LAN. O frontend completo mantém a carteira nativa e o percurso P2P; não é a página restrita de operadores. A página Nós e a Visão geral mostram a disponibilidade verificada. Sem registos disponíveis, mostram zero, sem inventar nós.

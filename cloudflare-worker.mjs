@@ -108,27 +108,66 @@ export async function serveMailDirectory(request, fetcher = fetch, now = Date.no
   return new Response(body, { status: 200, headers });
 }
 
+const nodeRegistrationsUrl = 'https://api.github.com/repos/bananaishere/Kaspa-CellCloud-Storage-Node/issues?state=open&per_page=100&sort=updated&direction=desc';
+const nodeRegistrationsKey = 'https://node-registrations.cellcloud.internal/kaspacellcloud/issues/v1';
+const nodeRegistrationsLastGoodKey = 'https://node-registrations.cellcloud.internal/kaspacellcloud/last-good/v1';
+const nodeRegistrationsSeconds = 60;
+const nodeRegistrationsLastGoodSeconds = 86400;
+
+// Serve the public node registrations from the app origin so strict browser
+// privacy modes do not have to reach api.github.com directly.
+export async function serveNodeRegistrations(request, fetcher = fetch, cache = globalThis.caches?.default, token = '') {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + nodeRegistrationsSeconds, 'X-Content-Type-Options': 'nosniff' };
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET', 'Cache-Control': 'no-store' } });
+  if (cache) {
+    try {
+      const hit = await cache.match(new Request(nodeRegistrationsKey));
+      if (hit) return new Response(hit.body, { status: 200, headers });
+    } catch {}
+  }
+  try {
+    const response = await fetcher(nodeRegistrationsUrl, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'CellCloud node directory',
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) {
+      const text = await response.text();
+      if (text.length > 2 * 1024 ** 2) throw Error('REGISTRATION_FEED_LIMIT');
+      const value = JSON.parse(text);
+      if (!Array.isArray(value)) throw Error('INVALID_NODE_REGISTRATIONS');
+      await cacheJson(cache, nodeRegistrationsKey, value, nodeRegistrationsSeconds);
+      await cacheJson(cache, nodeRegistrationsLastGoodKey, value, nodeRegistrationsLastGoodSeconds);
+      return new Response(text, { status: 200, headers });
+    }
+  } catch {}
+  const lastGood = await cachedJson(cache, nodeRegistrationsLastGoodKey);
+  if (lastGood) return new Response(JSON.stringify(lastGood), { status: 200, headers: { ...headers, 'Cache-Control': 'no-store' } });
+  return new Response(null, { status: 502, headers: { ...headers, 'Cache-Control': 'no-store' } });
+}
+
 const nodeRelayTargets = new Map([
   ['banana.kaspacell.cloud', 'https://cellcloud-banana.duckdns.org/peer'],
   ['kakaroto.kaspacell.cloud', 'https://kaspanode.duckdns.org/peer'],
 ]);
+const rpcRelayTarget = 'https://vector-10.kaspa.green/kaspa/testnet-10/wrpc/borsh';
 
 // Same-site WebSocket relay for browsers that block cross-site WSS (Brave
 // Shields, strict tracking protection). The node still verifies the signed
 // hello and the app origin; this Worker only forwards frames.
-export async function serveNodeRelay(request, target, fetcher = fetch, pairFactory = () => new WebSocketPair()) {
+export async function serveNodeRelay(request, target, fetcher = fetch, pairFactory = () => new WebSocketPair(), origin = 'https://kaspacell.cloud') {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
     return new Response('Expected WebSocket', { status: 426, headers: { Allow: 'GET', 'Cache-Control': 'no-store' } });
   }
   let upstreamResponse;
   try {
-    upstreamResponse = await fetcher(target, {
-      headers: {
-        Upgrade: 'websocket',
-        Connection: 'Upgrade',
-        Origin: 'https://kaspacell.cloud',
-      },
-    });
+    const headers = { Upgrade: 'websocket', Connection: 'Upgrade' };
+    if (origin) headers.Origin = origin;
+    upstreamResponse = await fetcher(target, { headers });
   } catch {
     return new Response('Node unavailable', { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -190,9 +229,16 @@ export default {
       if (url.pathname !== '/peer') return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
       return serveNodeRelay(request, relayTarget);
     }
+    if (url.hostname === 'rpc.kaspacell.cloud') {
+      if (url.pathname !== '/kaspa/testnet-10/wrpc/borsh') return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      return serveNodeRelay(request, rpcRelayTarget, fetch, undefined, '');
+    }
     if (isCloudflareViewer(url)) return serveCloudflareViewer(request, url, env.ASSETS);
     if (!appHosts.has(url.hostname) || url.pathname.startsWith('/viewer/')) {
       return new Response(null, { status: 404 });
+    }
+    if (url.pathname === '/api/testnet-nodes' && request.method === 'GET') {
+      return serveNodeRegistrations(request, fetch, globalThis.caches?.default, env.GITHUB_TOKEN);
     }
     if (url.pathname === '/api/short-links' || shortPath.test(url.pathname)) {
       try { return await serveShortLink(request, url, env.PUBLICATION_LINKS); }
