@@ -72,6 +72,9 @@ test('pay demo verifies a matching transaction and only then releases delivery',
   const base = 'http://127.0.0.1:' + payPort;
   await waitFor(base + '/api/health');
 
+  const denied = await fetch(base + '/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json', Origin: 'https://evil.example'}, body: '{}'});
+  assert.equal(denied.status, 403);
+
   order = await (await fetch(base + '/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
   assert.equal(order.status, 'pending');
   const blocked = await fetch(base + '/delivery/' + order.id);
