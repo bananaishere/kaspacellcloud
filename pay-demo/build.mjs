@@ -11,6 +11,7 @@ await build({
   format: 'esm',
   platform: 'browser',
   target: ['chrome120'],
+  external: ['/kaspa-sdk/*'],
   define: {'process.env.NODE_ENV': '"production"'},
   loader: {'.css': 'empty'},
   logLevel: 'info',

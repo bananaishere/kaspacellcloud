@@ -2,4 +2,4 @@
 import {createRequire} from 'node:module';
 import {paymentEngine} from '../../protocol/payment-engine.js';
 export const sdk=createRequire(import.meta.url)('../../vendor/kaspa/kaspa.js');
-export const {prepareTestnetPayment,requiredFeeForReview,validateSignedPaymentShape,validateSignedPaymentSignatures}=paymentEngine(sdk);
+export const {prepareTestnetPayment,prepareDirectPayment,verifyDirectReview,validateDirectPayment,requiredFeeForReview,validateSignedPaymentShape,validateSignedPaymentSignatures}=paymentEngine(sdk);
