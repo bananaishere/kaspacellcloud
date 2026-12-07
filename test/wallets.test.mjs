@@ -141,3 +141,33 @@ test('independent browser review rejects modified prices, recipients, funding, p
   assert.throws(()=>verifyPaymentReview(legacy,expected));
   for(const mutate of [p=>p.tier='UPDATE',p=>p.expiresAt=0,p=>p.networkId='mainnet',p=>p.poolAddress=address,p=>p.totalSompi='1',p=>{const tx=JSON.parse(p.unsignedJson);tx.outputs.push(tx.outputs[0]);p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.payload='';p.unsignedJson=JSON.stringify(tx);},p=>{const tx=JSON.parse(p.unsignedJson);tx.inputs[0].utxo.scriptPublicKey='000051';p.unsignedJson=JSON.stringify(tx);},p=>p.signInputs[0].sighashType=2]){const plan=fixture();mutate(plan);assert.throws(()=>verifyPaymentReview(plan,expected));}
 });
+
+test('KaspaCell Pay sends a direct merchant payment on testnet-10 and returns the txid',async()=>{
+  const p=provider('kasware'),calls=[],txid='cd'.repeat(32);
+  p.sendKaspa=async(to,amount,options)=>{calls.push({to,amount,options});return JSON.stringify({id:txid});};
+  const c=new WalletConnection({kasware:p});await c.connect('kasware');
+  const result=await c.sendKaspa({toAddress:treasuryAddress,sompi:'100000000',payload:'cellcloud-pay:pay_demo',approved:true});
+  assert.deepEqual(result.txid,txid);
+  assert.deepEqual(calls,[{to:treasuryAddress,amount:100000000,options:{payload:'cellcloud-pay:pay_demo'}}]);
+  await assert.rejects(()=>c.sendKaspa({toAddress:treasuryAddress,sompi:'100000000',payload:'x'}),/Confirma primeiro/);
+});
+
+test('Kastle receives the payment payload as hex and a plain txid',async()=>{
+  const p=provider('kastle'),calls=[],txid='ef'.repeat(32);
+  p.sendKaspa=async(to,amount,options)=>{calls.push({to,amount,options});return txid;};
+  const c=new WalletConnection({kastle:p});await c.connect('kastle');
+  const result=await c.sendKaspa({toAddress:treasuryAddress,sompi:'25000000',payload:'cellcloud-pay:pay_demo',approved:true});
+  assert.equal(result.txid,txid);
+  assert.equal(calls[0].options.payload,Buffer.from('cellcloud-pay:pay_demo','utf8').toString('hex'));
+  assert.equal(calls[0].amount,25000000);
+});
+
+test('KaspaCell Pay rejects wallets without direct send support and malformed txids',async()=>{
+  const unsupported=provider('kasware');
+  unsupported.sendKaspa=async()=>{throw Error('PAY_WALLET_UNSUPPORTED');};
+  const c=new WalletConnection({kasware:unsupported});await c.connect('kasware');
+  await assert.rejects(()=>c.sendKaspa({toAddress:treasuryAddress,sompi:'1',payload:'x',approved:true}),/UNSUPPORTED/);
+  const malformed=provider('kasware');malformed.sendKaspa=async()=>JSON.stringify({id:'not-a-txid'});
+  const d=new WalletConnection({kasware:malformed});await d.connect('kasware');
+  await assert.rejects(()=>d.sendKaspa({toAddress:treasuryAddress,sompi:'1',payload:'x',approved:true}),/txid válido/);
+});

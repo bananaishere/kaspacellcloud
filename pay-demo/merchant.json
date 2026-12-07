@@ -1,0 +1,11 @@
+{
+  "storeName": "Loja Demo CellCloud",
+  "productId": "template-cellcloud",
+  "productName": "Template CellCloud (demo)",
+  "description": "Produto digital de teste. O ficheiro de entrega só fica disponível depois de o watcher confirmar o pagamento na Testnet-10.",
+  "priceSompi": "100000000",
+  "merchantAddress": "kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y",
+  "requiredConfirmations": 1,
+  "deliveryFile": "delivery/template.txt",
+  "apiBase": "https://api-tn10.kaspa.org"
+}

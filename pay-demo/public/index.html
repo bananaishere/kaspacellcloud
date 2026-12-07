@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KaspaCell Pay — demonstração local de checkout não-custodial em Testnet-10.">
+  <title>KaspaCell Pay — Demo local</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div>
+        <p class="eyebrow">KaspaCell Pay · demo local</p>
+        <h1>Checkout direto</h1>
+      </div>
+      <span class="network">Testnet-10</span>
+    </header>
+    <p class="lede">O comprador paga diretamente à carteira do comerciante. A KaspaCell não guarda os fundos, não faz custódia e não cobra comissão sobre a venda.</p>
+
+    <section class="card product" aria-labelledby="product-name">
+      <div class="product-head">
+        <div><p class="eyebrow">Produto digital</p><h2 id="product-name">A carregar…</h2></div>
+        <strong id="product-price">—</strong>
+      </div>
+      <p id="product-description"></p>
+      <dl class="facts">
+        <div><dt>Comerciante</dt><dd id="merchant-address">—</dd></div>
+        <div><dt>Rede</dt><dd>Testnet-10</dd></div>
+        <div><dt>Confirmações</dt><dd id="required-confirmations">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="wallet-title">
+      <div class="section-title"><h2 id="wallet-title">1. Carteira</h2><span id="wallet-state">Não ligada</span></div>
+      <div id="wallet-buttons" class="wallet-buttons"></div>
+      <p class="muted">KasWare e Kastle nesta primeira versão. Usa uma conta Testnet-10 com tKAS de teste. A carteira mostra sempre a confirmação antes de enviar.</p>
+    </section>
+
+    <section class="card" aria-labelledby="order-title">
+      <div class="section-title"><h2 id="order-title">2. Encomenda</h2><span id="order-state">—</span></div>
+      <button id="create-order" class="primary" type="button">Criar encomenda</button>
+      <div id="order-box" hidden>
+        <dl class="facts">
+          <div><dt>Encomenda</dt><dd id="order-id"></dd></div>
+          <div><dt>Montante</dt><dd id="order-amount"></dd></div>
+          <div><dt>Payload</dt><dd id="order-payload"></dd></div>
+          <div><dt>Expira</dt><dd id="order-expiry"></dd></div>
+        </dl>
+        <label class="check"><input id="review" type="checkbox"> Revejo o destinatário, o montante e a encomenda. A carteira vai pedir confirmação.</label>
+        <button id="pay" class="primary" type="button" disabled>Pagar com a carteira</button>
+      </div>
+    </section>
+
+    <section class="card" id="status-card" hidden aria-labelledby="status-title">
+      <div class="section-title"><h2 id="status-title">3. Estado</h2><span id="status-badge">—</span></div>
+      <p id="status-text"></p>
+      <dl class="facts">
+        <div><dt>TxID</dt><dd id="txid">—</dd></div>
+        <div><dt>Confirmações</dt><dd id="confirmations">0</dd></div>
+        <div><dt>Pago</dt><dd id="paid">—</dd></div>
+      </dl>
+      <details>
+        <summary>Já paguei noutra carteira</summary>
+        <form id="manual-form">
+          <label>TxID<input id="manual-txid" maxlength="64" required pattern="[a-fA-F0-9]{64}" placeholder="64 caracteres hexadecimais" autocomplete="off" spellcheck="false"></label>
+          <button type="submit">Verificar TxID</button>
+        </form>
+      </details>
+      <a id="delivery" class="delivery" hidden>Descarregar produto →</a>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <footer>Demo local · sem custódia · sem KAS real · mainnet desativada</footer>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

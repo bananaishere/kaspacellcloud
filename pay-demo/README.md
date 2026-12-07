@@ -1,0 +1,124 @@
+# KaspaCell Pay — demo local
+
+Protótipo local de checkout **não-custodial** em Testnet-10. Não está na
+sidebar, não faz parte do build público e não usa KAS real.
+
+O comprador paga diretamente para a carteira do comerciante. O servidor local
+só cria a encomenda, guarda o `orderId` e verifica a transação na cadeia. Nunca
+recebe, guarda ou reencaminha fundos.
+
+## Correr
+
+```powershell
+cd kaspa-cellcloud-preview
+pnpm pay-demo
+```
+
+Abrir:
+
+```text
+http://127.0.0.1:5196
+```
+
+O comando compila a UI (`pay-demo/public/main.js`) e arranca o servidor local.
+O servidor liga-se apenas a `127.0.0.1` por defeito.
+
+### Configuração do comerciante
+
+Editar `pay-demo/merchant.json`:
+
+- `merchantAddress`: endereço `kaspatest:` que vai receber o pagamento.
+  **Substituir o endereço de demonstração pelo endereço da carteira do comerciante.**
+- `priceSompi`: preço em sompi. `100000000` = 1 tKAS.
+- `productName` / `description`: produto digital.
+- `deliveryFile`: ficheiro entregue depois da confirmação.
+- `requiredConfirmations`: profundidade mínima. Para a demo, `1`.
+
+Também é possível usar variáveis de ambiente:
+
+```powershell
+$env:PAY_MERCHANT_ADDRESS='kaspatest:...'
+$env:PAY_PORT='5196'
+$env:PAY_REQUIRED_CONFIRMATIONS='1'
+pnpm pay-demo
+```
+
+## Fluxo
+
+1. O comerciante abre a página e vê o produto e o endereço de recebimento.
+2. O comprador liga KasWare ou Kastle em Testnet-10.
+3. **Criar encomenda** gera um `orderId` e um payload determinístico:
+   `cellcloud-pay:<orderId>`.
+4. **Pagar com a carteira** chama `sendKaspa` diretamente para o comerciante,
+   com o payload. A carteira mostra sempre a confirmação.
+5. A app entrega o TxID ao servidor local.
+6. O watcher consulta a transação em `api-tn10.kaspa.org` e verifica:
+   - `is_accepted`;
+   - payload exato da encomenda;
+   - output para o endereço do comerciante com montante igual ou superior;
+   - confirmações suficientes.
+7. Só depois de `confirmed` é que `/delivery/<orderId>` entrega o ficheiro.
+
+O comprador também pode pagar numa carteira móvel e colar o TxID em
+**Já paguei noutra carteira**. O watcher verifica da mesma forma.
+
+## Estados
+
+| Estado | Significado |
+|---|---|
+| `pending` | Encomenda criada, sem TxID. |
+| `submitted` | TxID recebido; ainda não aceite ou ainda não encontrado. |
+| `accepted` | Aceite na cadeia; a aguardar confirmações. |
+| `confirmed` | Pagamento confirmado; entrega disponível. |
+| `invalid` | Payload, destino ou montante não corresponde. |
+| `expired` | Encomenda expirou sem pagamento. |
+| `reorged` | Uma confirmação anterior deixou de ser observada. |
+
+## O que esta demo prova
+
+- Checkout com valor, destino e `orderId` visíveis.
+- Pagamento direto comprador → comerciante.
+- Payload on-chain para reconciliar a encomenda.
+- Verificação independente do resultado da carteira.
+- Entrega de produto digital apenas após confirmação.
+- Idempotência: um TxID não pode ser usado em duas encomendas.
+
+## O que ainda não faz
+
+- Não suporta Kaspire no pagamento direto nesta primeira versão. KasWare e
+  Kastle estão implementados; Kaspire exige o caminho PSKT/assinatura.
+- Não tem refunds, faturas, IVA, multilíngua, base de dados, autenticação de
+  comerciante nem painel de encomendas.
+- Usa a API pública `api-tn10.kaspa.org` como watcher. Para produção, o watcher
+  deve usar o RPC próprio e um indexer com reconexão/reorg.
+- Não tem custódia, escrow, subscrições nem mainnet.
+- O `merchant.json` de demonstração usa o endereço da tesouraria do piloto.
+  Substituir antes de testar com um comerciante real.
+
+## Teste de 10 transações
+
+Para cada transação, registar:
+
+1. valor pago;
+2. TxID;
+3. tempo até `submitted`;
+4. tempo até `accepted`;
+5. tempo até `confirmed`;
+6. confirmações observadas;
+7. se a entrega foi libertada exatamente uma vez;
+8. se o payload foi reconhecido;
+9. se o comerciante consegue reconciliar pelo endereço + payload;
+10. comportamento com TxID errado, valor errado e transação repetida.
+
+Critério de sucesso do protótipo: 10/10 pagamentos reconciliados, nenhuma
+entrega duplicada, nenhuma entrega antes da confirmação, e o comerciante
+consegue identificar a encomenda pelo payload.
+
+## Segurança
+
+- Não colar seeds ou chaves privadas nesta página.
+- A carteira assina e envia; a app não guarda chaves.
+- O servidor local não expõe `merchant.json` nem o histórico privado.
+- O watcher valida payload e output; não confia apenas no TxID devolvido pela
+  carteira.
+- Mainnet permanece desativada.

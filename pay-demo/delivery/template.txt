@@ -1,0 +1,10 @@
+KaspaCell Pay — entrega de demonstração
+
+Este ficheiro representa um produto digital entregue após confirmação
+do pagamento na Testnet-10.
+
+Substitui este conteúdo pelo teu template, licença ou link de acesso.
+O servidor local só entrega este ficheiro quando a encomenda está
+marcada como CONFIRMED pelo watcher.
+
+Nenhum KAS real foi usado. Mainnet continua desativada.

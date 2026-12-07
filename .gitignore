@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .local/
+pay-demo/public/main.js
+pay-demo/public/main.js.map
 lab/.local/
 .wrangler/
 .env*
