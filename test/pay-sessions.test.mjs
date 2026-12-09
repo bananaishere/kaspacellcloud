@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeSession, publicSession, verifyTransaction} from '../worker/pay-sessions.mjs';
+import {createHmac} from 'node:crypto';
+import {normalizeSession, publicSession, signWebhook, verifyTransaction} from '../worker/pay-sessions.mjs';
 
 const env = {PAY_MERCHANT_NAME: 'Demo Store'};
 const id = 'pay_' + '1'.repeat(24);
@@ -39,7 +40,9 @@ test('pay sessions normalize amounts, references and deliveries', () => {
     description: 'Product',
     delivery: {type: 'text', value: 'Thanks'},
     expiresIn: 600,
+    webhookUrl: null,
   });
+  assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'text', value: 'x'}, webhookUrl: 'http://example.com'}), /INVALID_WEBHOOK_URL/);
   assert.throws(() => normalizeSession({amountSompi: '0', description: 'x', delivery: {type: 'text', value: 'x'}}), /INVALID_AMOUNT/);
   assert.throws(() => normalizeSession({amountSompi: '1', description: '', delivery: {type: 'text', value: 'x'}}), /INVALID_DESCRIPTION/);
   assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'link', value: 'javascript:alert(1)'}}), /INVALID_DELIVERY/);
@@ -72,4 +75,10 @@ test('pay session watcher validates payload, merchant, amount and depth', () => 
   assert.deepEqual(verifyTransaction({transaction: {...transaction, outputs: []}, session, currentBlueScore: 105, requiredConfirmations: 1}), {
     state: 'invalid', reason: 'OUTPUT_MISMATCH', confirmations: 0,
   });
+});
+
+test('webhook signatures match the merchant HMAC contract', async () => {
+  const body = JSON.stringify({event: 'payment.confirmed', session: {id}});
+  const expected = createHmac('sha256', 'merchant-secret').update(body).digest('hex');
+  assert.equal(await signWebhook('merchant-secret', body), expected);
 });

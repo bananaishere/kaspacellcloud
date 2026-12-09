@@ -55,16 +55,22 @@ export function normalizeSession(input) {
   const reference = String(input?.reference || '').trim();
   const description = String(input?.description || '').trim();
   const expiresIn = Number(input?.expiresIn ?? 900);
+  const webhookUrl = String(input?.webhookUrl || '').trim();
   if (amount <= 0n || amount > 18446744073709551615n) throw Error('INVALID_AMOUNT');
   if (reference.length > 100) throw Error('INVALID_REFERENCE');
   if (!description || description.length > 200) throw Error('INVALID_DESCRIPTION');
   if (!Number.isSafeInteger(expiresIn) || expiresIn < 60 || expiresIn > 3600) throw Error('INVALID_EXPIRY');
+  if (webhookUrl) {
+    const url = new URL(webhookUrl);
+    if (url.protocol !== 'https:' || url.username || url.password) throw Error('INVALID_WEBHOOK_URL');
+  }
   return {
     amountSompi: amount.toString(),
     reference,
     description,
     delivery: normalizeDelivery(input?.delivery),
     expiresIn,
+    webhookUrl: webhookUrl || null,
   };
 }
 
@@ -121,7 +127,42 @@ function apiBase(env) {
   return String(env.PAY_API_BASE || 'https://api-tn10.kaspa.org').replace(/\/+$/, '');
 }
 
-async function verifySession(env, row) {
+export async function signWebhook(secret, body) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+  return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function sendWebhook(env, row, ctx) {
+  if (!row.webhook_url || !env.PAY_WEBHOOK_SECRET) return;
+  const payload = {event: 'payment.confirmed', session: publicSession({...row, status: 'confirmed'}, env)};
+  const body = JSON.stringify(payload);
+  const signature = await signWebhook(env.PAY_WEBHOOK_SECRET, body);
+  const send = async () => {
+    try {
+      const response = await fetch(row.webhook_url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'KaspaCell Pay webhook',
+          'X-KaspaCell-Signature': 'sha256=' + signature,
+        },
+        body,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw Error('WEBHOOK_' + response.status);
+      await env.PAY_DB.prepare('UPDATE pay_sessions SET webhook_sent_at = ?, webhook_attempts = webhook_attempts + 1 WHERE id = ?')
+        .bind(Date.now(), row.id).run();
+    } catch (error) {
+      console.error('pay-webhook-failed', row.id, error.message || String(error));
+      await env.PAY_DB.prepare('UPDATE pay_sessions SET webhook_attempts = webhook_attempts + 1 WHERE id = ?').bind(row.id).run();
+    }
+  };
+  if (ctx?.waitUntil) ctx.waitUntil(send());
+  else await send();
+}
+
+async function verifySession(env, row, ctx) {
   if (!row) return row;
   const now = Date.now();
   if (!row.txid) {
@@ -170,7 +211,7 @@ async function verifySession(env, row) {
   const paidSompi = result.paidSompi || row.paid_sompi || null;
   await env.PAY_DB.prepare('UPDATE pay_sessions SET status = ?, confirmations = ?, paid_sompi = ?, reason = ?, watcher = ?, confirmed_at = ?, checked_at = ? WHERE id = ?')
     .bind(status, result.confirmations || 0, paidSompi, reason, 'api', confirmedAt, now, row.id).run();
-  return {
+  const updated = {
     ...row,
     status,
     confirmations: result.confirmations || 0,
@@ -180,6 +221,8 @@ async function verifySession(env, row) {
     confirmed_at: confirmedAt,
     checked_at: now,
   };
+  if (status === 'confirmed' && !row.webhook_sent_at) await sendWebhook(env, updated, ctx);
+  return updated;
 }
 
 function authorized(request, env) {
@@ -192,7 +235,7 @@ async function findSession(env, id) {
   return env.PAY_DB.prepare('SELECT * FROM pay_sessions WHERE id = ?').bind(id).first();
 }
 
-export async function servePayApi(request, env, url) {
+export async function servePayApi(request, env, url, ctx) {
   if (!env.PAY_DB) return json({error: 'PAY_STORAGE_UNAVAILABLE'}, 503);
   const path = url.pathname.slice(BASE.length) || '/';
   if (path === '/health') {
@@ -229,15 +272,18 @@ export async function servePayApi(request, env, url) {
       paid_sompi: null,
       reason: null,
       watcher: 'api',
+      webhook_url: input.webhookUrl,
+      webhook_sent_at: null,
+      webhook_attempts: 0,
       created_at: now,
       expires_at: now + input.expiresIn * 1000,
       confirmed_at: null,
       checked_at: null,
     };
     await env.PAY_DB.prepare(`INSERT INTO pay_sessions
-      (id, merchant_address, amount_sompi, reference, description, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, created_at, expires_at, confirmed_at, checked_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(row.id, row.merchant_address, row.amount_sompi, row.reference, row.description, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
+      (id, merchant_address, amount_sompi, reference, description, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, webhook_url, webhook_sent_at, webhook_attempts, created_at, expires_at, confirmed_at, checked_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(row.id, row.merchant_address, row.amount_sompi, row.reference, row.description, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.webhook_url, row.webhook_sent_at, row.webhook_attempts, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
       .run();
     return json(publicSession(row, env), 201);
   }
@@ -253,7 +299,7 @@ export async function servePayApi(request, env, url) {
   if (sessionMatch && request.method === 'GET') {
     const row = await findSession(env, sessionMatch[1]);
     if (!row) return json({error: 'SESSION_NOT_FOUND'}, 404);
-    const verified = await verifySession(env, row);
+    const verified = await verifySession(env, row, ctx);
     return json(publicSession(verified, env));
   }
 
@@ -270,7 +316,7 @@ export async function servePayApi(request, env, url) {
     const used = await env.PAY_DB.prepare('SELECT id FROM pay_sessions WHERE txid = ? AND id <> ?').bind(txid, row.id).first();
     if (used) return json({error: 'TXID_ALREADY_USED'}, 409);
     await env.PAY_DB.prepare('UPDATE pay_sessions SET txid = ?, status = ?, reason = NULL WHERE id = ?').bind(txid, 'submitted', row.id).run();
-    const verified = await verifySession(env, {...row, txid, status: 'submitted', reason: null});
+    const verified = await verifySession(env, {...row, txid, status: 'submitted', reason: null}, ctx);
     return json(publicSession(verified, env));
   }
 
@@ -278,7 +324,7 @@ export async function servePayApi(request, env, url) {
   if (deliveryMatch && request.method === 'GET') {
     const row = await findSession(env, deliveryMatch[1]);
     if (!row) return json({error: 'SESSION_NOT_FOUND'}, 404);
-    const verified = await verifySession(env, row);
+    const verified = await verifySession(env, row, ctx);
     if (verified.status !== 'confirmed') return json({error: 'PAYMENT_NOT_CONFIRMED', status: verified.status}, 402);
     const delivery = {type: row.delivery_type, value: row.delivery_value};
     if (delivery.type === 'redirect' || delivery.type === 'link') {
@@ -291,4 +337,13 @@ export async function servePayApi(request, env, url) {
     return json({error: 'METHOD_NOT_ALLOWED'}, 405);
   }
   return json({error: 'NOT_FOUND'}, 404);
+}
+
+export async function sweepPaySessions(env, ctx) {
+  if (!env.PAY_DB) return;
+  const rows = await env.PAY_DB.prepare("SELECT * FROM pay_sessions WHERE status IN ('pending','submitted','accepted') AND expires_at > ? ORDER BY created_at DESC LIMIT 50").bind(Date.now()).all();
+  for (const row of rows.results || []) {
+    try { await verifySession(env, row, ctx); }
+    catch (error) { console.error('pay-sweep-failed', row.id, error.message || String(error)); }
+  }
 }
