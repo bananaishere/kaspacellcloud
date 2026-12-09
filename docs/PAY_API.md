@@ -46,7 +46,7 @@ Resposta:
 O browser do comprador abre:
 
 ```text
-https://kaspacell.cloud/pay/checkout/<id>
+https://kaspacell.cloud/checkout/<id>
 ```
 
 ## 2. Entrega
@@ -133,7 +133,7 @@ A loja cria a sessão no backend e coloca o ID no botão:
 O script abre o checkout. Também se pode usar um link direto:
 
 ```html
-<a href="https://kaspacell.cloud/pay/checkout/pay_...">Pagar com Kaspa</a>
+<a href="https://kaspacell.cloud/checkout/pay_...">Pagar com Kaspa</a>
 ```
 
 O SDK não cria sessões, não guarda chaves e não assina transações. Só abre a

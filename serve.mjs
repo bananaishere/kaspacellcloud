@@ -39,7 +39,7 @@ const server=http.createServer(async (req,res) => {
   }
   try {
   const decoded=decodeURIComponent(pathname),route=decoded.replace(/^\/+|\/+$/g,'');
-  const appRoute=appPaths.has(route)||route.startsWith('pay/');
+  const appRoute=appPaths.has(route)||route.startsWith('pay/')||route==='checkout'||route.startsWith('checkout/');
   const file = path.resolve(root,'.'+(decoded==='/'||appRoute?'/index.html':decoded));
   if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   const body = await fs.readFile(file); res.writeHead(200,{'Content-Type':types[path.extname(file)] || 'application/octet-stream','Cache-Control':'no-store'}); res.end(body);

@@ -51,7 +51,7 @@ function currentStoreSlug() {
 
 function currentSessionId() {
   try {
-    return decodeURIComponent(location.pathname).match(/^\/pay\/checkout\/(pay_[a-f0-9]{24})\/?$/)?.[1] || '';
+    return decodeURIComponent(location.pathname).match(/^\/(?:pay\/checkout|checkout)\/(pay_[a-f0-9]{24})\/?$/)?.[1] || '';
   } catch { return ''; }
 }
 
@@ -429,20 +429,20 @@ function SessionCheckout({wallet, connection, sessionId}) {
   const [message, setMessage] = useState('');
   const [manualTxid, setManualTxid] = useState('');
   const labels = {
-    pending: t('À espera de pagamento', 'Waiting for payment'),
-    submitted: t('Transação enviada', 'Transaction submitted'),
+    pending: t('Ã€ espera de pagamento', 'Waiting for payment'),
+    submitted: t('TransaÃ§Ã£o enviada', 'Transaction submitted'),
     accepted: t('Aceite na cadeia', 'Accepted on chain'),
     confirmed: t('Confirmado', 'Confirmed'),
-    invalid: t('Inválido', 'Invalid'),
+    invalid: t('InvÃ¡lido', 'Invalid'),
     expired: t('Expirada', 'Expired'),
     reorged: t('Reorg detetada', 'Reorg detected'),
   };
   const reasons = {
-    PAYLOAD_MISMATCH: t('O payload não corresponde a esta sessão.', 'The payload does not match this session.'),
-    OUTPUT_MISMATCH: t('O destino ou o montante não corresponde ao comerciante.', 'The destination or amount does not match the merchant.'),
-    TX_NOT_FOUND: t('A transação ainda não aparece na cadeia.', 'The transaction is not on chain yet.'),
-    NOT_ACCEPTED: t('A transação ainda não foi aceite.', 'The transaction is not accepted yet.'),
-    WATCHER_UNAVAILABLE: t('O watcher está indisponível; vamos tentar novamente.', 'The watcher is unavailable; we will retry.'),
+    PAYLOAD_MISMATCH: t('O payload nÃ£o corresponde a esta sessÃ£o.', 'The payload does not match this session.'),
+    OUTPUT_MISMATCH: t('O destino ou o montante nÃ£o corresponde ao comerciante.', 'The destination or amount does not match the merchant.'),
+    TX_NOT_FOUND: t('A transaÃ§Ã£o ainda nÃ£o aparece na cadeia.', 'The transaction is not on chain yet.'),
+    NOT_ACCEPTED: t('A transaÃ§Ã£o ainda nÃ£o foi aceite.', 'The transaction is not accepted yet.'),
+    WATCHER_UNAVAILABLE: t('O watcher estÃ¡ indisponÃ­vel; vamos tentar novamente.', 'The watcher is unavailable; we will retry.'),
     REORGED: t('O bloco que aceitou o pagamento foi removido por reorg.', 'The accepting block was removed by a reorg.'),
   };
 
@@ -472,8 +472,8 @@ function SessionCheckout({wallet, connection, sessionId}) {
 
   async function pay() {
     if (busy || !session || !wallet) return;
-    if (!approved) return setMessage(t('Confirma a revisão antes de pagar.', 'Confirm the review before paying.'));
-    setBusy(true); setMessage(t('A pedir confirmação à carteira…', 'Asking the wallet for confirmation…'));
+    if (!approved) return setMessage(t('Confirma a revisÃ£o antes de pagar.', 'Confirm the review before paying.'));
+    setBusy(true); setMessage(t('A pedir confirmaÃ§Ã£o Ã  carteiraÂ…', 'Asking the wallet for confirmationÂ…'));
     try {
       const payload = 'cellcloud-pay:' + session.id;
       const txid = wallet.id === 'kaspire'
@@ -499,7 +499,7 @@ function SessionCheckout({wallet, connection, sessionId}) {
     } finally { setBusy(false); }
   }
 
-  if (!session) return <div className="operations"><section className="surface"><p role="status">{message || t('A carregar o checkout…', 'Loading checkout…')}</p></section></div>;
+  if (!session) return <div className="operations"><section className="surface"><p role="status">{message || t('A carregar o checkoutÂ…', 'Loading checkoutÂ…')}</p></section></div>;
   const walletReady = wallet?.network === 'testnet-10';
   const canPay = wallet && walletReady && approved && !busy && ['pending', 'submitted'].includes(session.status);
 
@@ -508,7 +508,7 @@ function SessionCheckout({wallet, connection, sessionId}) {
       <div className="deploy-file-column">
         <section className="surface workspace-panel pay-product">
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">?</span></span><h2>{session.description}</h2></div>
-          <p>{session.reference ? t('Referência', 'Reference') + ': ' + session.reference : ''}</p>
+          <p>{session.reference ? t('ReferÃªncia', 'Reference') + ': ' + session.reference : ''}</p>
           <div className="pay-product-row"><strong>{session.amountTkas}</strong><span>{t('Pagamento direto', 'Direct payment')}</span></div>
           <dl className="pay-facts">
             <div><dt>{t('Comerciante', 'Merchant')}</dt><dd title={session.merchantAddress}>{short(session.merchantAddress, 18, 10)}</dd></div>
@@ -521,7 +521,7 @@ function SessionCheckout({wallet, connection, sessionId}) {
         <section className="surface workspace-panel">
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">?</span></span><h2>{t('Carteira', 'Wallet')}</h2></div>
           {wallet ? <>
-            <p><strong>{wallet.name} · {wallet.network}</strong></p>
+            <p><strong>{wallet.name} Â· {wallet.network}</strong></p>
             <code className="pay-code">{wallet.address}</code>
             {!walletReady && <p role="alert" className="operation-error">{t('Muda a carteira para Testnet-10.', 'Switch the wallet to Testnet-10.')}</p>}
             <div className="publication-actions"><button type="button" onClick={() => connection.current?.clear()}>{t('Desligar carteira', 'Disconnect wallet')}</button></div>
@@ -533,8 +533,8 @@ function SessionCheckout({wallet, connection, sessionId}) {
 
         <section className="surface workspace-panel">
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">?</span></span><h2>{t('Pagamento', 'Payment')}</h2></div>
-          <label className="wallet-confirm"><input type="checkbox" checked={approved} disabled={busy || !['pending', 'submitted'].includes(session.status)} onChange={event => setApproved(event.target.checked)}/>{t('Revejo o destinatário, o montante e a referência. A carteira vai pedir confirmação.', 'I reviewed the recipient, amount and reference. The wallet will ask for confirmation.')}</label>
-          <button className="primary" type="button" disabled={!canPay} onClick={pay}>{busy ? t('A processar…', 'Processing…') : t('Pagar com a carteira', 'Pay with wallet')}</button>
+          <label className="wallet-confirm"><input type="checkbox" checked={approved} disabled={busy || !['pending', 'submitted'].includes(session.status)} onChange={event => setApproved(event.target.checked)}/>{t('Revejo o destinatÃ¡rio, o montante e a referÃªncia. A carteira vai pedir confirmaÃ§Ã£o.', 'I reviewed the recipient, amount and reference. The wallet will ask for confirmation.')}</label>
+          <button className="primary" type="button" disabled={!canPay} onClick={pay}>{busy ? t('A processarÂ…', 'ProcessingÂ…') : t('Pagar com a carteira', 'Pay with wallet')}</button>
           {!wallet && <p className="muted">{t('Liga a carteira para continuar.', 'Connect the wallet to continue.')}</p>}
         </section>
       </div>
@@ -544,15 +544,15 @@ function SessionCheckout({wallet, connection, sessionId}) {
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">?</span></span><h2>{t('Estado', 'Status')}</h2></div>
           <p className="pay-status"><strong>{labels[session.status] || session.status}</strong>{session.watcher && <span>Watcher: {session.watcher.toUpperCase()}</span>}</p>
           <dl className="pay-facts">
-            <div><dt>TxID</dt><dd>{session.txid || '—'}</dd></div>
-            <div><dt>{t('Confirmações', 'Confirmations')}</dt><dd>{session.confirmations || 0}</dd></div>
-            <div><dt>{t('Pago', 'Paid')}</dt><dd>{session.paidSompi ? sompiText(session.paidSompi) : '—'}</dd></div>
+            <div><dt>TxID</dt><dd>{session.txid || 'Â—'}</dd></div>
+            <div><dt>{t('ConfirmaÃ§Ãµes', 'Confirmations')}</dt><dd>{session.confirmations || 0}</dd></div>
+            <div><dt>{t('Pago', 'Paid')}</dt><dd>{session.paidSompi ? sompiText(session.paidSompi) : 'Â—'}</dd></div>
           </dl>
-          {session.status === 'confirmed' && <p>{t('Pagamento confirmado. O comerciante já pode confirmar a encomenda.', 'Payment confirmed. The merchant can now confirm the order.')}</p>}
-          {session.status === 'invalid' && <p role="alert" className="operation-error">{reasons[session.reason] || t('Pagamento inválido.', 'Invalid payment.')}</p>}
-          {session.status === 'expired' && <p role="alert">{t('Esta sessão expirou. Pede ao comerciante uma nova.', 'This session expired. Ask the merchant for a new one.')}</p>}
+          {session.status === 'confirmed' && <p>{t('Pagamento confirmado. O comerciante jÃ¡ pode confirmar a encomenda.', 'Payment confirmed. The merchant can now confirm the order.')}</p>}
+          {session.status === 'invalid' && <p role="alert" className="operation-error">{reasons[session.reason] || t('Pagamento invÃ¡lido.', 'Invalid payment.')}</p>}
+          {session.status === 'expired' && <p role="alert">{t('Esta sessÃ£o expirou. Pede ao comerciante uma nova.', 'This session expired. Ask the merchant for a new one.')}</p>}
           {session.deliveryUrl && <a className="app-link" href={session.deliveryUrl}>{t('Continuar', 'Continue')} ?</a>}
-          <details className="pay-manual"><summary>{t('Já paguei noutra carteira', 'Already paid from another wallet')}</summary><form onSubmit={manual}><label>TxID<input value={manualTxid} maxLength={64} pattern="[a-fA-F0-9]{64}" onChange={event => setManualTxid(event.target.value)} placeholder="64 hex" autoComplete="off" spellCheck={false}/></label><button type="submit" disabled={busy}>{t('Verificar TxID', 'Check TxID')}</button></form></details>
+          <details className="pay-manual"><summary>{t('JÃ¡ paguei noutra carteira', 'Already paid from another wallet')}</summary><form onSubmit={manual}><label>TxID<input value={manualTxid} maxLength={64} pattern="[a-fA-F0-9]{64}" onChange={event => setManualTxid(event.target.value)} placeholder="64 hex" autoComplete="off" spellCheck={false}/></label><button type="submit" disabled={busy}>{t('Verificar TxID', 'Check TxID')}</button></form></details>
           {message && <p role="status" className="operation-error">{message}</p>}
         </section>
       </div>

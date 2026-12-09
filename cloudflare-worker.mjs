@@ -2,6 +2,7 @@ import { isCloudflareViewer, serveCloudflareViewer } from './viewer/cloudflare.m
 import { serveShortLink, shortPath } from './viewer/short-links.mjs';
 import { buildMailDirectoryFromIssues, refreshMailDirectory, MAIL_DIRECTORY_API, MAIL_DIRECTORY_GITHUB, MAIL_DIRECTORY_JSDELIVR, MAIL_DIRECTORY_RAW, MAIL_DIRECTORY_STATICALLY, MAIL_ORIGIN, MAIL_REGISTRATIONS_URL } from './worker/mail-directory.mjs';
 import {servePayApi,sweepPaySessions} from './worker/pay-sessions.mjs';
+import {PAY_SHELL_PATH} from './worker/pay-shell.mjs';
 
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
@@ -239,8 +240,9 @@ export default {
       return new Response(null, { status: 404 });
     }
     if (url.pathname === '/api/pay' || url.pathname.startsWith('/api/pay/')) return servePayApi(request, env, url, ctx);
-    if (url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
-      return env.ASSETS.fetch(new URL('/index.html', request.url));
+    if (url.pathname === '/checkout' || url.pathname.startsWith('/checkout/') || url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
+      const shell = await env.ASSETS.fetch(new URL(PAY_SHELL_PATH, request.url));
+      return new Response(shell.body, {status: shell.status, headers: {...Object.fromEntries(shell.headers), 'Cache-Control': 'no-store'}});
     }
     if (url.pathname === '/api/testnet-nodes' && request.method === 'GET') {
       return serveNodeRegistrations(request, fetch, globalThis.caches?.default, env.GITHUB_TOKEN);
