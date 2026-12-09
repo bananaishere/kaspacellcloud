@@ -11,6 +11,7 @@ import {hexPayload} from '../pay-demo/lib.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const merchant = 'kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y';
 const txid = '12'.repeat(32);
+const storeTxid = '34'.repeat(32);
 
 function request(url, {method = 'GET', headers = {}, body} = {}) {
   return new Promise((resolve, reject) => {
@@ -60,9 +61,14 @@ test('pay demo verifies a matching transaction and only then releases delivery',
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
     response.setHeader('Content-Type', 'application/json');
     response.setHeader('Connection', 'close');
-    if (pathname === '/transactions/' + txid && order) {
+    if (pathname.startsWith('/transactions/') && order) {
+      const requested = pathname.split('/').pop();
+      if (requested !== txid && requested !== storeTxid) {
+        response.statusCode = 404;
+        return response.end('{}');
+      }
       return response.end(JSON.stringify({
-        transaction_id: txid,
+        transaction_id: requested,
         is_accepted: true,
         payload: hexPayload(order.payload),
         accepting_block_blue_score: 100,
@@ -137,4 +143,50 @@ test('pay demo verifies a matching transaction and only then releases delivery',
   const listed = (await json(base + '/api/orders')).value;
   assert.equal(listed.orders.find(item => item.id === order.id).status, 'confirmed');
   assert.equal(listed.orders.find(item => item.id === order.id).deliveryUrl, '/delivery/' + order.id);
+
+  const createdStore = await json(base + '/api/stores', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      slug: 'test-store',
+      name: 'Test Store',
+      merchantAddress: merchant,
+      product: {
+        name: 'Test product',
+        description: 'A test digital product',
+        priceSompi: '150000000',
+        delivery: {type: 'text', value: 'Test delivery text'},
+      },
+    }),
+  });
+  assert.equal(createdStore.status, 201);
+  assert.equal(createdStore.value.slug, 'test-store');
+  assert.equal(createdStore.value.product.priceTkas, '1.5 tKAS');
+  assert.equal(createdStore.value.product.delivery, undefined);
+
+  const publicStore = await json(base + '/api/stores/test-store');
+  assert.equal(publicStore.status, 200);
+  assert.equal(publicStore.value.product.name, 'Test product');
+
+  const storeOrder = (await json(base + '/api/stores/test-store/orders', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: '{}',
+  })).value;
+  assert.equal(storeOrder.storeSlug, 'test-store');
+  assert.equal(storeOrder.amountSompi, '150000000');
+  order = storeOrder;
+  const storeBound = (await json(base + '/api/orders/' + storeOrder.id + '/tx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({txid: storeTxid}),
+  })).value;
+  assert.equal(storeBound.status, 'confirmed');
+  assert.equal(storeBound.storeSlug, 'test-store');
+  const storeDelivery = await request(base + '/delivery/' + storeOrder.id);
+  assert.equal(storeDelivery.status, 200);
+  assert.equal(storeDelivery.text, 'Test delivery text');
+  const storeOrders = (await json(base + '/api/orders?store=test-store')).value;
+  assert.equal(storeOrders.orders.length, 1);
+  assert.equal(storeOrders.orders[0].id, storeOrder.id);
 });

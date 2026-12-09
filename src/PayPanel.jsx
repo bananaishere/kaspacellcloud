@@ -13,6 +13,17 @@ function sompiText(value) {
   return whole + (fraction ? '.' + fraction : '') + ' tKAS';
 }
 
+function tkasToSompi(value) {
+  const text = String(value || '').trim().replace(',', '.');
+  if (!/^\d+(?:\.\d{0,8})?$/.test(text)) throw Error('INVALID_PRICE');
+  const [whole, fraction = ''] = text.split('.');
+  return (BigInt(whole || '0') * 100000000n + BigInt((fraction + '00000000').slice(0, 8))).toString();
+}
+
+function slugify(value) {
+  return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+}
+
 function short(value, head = 14, tail = 8) {
   const text = String(value || '');
   return text.length > head + tail + 1 ? text.slice(0, head) + '…' + text.slice(-tail) : text;
@@ -32,17 +43,30 @@ function deliveryPath(value) {
   return value ? String(value).replace(/^\/delivery\//, DELIVERY) : null;
 }
 
+function currentStoreSlug() {
+  try {
+    return decodeURIComponent(location.pathname).match(/^\/pay\/([a-z0-9-]{3,40})\/?$/)?.[1] || '';
+  } catch { return ''; }
+}
+
 export function PayPanel({wallet, connection}) {
   const language = useContext(LanguageContext);
   const t = (pt, en) => language === 'en' ? en : pt;
+  const storeSlug = currentStoreSlug();
+  const publicView = Boolean(storeSlug);
   const [config, setConfig] = useState(null);
+  const [store, setStore] = useState(null);
+  const [stores, setStores] = useState([]);
   const [order, setOrder] = useState(null);
   const [orders, setOrders] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [approved, setApproved] = useState(false);
-  const [merchantOpen, setMerchantOpen] = useState(false);
   const [manualTxid, setManualTxid] = useState('');
+  const [form, setForm] = useState({
+    name: '', slug: '', merchantAddress: '', productName: '', description: '',
+    price: '1', deliveryType: 'text', deliveryValue: '',
+  });
   const rpc = useRef(null);
 
   const statusText = {
@@ -72,13 +96,31 @@ export function PayPanel({wallet, connection}) {
     PLAN_MISMATCH: t('O plano não corresponde à encomenda. Nada foi enviado.', 'The plan does not match the order. Nothing was sent.'),
     KASPIRE_SIGN_FAILED: t('A Kaspire não devolveu a transação assinada.', 'Kaspire did not return the signed transaction.'),
     INVALID_WALLET_TXID: t('A carteira não devolveu um TxID válido.', 'The wallet did not return a valid TxID.'),
+    INVALID_PRICE: t('Preço inválido. Usa tKAS, por exemplo 1.5.', 'Invalid price. Use tKAS, for example 1.5.'),
   };
 
   useEffect(() => {
     let live = true;
-    api('/config').then(value => { if (live) setConfig(value); }).catch(error => { if (live) setMessage(error.message); });
+    const load = publicView
+      ? api('/stores/' + storeSlug).then(value => { if (live) setStore(value); })
+      : Promise.all([api('/config'), api('/stores'), api('/orders')]).then(([value, list, history]) => {
+        if (!live) return;
+        setConfig(value);
+        setStores(list.stores || []);
+        setOrders(history.orders || []);
+        setForm(previous => ({
+          ...previous,
+          merchantAddress: previous.merchantAddress || value.merchantAddress || '',
+        }));
+      });
+    load.catch(error => { if (live) setMessage(error.message); });
     return () => { live = false; rpc.current?.close(); };
   }, []);
+
+  useEffect(() => {
+    if (!wallet || wallet.network !== 'testnet-10') return;
+    setForm(previous => previous.merchantAddress ? previous : {...previous, merchantAddress: wallet.address});
+  }, [wallet?.address, wallet?.network]);
 
   useEffect(() => {
     if (!order || !['pending', 'submitted', 'accepted'].includes(order.status)) return;
@@ -87,7 +129,7 @@ export function PayPanel({wallet, connection}) {
   }, [order?.id, order?.status]);
 
   useEffect(() => {
-    if (!merchantOpen) return;
+    if (publicView) return;
     let live = true;
     const load = async () => {
       try {
@@ -97,10 +139,9 @@ export function PayPanel({wallet, connection}) {
         if (live) setMessage(error.message);
       }
     };
-    load();
     const timer = setInterval(load, 5000);
     return () => { live = false; clearInterval(timer); };
-  }, [merchantOpen]);
+  }, [publicView]);
 
   async function refreshOrder(id = order?.id) {
     if (!id) return;
@@ -116,7 +157,7 @@ export function PayPanel({wallet, connection}) {
     if (busy) return;
     setBusy(true); setMessage('');
     try {
-      const value = await api('/orders', {method: 'POST', body: '{}'});
+      const value = await api(publicView ? '/stores/' + storeSlug + '/orders' : '/orders', {method: 'POST', body: '{}'});
       setOrder(value); setApproved(false); setManualTxid('');
     } catch (error) {
       setMessage(error.message);
@@ -201,91 +242,150 @@ export function PayPanel({wallet, connection}) {
     } finally { setBusy(false); }
   }
 
-  if (!config) return <div className="operations"><section className="surface"><p role="status">{message || t('A carregar a configuração do comerciante…', 'Loading merchant configuration…')}</p></section></div>;
+  async function saveStore(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setMessage('');
+    try {
+      const value = await api('/stores', {
+        method: 'POST',
+        body: JSON.stringify({
+          slug: form.slug || slugify(form.name),
+          name: form.name,
+          merchantAddress: form.merchantAddress,
+          product: {
+            name: form.productName,
+            description: form.description,
+            priceSompi: tkasToSompi(form.price),
+            delivery: {type: form.deliveryType, value: form.deliveryValue},
+          },
+        }),
+      });
+      setStores(previous => [value, ...previous.filter(item => item.slug !== value.slug)]);
+      setForm(previous => ({...previous, slug: value.slug}));
+      setMessage(t('Loja guardada. Link público: ', 'Store saved. Public link: ') + location.origin + '/pay/' + value.slug);
+    } catch (error) {
+      setMessage(walletErrors[error.message] || error.message);
+    } finally { setBusy(false); }
+  }
 
-  const canPay = wallet && ['pending', 'submitted'].includes(order?.status) && approved && !busy;
+  function setField(key, value) {
+    setForm(previous => {
+      const next = {...previous, [key]: value};
+      if (key === 'name' && !previous.slug) next.slug = slugify(value);
+      return next;
+    });
+  }
+
+  const product = publicView ? store?.product : config;
+  const merchantAddress = publicView ? store?.merchantAddress : config?.merchantAddress;
+  const storeName = publicView ? store?.name : config?.storeName;
   const delivery = deliveryPath(order?.deliveryUrl);
   const walletReady = wallet?.network === 'testnet-10';
 
-  return <div className="workspace-layout">
-    <div className="deploy-workspace-grid">
-      <div className="deploy-file-column">
-        <section className="surface workspace-panel pay-product">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">₭</span></span><h2>{config.productName}</h2></div>
-          <p>{config.description}</p>
-          <div className="pay-product-row"><strong>{config.priceTkas}</strong><span>{t('Produto digital', 'Digital product')}</span></div>
+  if (publicView && !store) {
+    return <div className="operations"><section className="surface"><p role="status">{message || t('A carregar a loja…', 'Loading store…')}</p></section></div>;
+  }
+
+  const checkout = <div className="deploy-workspace-grid">
+    <div className="deploy-file-column">
+      <section className="surface workspace-panel pay-product">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">₭</span></span><h2>{product?.name || t('Produto', 'Product')}</h2></div>
+        <p>{product?.description}</p>
+        <div className="pay-product-row"><strong>{product?.priceTkas || sompiText(product?.priceSompi || '0')}</strong><span>{t('Produto digital', 'Digital product')}</span></div>
+        <dl className="pay-facts">
+          <div><dt>{t('Loja', 'Store')}</dt><dd>{storeName}</dd></div>
+          <div><dt>{t('Comerciante', 'Merchant')}</dt><dd title={merchantAddress}>{short(merchantAddress, 18, 10)}</dd></div>
+          <div><dt>{t('Rede', 'Network')}</dt><dd>Testnet-10</dd></div>
+          <div><dt>{t('Confirmações', 'Confirmations')}</dt><dd>{publicView ? store?.requiredConfirmations : config?.requiredConfirmations || 1}</dd></div>
+        </dl>
+      </section>
+
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('Carteira', 'Wallet')}</h2></div>
+        {wallet ? <>
+          <p><strong>{wallet.name} · {wallet.network}</strong></p>
+          <code className="pay-code">{wallet.address}</code>
+          {!walletReady && <p role="alert" className="operation-error">{t('Muda a carteira para Testnet-10.', 'Switch the wallet to Testnet-10.')}</p>}
+          <div className="publication-actions"><button type="button" onClick={() => connection.current?.clear()}>{t('Desligar carteira', 'Disconnect wallet')}</button></div>
+        </> : <>
+          <p>{t('Liga uma carteira de teste para pagar diretamente ao comerciante.', 'Connect a test wallet to pay the merchant directly.')}</p>
+          <WalletAction>{t('Ligar carteira', 'Connect wallet')}</WalletAction>
+        </>}
+      </section>
+
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▤</span></span><h2>{t('Encomenda', 'Order')}</h2></div>
+        {!order ? <button className="primary" type="button" disabled={busy} onClick={createOrder}>{t('Criar encomenda', 'Create order')}</button> : <>
           <dl className="pay-facts">
-            <div><dt>{t('Comerciante', 'Merchant')}</dt><dd title={config.merchantAddress}>{short(config.merchantAddress, 18, 10)}</dd></div>
-            <div><dt>{t('Rede', 'Network')}</dt><dd>Testnet-10</dd></div>
-            <div><dt>{t('Confirmações', 'Confirmations')}</dt><dd>{config.requiredConfirmations}</dd></div>
+            <div><dt>{t('Encomenda', 'Order')}</dt><dd>{order.id}</dd></div>
+            <div><dt>{t('Montante', 'Amount')}</dt><dd>{sompiText(order.amountSompi)}</dd></div>
+            <div><dt>Payload</dt><dd>{order.payload}</dd></div>
+            <div><dt>{t('Expira', 'Expires')}</dt><dd>{new Date(order.expiresAt).toLocaleTimeString()}</dd></div>
           </dl>
-        </section>
+          <label className="wallet-confirm"><input type="checkbox" checked={approved} disabled={busy || order.status !== 'pending'} onChange={event => setApproved(event.target.checked)}/>{t('Revejo o destinatário, o montante e a encomenda. A carteira vai pedir confirmação.', 'I reviewed the recipient, amount and order. The wallet will ask for confirmation.')}</label>
+          <div className="publication-actions">
+            <button className="primary" type="button" disabled={busy || !wallet || !walletReady || !approved || !['pending', 'submitted'].includes(order.status)} onClick={pay}>{busy ? t('A processar…', 'Processing…') : t('Pagar com a carteira', 'Pay with wallet')}</button>
+            <button type="button" disabled={busy} onClick={createOrder}>{t('Nova encomenda', 'New order')}</button>
+          </div>
+          {!wallet && <p className="muted">{t('Liga a carteira para continuar.', 'Connect the wallet to continue.')}</p>}
+        </>}
+      </section>
+    </div>
 
-        <section className="surface workspace-panel">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('Carteira', 'Wallet')}</h2></div>
-          {wallet ? <>
-            <p><strong>{wallet.name} · {wallet.network}</strong></p>
-            <code className="pay-code">{wallet.address}</code>
-            {!walletReady && <p role="alert" className="operation-error">{t('Muda a carteira para Testnet-10.', 'Switch the wallet to Testnet-10.')}</p>}
-            <div className="publication-actions"><button type="button" onClick={() => connection.current?.clear()}>{t('Desligar carteira', 'Disconnect wallet')}</button></div>
-          </> : <>
-            <p>{t('Liga uma carteira de teste para pagar diretamente ao comerciante.', 'Connect a test wallet to pay the merchant directly.')}</p>
-            <WalletAction>{t('Ligar carteira', 'Connect wallet')}</WalletAction>
-          </>}
-        </section>
+    <div className="deploy-review-column">
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">✓</span></span><h2>{t('Estado', 'Status')}</h2></div>
+        {order ? <>
+          <p className="pay-status"><strong>{statusText[order.status] || order.status}</strong>{order.watcher && <span>Watcher: {order.watcher.toUpperCase()}</span>}</p>
+          <dl className="pay-facts">
+            <div><dt>TxID</dt><dd>{order.txid || '—'}</dd></div>
+            <div><dt>{t('Confirmações', 'Confirmations')}</dt><dd>{order.confirmations || 0}</dd></div>
+            <div><dt>{t('Pago', 'Paid')}</dt><dd>{order.paidSompi ? sompiText(order.paidSompi) : '—'}</dd></div>
+          </dl>
+          {order.status === 'confirmed' && <p>{t('Pagamento confirmado. O produto digital está disponível.', 'Payment confirmed. The digital product is available.')}</p>}
+          {order.status === 'invalid' && <p role="alert" className="operation-error">{reasonText[order.reason] || t('Pagamento inválido.', 'Invalid payment.')}</p>}
+          {order.status === 'expired' && <p role="alert">{t('Esta encomenda expirou. Cria uma nova.', 'This order expired. Create a new one.')}</p>}
+          {delivery && <a className="app-link" href={delivery}>{t('Descarregar produto', 'Download product')} →</a>}
+          <details className="pay-manual"><summary>{t('Já paguei noutra carteira', 'Already paid from another wallet')}</summary><form onSubmit={submitManual}><label>TxID<input value={manualTxid} maxLength={64} pattern="[a-fA-F0-9]{64}" onChange={event => setManualTxid(event.target.value)} placeholder="64 hex" autoComplete="off" spellCheck={false}/></label><button type="submit" disabled={busy}>{t('Verificar TxID', 'Check TxID')}</button></form></details>
+        </> : <p className="muted">{t('Cria uma encomenda para começar.', 'Create an order to start.')}</p>}
+        {message && <p role="status" className="operation-error">{message}</p>}
+      </section>
 
-        <section className="surface workspace-panel">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▤</span></span><h2>{t('Encomenda', 'Order')}</h2></div>
-          {!order ? <button className="primary" type="button" disabled={busy} onClick={createOrder}>{t('Criar encomenda', 'Create order')}</button> : <>
-            <dl className="pay-facts">
-              <div><dt>{t('Encomenda', 'Order')}</dt><dd>{order.id}</dd></div>
-              <div><dt>{t('Montante', 'Amount')}</dt><dd>{sompiText(order.amountSompi)}</dd></div>
-              <div><dt>Payload</dt><dd>{order.payload}</dd></div>
-              <div><dt>{t('Expira', 'Expires')}</dt><dd>{new Date(order.expiresAt).toLocaleTimeString()}</dd></div>
-            </dl>
-            <label className="wallet-confirm"><input type="checkbox" checked={approved} disabled={busy || order.status !== 'pending'} onChange={event => setApproved(event.target.checked)}/>{t('Revejo o destinatário, o montante e a encomenda. A carteira vai pedir confirmação.', 'I reviewed the recipient, amount and order. The wallet will ask for confirmation.')}</label>
-            <div className="publication-actions">
-              <button className="primary" type="button" disabled={!canPay} onClick={pay}>{busy ? t('A processar…', 'Processing…') : t('Pagar com a carteira', 'Pay with wallet')}</button>
-              <button type="button" disabled={busy} onClick={createOrder}>{t('Nova encomenda', 'New order')}</button>
-            </div>
-            {!wallet && <p className="muted">{t('Liga a carteira para continuar.', 'Connect the wallet to continue.')}</p>}
-          </>}
-        </section>
-      </div>
-
-      <div className="deploy-review-column">
-        <section className="surface workspace-panel">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">✓</span></span><h2>{t('Estado', 'Status')}</h2></div>
-          {order ? <>
-            <p className="pay-status"><strong>{statusText[order.status] || order.status}</strong>{order.watcher && <span>Watcher: {order.watcher.toUpperCase()}</span>}</p>
-            <dl className="pay-facts">
-              <div><dt>TxID</dt><dd>{order.txid || '—'}</dd></div>
-              <div><dt>{t('Confirmações', 'Confirmations')}</dt><dd>{order.confirmations || 0}</dd></div>
-              <div><dt>{t('Pago', 'Paid')}</dt><dd>{order.paidSompi ? sompiText(order.paidSompi) : '—'}</dd></div>
-            </dl>
-            {order.status === 'confirmed' && <p>{t('Pagamento confirmado. O produto digital está disponível.', 'Payment confirmed. The digital product is available.')}</p>}
-            {order.status === 'invalid' && <p role="alert" className="operation-error">{reasonText[order.reason] || t('Pagamento inválido.', 'Invalid payment.')}</p>}
-            {order.status === 'expired' && <p role="alert">{t('Esta encomenda expirou. Cria uma nova.', 'This order expired. Create a new one.')}</p>}
-            {delivery && <a className="app-link" href={delivery}>{t('Descarregar produto', 'Download product')} →</a>}
-            <details className="pay-manual"><summary>{t('Já paguei noutra carteira', 'Already paid from another wallet')}</summary><form onSubmit={submitManual}><label>TxID<input value={manualTxid} maxLength={64} pattern="[a-fA-F0-9]{64}" onChange={event => setManualTxid(event.target.value)} placeholder="64 hex" autoComplete="off" spellCheck={false}/></label><button type="submit" disabled={busy}>{t('Verificar TxID', 'Check TxID')}</button></form></details>
-          </> : <p className="muted">{t('Cria uma encomenda para começar.', 'Create an order to start.')}</p>}
-          {message && <p role="status" className="operation-error">{message}</p>}
-        </section>
-
-        <section className="surface workspace-panel">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▦</span></span><h2>{t('Comerciante', 'Merchant')}</h2></div>
-          <p className="muted">{t('Reconciliação local. A entrega só aparece depois de confirmada.', 'Local reconciliation. Delivery appears only after confirmation.')}</p>
-          <button type="button" disabled={busy} onClick={() => setMerchantOpen(value => !value)}>{merchantOpen ? t('Esconder encomendas', 'Hide orders') : t('Ver encomendas', 'View orders')}</button>
-          {merchantOpen && <div className="pay-merchant-list">
-            {orders.length === 0 ? <p className="muted">{t('Ainda não há encomendas.', 'No orders yet.')}</p> : orders.map(item => <article key={item.id} className="publication-entry">
-              <strong>{item.id}</strong>
-              <p>{statusText[item.status] || item.status} · {sompiText(item.amountSompi)} · {item.confirmations || 0} {t('conf.', 'conf.')} · {item.watcher ? item.watcher.toUpperCase() : '—'}</p>
-              {item.txid && <code className="pay-code">{item.txid}</code>}
-              {deliveryPath(item.deliveryUrl) && <a className="app-link" href={deliveryPath(item.deliveryUrl)}>{t('Abrir entrega', 'Open delivery')} →</a>}
-            </article>)}
-          </div>}
-        </section>
-      </div>
+      {publicView && <section className="surface workspace-panel"><p className="muted">{t('Esta é a loja pública. O comerciante configura produtos em', 'This is the public store. The merchant configures products at')} <a className="app-link" href="/pay">{t('Pay', 'Pay')}</a>.</p></section>}
     </div>
   </div>;
+
+  const admin = <div className="deploy-workspace-grid">
+    <div className="deploy-file-column">
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▦</span></span><h2>{t('Configurar loja', 'Configure store')}</h2></div>
+        <form className="version-form" onSubmit={saveStore}>
+          <label>{t('Nome da loja', 'Store name')}<input value={form.name} maxLength={80} onChange={event => setField('name', event.target.value)} required/></label>
+          <label>{t('Endereço da loja', 'Store address')}<input value={form.slug} maxLength={40} onChange={event => setField('slug', event.target.value.toLowerCase())} placeholder="maria" required/></label>
+          <label>{t('Carteira que recebe', 'Receiving wallet')}<input value={form.merchantAddress} onChange={event => setField('merchantAddress', event.target.value)} placeholder="kaspatest:..." required/></label>
+          <label>{t('Nome do produto', 'Product name')}<input value={form.productName} maxLength={100} onChange={event => setField('productName', event.target.value)} required/></label>
+          <label>{t('Descrição', 'Description')}<input value={form.description} maxLength={2000} onChange={event => setField('description', event.target.value)}/></label>
+          <label>{t('Preço em tKAS', 'Price in tKAS')}<input value={form.price} inputMode="decimal" onChange={event => setField('price', event.target.value)} required/></label>
+          <label>{t('Tipo de entrega', 'Delivery type')}<select value={form.deliveryType} onChange={event => setField('deliveryType', event.target.value)}><option value="text">{t('Texto', 'Text')}</option><option value="link">{t('Link', 'Link')}</option><option value="file">{t('Ficheiro', 'File')}</option></select></label>
+          <label>{t('Entrega', 'Delivery')}<input value={form.deliveryValue} onChange={event => setField('deliveryValue', event.target.value)} placeholder={form.deliveryType === 'link' ? 'https://…' : form.deliveryType === 'file' ? 'delivery/template.txt' : t('Obrigado pela compra…', 'Thank you for your purchase…')} required/></label>
+          <button className="primary" type="submit" disabled={busy}>{busy ? t('A guardar…', 'Saving…') : t('Guardar loja', 'Save store')}</button>
+        </form>
+        {message && <p role="status" className="operation-error">{message}</p>}
+      </section>
+    </div>
+
+    <div className="deploy-review-column">
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('Lojas', 'Stores')}</h2></div>
+        {stores.length === 0 ? <p className="muted">{t('Ainda não há lojas.', 'No stores yet.')}</p> : <div className="pay-merchant-list">{stores.map(item => <article key={item.slug} className="publication-entry"><strong>{item.name}</strong><p>{item.product.name} · {item.product.priceTkas} · {item.slug}</p><a className="app-link" href={'/pay/' + item.slug}>{t('Abrir loja', 'Open store')} →</a></article>)}</div>}
+      </section>
+      <section className="surface workspace-panel">
+        <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▤</span></span><h2>{t('Encomendas', 'Orders')}</h2></div>
+        {orders.length === 0 ? <p className="muted">{t('Ainda não há encomendas.', 'No orders yet.')}</p> : <div className="pay-merchant-list">{orders.map(item => <article key={item.id} className="publication-entry"><strong>{item.storeName || item.storeSlug || t('Loja', 'Store')}</strong><p>{item.id} · {statusText[item.status] || item.status} · {sompiText(item.amountSompi)} · {item.confirmations || 0} {t('conf.', 'conf.')} · {item.watcher ? item.watcher.toUpperCase() : '—'}</p>{item.txid && <code className="pay-code">{item.txid}</code>}{deliveryPath(item.deliveryUrl) && <a className="app-link" href={deliveryPath(item.deliveryUrl)}>{t('Abrir entrega', 'Open delivery')} →</a>}</article>)}</div>}
+      </section>
+    </div>
+  </div>;
+
+  return publicView ? checkout : admin;
 }

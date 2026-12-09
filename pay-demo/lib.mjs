@@ -60,6 +60,8 @@ export function verifyTransaction({transaction, order, currentBlueScore, require
 export function publicOrder(order) {
   return {
     id: order.id,
+    storeSlug: order.storeSlug || null,
+    storeName: order.storeName || null,
     productId: order.productId,
     productName: order.productName,
     amountSompi: order.amountSompi,

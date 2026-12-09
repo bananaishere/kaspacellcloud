@@ -4,6 +4,7 @@ const pages=new Set(APP_ROUTES);
 function clean(value){return String(value||'').replace(/^\/+|\/+$/g,'').replace(/^#/,'');}
 export function normalizeRoute(value){
  const route=clean(value);
+ if(route==='pay'||route.startsWith('pay/'))return 'pay';
  if(pages.has(route))return route;
  if(aliases[route])return aliases[route];
  return null;
