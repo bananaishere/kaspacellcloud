@@ -44,6 +44,31 @@ $env:PAY_RPC_URL='wss://rpc.kaspacell.cloud/kaspa/testnet-10/wrpc/borsh'
 pnpm pay-demo
 ```
 
+## Loja hospedada (MVP local)
+
+A app tem duas páginas Pay:
+
+```text
+http://127.0.0.1:5188/pay          → configurar loja e ver encomendas
+http://127.0.0.1:5188/pay/<loja>   → loja pública e checkout
+```
+
+A loja demo inicial é:
+
+```text
+http://127.0.0.1:5188/pay/loja-demo
+```
+
+Em `/pay`, o comerciante cria uma loja com nome, endereço, carteira que recebe,
+produto, preço e entrega. A loja fica guardada em
+`.local/pay-demo/stores.json` e aparece na lista com o link público.
+
+O link público mostra o produto e o checkout. O comprador paga diretamente à
+carteira daquela loja.
+
+Este MVP local ainda não tem autenticação de comerciante. Não o expor na
+Internet sem login por assinatura de carteira e isolamento por conta.
+
 ## Fluxo
 
 1. O comerciante abre a página e vê o produto e o endereço de recebimento.
