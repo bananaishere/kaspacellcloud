@@ -21,7 +21,10 @@ export class KaspaWatcher {
   }
 
   async connect() {
-    if (this.rpc) return this.rpc;
+    if (this.rpc) {
+      if (this.rpc.isConnected === true) return this.rpc;
+      await this.close();
+    }
     if (this.connecting) return this.connecting;
     this.connecting = (async () => {
       const rpc = this.factory({url: this.url, networkId: this.network, encoding: k.Encoding.Borsh});
@@ -41,27 +44,32 @@ export class KaspaWatcher {
     return this.connecting;
   }
 
+  async request(method, args) {
+    const run = async () => {
+      const rpc = await this.connect();
+      return await deadline(rpc[method](args), this.timeoutMs);
+    };
+    try {
+      return await run();
+    } catch (error) {
+      await this.close();
+      return await run();
+    }
+  }
+
   async checkpoint() {
-    const rpc = await this.connect();
-    const {sink} = await deadline(rpc.getSink(), this.timeoutMs);
+    const {sink} = await this.request('getSink');
     if (!DIGEST.test(sink)) throw Error('INVALID_CHECKPOINT');
     return sink;
   }
 
   async verify(anchor, txid) {
     if (!DIGEST.test(anchor) || !DIGEST.test(txid)) throw Error('INVALID_WATCH_REQUEST');
-    const rpc = await this.connect();
-    let response;
-    try {
-      response = await deadline(rpc.getVirtualChainFromBlockV2({
-        startHash: anchor,
-        dataVerbosityLevel: 'Full',
-        minConfirmationCount: 0,
-      }), this.timeoutMs);
-    } catch (error) {
-      await this.close();
-      throw error;
-    }
+    const response = await this.request('getVirtualChainFromBlockV2', {
+      startHash: anchor,
+      dataVerbosityLevel: 'Full',
+      minConfirmationCount: 0,
+    });
     const added = response?.addedChainBlockHashes;
     const removed = response?.removedChainBlockHashes;
     const groups = response?.chainBlockAcceptedTransactions;

@@ -143,7 +143,9 @@ async function verifyOrder(order) {
       order.watcher = 'rpc';
       order.checkedAt = Date.now();
       return order;
-    } catch {}
+    } catch (error) {
+      console.error('pay-rpc-watcher-failed', error.message || String(error));
+    }
   }
   try {
     return await verifyWithApi(order);
@@ -196,7 +198,8 @@ const server = http.createServer(async (request, response) => {
       const now = Date.now();
       let anchor = null;
       if (watcher) {
-        try { anchor = await watcher.checkpoint(); } catch {}
+        try { anchor = await watcher.checkpoint(); }
+        catch (error) { console.error('pay-checkpoint-failed', error.message || String(error)); }
       }
       const order = {
         id: newOrderId(),

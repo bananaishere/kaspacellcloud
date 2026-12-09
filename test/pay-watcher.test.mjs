@@ -21,12 +21,12 @@ function transaction() {
 
 function watcherFor(response) {
   const factory = options => new (class {
-    constructor(config) { this.config = config; }
-    async connect() {}
+    constructor(config) { this.config = config; this.isConnected = false; }
+    async connect() { this.isConnected = true; }
     async getServerInfo() { return {networkId: 'testnet-10', isSynced: true, hasUtxoIndex: true}; }
     async getSink() { return {sink: anchor}; }
     async getVirtualChainFromBlockV2() { return response; }
-    async disconnect() {}
+    async disconnect() { this.isConnected = false; }
   })(options);
   return new KaspaWatcher({url: 'wss://fake', factory});
 }
@@ -89,4 +89,45 @@ test('rpc watcher rejects malformed chain data and bad anchors', async () => {
   });
   await assert.rejects(() => watcher.verify(anchor, txid), /INVALID_CHAIN_RESPONSE/);
   await assert.rejects(() => watcher.verify('bad', txid), /INVALID_WATCH_REQUEST/);
+});
+
+test('rpc watcher replaces a stale connection before using it', async () => {
+  let connects = 0;
+  const factory = () => {
+    connects++;
+    return {
+      isConnected: false,
+      async connect() { this.isConnected = true; },
+      async getServerInfo() { return {networkId: 'testnet-10', isSynced: true, hasUtxoIndex: true}; },
+      async getSink() { return {sink: anchor}; },
+      async disconnect() { this.isConnected = false; },
+    };
+  };
+  const watcher = new KaspaWatcher({url: 'wss://fake', factory});
+  assert.equal(await watcher.checkpoint(), anchor);
+  assert.equal(connects, 1);
+  watcher.rpc.isConnected = false;
+  assert.equal(await watcher.checkpoint(), anchor);
+  assert.equal(connects, 2);
+});
+
+test('rpc watcher retries once after a dropped request', async () => {
+  let calls = 0;
+  const factory = () => ({
+    isConnected: false,
+    async connect() { this.isConnected = true; },
+    async getServerInfo() { return {networkId: 'testnet-10', isSynced: true, hasUtxoIndex: true}; },
+    async getSink() {
+      calls++;
+      if (calls === 1) {
+        this.isConnected = false;
+        throw Error('SOCKET_CLOSED');
+      }
+      return {sink: anchor};
+    },
+    async disconnect() { this.isConnected = false; },
+  });
+  const watcher = new KaspaWatcher({url: 'wss://fake', factory});
+  assert.equal(await watcher.checkpoint(), anchor);
+  assert.equal(calls, 2);
 });
