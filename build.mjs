@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {appShell} from './scripts/app-shell.mjs';
 import {frontendConfig} from './scripts/frontend-config.mjs';
+import {PAY_SHELL_VERSION} from './worker/pay-shell.mjs';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const teal = {50:'#effaf8',100:'#d9f2ed',200:'#b3e4db',300:'#8bd5c9',400:'#6fc7ba',500:'#6fc7ba',600:'#4aa99b',700:'#347f74',800:'#245f57',900:'#17423c',950:'#0d2c28'};
 const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map(shade => [shade, 'rgb(var(--slate-' + shade + ') / <alpha-value>)']));
@@ -45,6 +46,19 @@ if(runtimeConfig.communityTestnet){for(const entry of communityAssets)await fs.c
 else await fs.cp(path.join(root,'public'),out(''),{recursive:true});
 await fs.writeFile(out('runtime.js'),'window.CELLCLOUD_CONFIG='+JSON.stringify(runtimeConfig)+';');
 await fs.writeFile(out('index.html'),appShell(await fs.readFile(path.join(root,'public/design-preview.html'),'utf8'),runtimeConfig));
+if(runtimeConfig.payDemo||runtimeConfig.payCheckout){
+ const shell=await fs.readFile(out('index.html'),'utf8');
+ const versioned=shell
+  .replace(/src="\/runtime\.js"/g,'src="/assets/'+PAY_SHELL_VERSION+'/runtime.js"')
+  .replace(/src="\/main\.js"/g,'src="/assets/'+PAY_SHELL_VERSION+'/main.js"')
+  .replace('href="/operations.css"','href="/assets/'+PAY_SHELL_VERSION+'/operations.css"');
+ await fs.mkdir(out('pay-shell',PAY_SHELL_VERSION),{recursive:true});
+ await fs.writeFile(out('pay-shell',PAY_SHELL_VERSION,'index.html'),versioned);
+ await fs.mkdir(out('assets',PAY_SHELL_VERSION),{recursive:true});
+ await fs.copyFile(out('runtime.js'),out('assets',PAY_SHELL_VERSION,'runtime.js'));
+ await fs.copyFile(out('main.js'),out('assets',PAY_SHELL_VERSION,'main.js'));
+ await fs.copyFile(out('operations.css'),out('assets',PAY_SHELL_VERSION,'operations.css'));
+}
 if(!runtimeConfig.communityTestnet){
  const shell=await fs.readFile(out('index.html'));
  for(const route of publicRoutes)await fs.writeFile(out(route),shell);

@@ -8,7 +8,7 @@
 
   function checkoutUrl(sessionId) {
     if (!sessionPattern.test(String(sessionId || ''))) return null;
-    return origin + '/pay/checkout/' + encodeURIComponent(sessionId);
+    return origin + '/checkout/' + encodeURIComponent(sessionId);
   }
 
   function open(sessionId, target) {
