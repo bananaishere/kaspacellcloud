@@ -185,6 +185,15 @@ export class WalletConnection {
     await this.current();verifyOwnershipChallenge(challenge,expected);
     return {challengeId:challenge.challengeId,author_pubkey:current.publicKey,signature};
   }
+  async signTextMessage(message){
+    const current=await this.current();
+    if(current.network!=='testnet-10'||!current.messageSigningSupported)throw Error('MERCHANT_WALLET_REQUIRED');
+    const text=String(message||'');if(!text||text.length>2048)throw Error('INVALID_LOGIN_MESSAGE');
+    const session=this.session,epoch=this.epoch;
+    const signature=await this.signMessage(session,current,text);
+    if(epoch!==this.epoch||this.session!==session)throw Error('MERCHANT_WALLET_CHANGED');
+    await this.current();return signature;
+  }
   async signMessage(session,current,message){
     const p=session.wallet.provider;
     if(current.id!=='kaspire')return ownershipSignature(await this.requestSignature(()=>p.signMessage(message)));

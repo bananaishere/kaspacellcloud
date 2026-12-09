@@ -1,3 +1,16 @@
+import {
+  MERCHANT_CHALLENGE_TTL_MS,
+  MERCHANT_SESSION_TTL_MS,
+  merchantAddressPublicKey,
+  merchantLoginMessage,
+  merchantName,
+  publicMerchant,
+  randomHex,
+  derivedWebhookSecret,
+  secretHash,
+  verifyMerchantSignature,
+} from './pay-merchants.mjs';
+
 const BASE = '/api/pay';
 const DIGEST = /^[a-f0-9]{64}$/;
 const headers = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'};
@@ -78,7 +91,7 @@ export function publicSession(row, env) {
   return {
     id: row.id,
     merchantAddress: row.merchant_address,
-    merchantName: env.PAY_MERCHANT_NAME || 'KaspaCell Pay',
+    merchantName: row.merchant_name || env.PAY_MERCHANT_NAME || 'KaspaCell Pay',
     amountSompi: row.amount_sompi,
     amountTkas: tkas(row.amount_sompi),
     reference: row.reference,
@@ -137,7 +150,10 @@ async function sendWebhook(env, row, ctx) {
   if (!row.webhook_url || !env.PAY_WEBHOOK_SECRET) return;
   const payload = {event: 'payment.confirmed', session: publicSession({...row, status: 'confirmed'}, env)};
   const body = JSON.stringify(payload);
-  const signature = await signWebhook(env.PAY_WEBHOOK_SECRET, body);
+  const secret = row.merchant_id
+    ? await derivedWebhookSecret(env.PAY_WEBHOOK_SECRET, row.merchant_id)
+    : env.PAY_WEBHOOK_SECRET;
+  const signature = await signWebhook(secret, body);
   const send = async () => {
     try {
       const response = await fetch(row.webhook_url, {
@@ -225,10 +241,78 @@ async function verifySession(env, row, ctx) {
   return updated;
 }
 
-function authorized(request, env) {
+function bearer(request) {
   const header = request.headers.get('authorization') || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  return Boolean(env.PAY_MERCHANT_API_KEY) && token === env.PAY_MERCHANT_API_KEY;
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+}
+
+function staticMerchant(env) {
+  if (!env.PAY_MERCHANT_API_KEY || !env.PAY_MERCHANT_ADDRESS) return null;
+  return {
+    id: null,
+    address: env.PAY_MERCHANT_ADDRESS,
+    name: merchantName(env.PAY_MERCHANT_NAME, 'KaspaCell Pay'),
+    static: true,
+  };
+}
+
+async function apiMerchant(request, env) {
+  const token = bearer(request);
+  if (!token) return null;
+  if (env.PAY_MERCHANT_API_KEY && token === env.PAY_MERCHANT_API_KEY) return staticMerchant(env);
+  if (!token.startsWith('pk_')) return null;
+  const hash = await secretHash(token);
+  const row = await env.PAY_DB.prepare('SELECT * FROM pay_merchants WHERE api_key_hash = ?').bind(hash).first();
+  if (!row) return null;
+  return {id: row.id, address: row.address, name: row.name, static: false, row};
+}
+
+async function sessionMerchant(request, env) {
+  const token = bearer(request);
+  if (!token.startsWith('mt_')) return null;
+  const hash = await secretHash(token);
+  const row = await env.PAY_DB.prepare(`SELECT m.* FROM pay_merchant_tokens t
+    JOIN pay_merchants m ON m.id = t.merchant_id
+    WHERE t.token_hash = ? AND t.expires_at > ?`).bind(hash, Date.now()).first();
+  if (!row) return null;
+  env.PAY_DB.prepare('UPDATE pay_merchants SET last_seen_at = ? WHERE id = ?').bind(Date.now(), row.id).run().catch(() => {});
+  return {id: row.id, address: row.address, name: row.name, static: false, row};
+}
+
+async function insertSession(env, {merchantAddress, merchantName: name, merchantId, input}) {
+  const id = newSessionId();
+  const now = Date.now();
+  const row = {
+    id,
+    merchant_id: merchantId || null,
+    merchant_address: merchantAddress,
+    merchant_name: name || null,
+    amount_sompi: input.amountSompi,
+    reference: input.reference,
+    description: input.description,
+    delivery_type: input.delivery.type,
+    delivery_value: input.delivery.value,
+    payload: 'cellcloud-pay:' + id,
+    status: 'pending',
+    txid: null,
+    confirmations: 0,
+    paid_sompi: null,
+    reason: null,
+    watcher: 'api',
+    webhook_url: input.webhookUrl,
+    webhook_sent_at: null,
+    webhook_attempts: 0,
+    created_at: now,
+    expires_at: now + input.expiresIn * 1000,
+    confirmed_at: null,
+    checked_at: null,
+  };
+  await env.PAY_DB.prepare(`INSERT INTO pay_sessions
+    (id, merchant_id, merchant_address, merchant_name, amount_sompi, reference, description, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, webhook_url, webhook_sent_at, webhook_attempts, created_at, expires_at, confirmed_at, checked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(row.id, row.merchant_id, row.merchant_address, row.merchant_name, row.amount_sompi, row.reference, row.description, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.webhook_url, row.webhook_sent_at, row.webhook_attempts, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
+    .run();
+  return row;
 }
 
 async function findSession(env, id) {
@@ -245,54 +329,138 @@ export async function servePayApi(request, env, url, ctx) {
       merchantAddress: env.PAY_MERCHANT_ADDRESS || null,
       merchantConfigured: isTestnetAddress(env.PAY_MERCHANT_ADDRESS),
       sessions: true,
+      merchants: true,
     });
   }
 
   if (path === '/sessions' && request.method === 'POST') {
-    if (!env.PAY_MERCHANT_API_KEY) return json({error: 'PAY_MERCHANT_API_KEY_NOT_CONFIGURED'}, 503);
-    if (!authorized(request, env)) return json({error: 'PAY_UNAUTHORIZED'}, 401);
-    if (!isTestnetAddress(env.PAY_MERCHANT_ADDRESS)) return json({error: 'PAY_MERCHANT_NOT_CONFIGURED'}, 503);
+    if (!env.PAY_MERCHANT_API_KEY && !env.PAY_DB) return json({error: 'PAY_MERCHANT_API_KEY_NOT_CONFIGURED'}, 503);
+    const merchant = await apiMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    if (!isTestnetAddress(merchant.address)) return json({error: 'PAY_MERCHANT_NOT_CONFIGURED'}, 503);
     let input;
     try { input = normalizeSession(await readJson(request)); }
     catch (error) { return json({error: error.message || 'INVALID_SESSION'}, 400); }
-    const id = newSessionId();
-    const now = Date.now();
-    const row = {
-      id,
-      merchant_address: env.PAY_MERCHANT_ADDRESS,
-      amount_sompi: input.amountSompi,
-      reference: input.reference,
-      description: input.description,
-      delivery_type: input.delivery.type,
-      delivery_value: input.delivery.value,
-      payload: 'cellcloud-pay:' + id,
-      status: 'pending',
-      txid: null,
-      confirmations: 0,
-      paid_sompi: null,
-      reason: null,
-      watcher: 'api',
-      webhook_url: input.webhookUrl,
-      webhook_sent_at: null,
-      webhook_attempts: 0,
-      created_at: now,
-      expires_at: now + input.expiresIn * 1000,
-      confirmed_at: null,
-      checked_at: null,
-    };
-    await env.PAY_DB.prepare(`INSERT INTO pay_sessions
-      (id, merchant_address, amount_sompi, reference, description, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, webhook_url, webhook_sent_at, webhook_attempts, created_at, expires_at, confirmed_at, checked_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(row.id, row.merchant_address, row.amount_sompi, row.reference, row.description, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.webhook_url, row.webhook_sent_at, row.webhook_attempts, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
-      .run();
+    const row = await insertSession(env, {merchantAddress: merchant.address, merchantName: merchant.name, merchantId: merchant.id, input});
     return json(publicSession(row, env), 201);
   }
 
   if (path === '/sessions' && request.method === 'GET') {
-    if (!authorized(request, env)) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    const merchant = await apiMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
     const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
-    const rows = await env.PAY_DB.prepare('SELECT * FROM pay_sessions ORDER BY created_at DESC LIMIT ?').bind(limit).all();
+    const rows = merchant.id
+      ? await env.PAY_DB.prepare('SELECT * FROM pay_sessions WHERE merchant_id = ? ORDER BY created_at DESC LIMIT ?').bind(merchant.id, limit).all()
+      : await env.PAY_DB.prepare('SELECT * FROM pay_sessions ORDER BY created_at DESC LIMIT ?').bind(limit).all();
     return json({sessions: (rows.results || []).map(row => publicSession(row, env))});
+  }
+
+  if (path === '/merchant/challenge' && request.method === 'POST') {
+    let body;
+    try { body = await readJson(request); }
+    catch { return json({error: 'INVALID_REQUEST'}, 400); }
+    const address = String(body.address || '').toLowerCase();
+    const publicKey = String(body.publicKey || '').toLowerCase();
+    if (!merchantAddressPublicKey(address, publicKey)) return json({error: 'INVALID_MERCHANT_WALLET'}, 400);
+    const challengeId = 'mchc_' + randomHex(12);
+    const now = Date.now();
+    const nonce = randomHex(16);
+    const expiresAt = now + MERCHANT_CHALLENGE_TTL_MS;
+    const origin = url.origin;
+    const message = merchantLoginMessage({origin, address, publicKey, nonce, issuedAt: now, expiresAt});
+    await env.PAY_DB.prepare('DELETE FROM pay_merchant_challenges WHERE expires_at < ?').bind(now - 3600000).run();
+    await env.PAY_DB.prepare('INSERT INTO pay_merchant_challenges (id, address, public_key, message, origin, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(challengeId, address, publicKey, message, origin, now, expiresAt).run();
+    return json({challengeId, message, expiresAt});
+  }
+
+  if (path === '/merchant/login' && request.method === 'POST') {
+    let body;
+    try { body = await readJson(request); }
+    catch { return json({error: 'INVALID_REQUEST'}, 400); }
+    const challengeId = String(body.challengeId || '');
+    const address = String(body.address || '').toLowerCase();
+    const publicKey = String(body.publicKey || '').toLowerCase();
+    const signature = String(body.signature || '').toLowerCase();
+    const challenge = await env.PAY_DB.prepare('SELECT * FROM pay_merchant_challenges WHERE id = ?').bind(challengeId).first();
+    if (!challenge) return json({error: 'CHALLENGE_NOT_FOUND'}, 404);
+    if (challenge.used_at || challenge.expires_at <= Date.now()) return json({error: 'CHALLENGE_EXPIRED'}, 410);
+    if (challenge.address !== address || challenge.public_key !== publicKey) return json({error: 'CHALLENGE_MISMATCH'}, 400);
+    if (!verifyMerchantSignature({message: challenge.message, signature, publicKey})) return json({error: 'INVALID_SIGNATURE'}, 401);
+    const now = Date.now();
+    await env.PAY_DB.prepare('UPDATE pay_merchant_challenges SET used_at = ? WHERE id = ?').bind(now, challengeId).run();
+    let merchant = await env.PAY_DB.prepare('SELECT * FROM pay_merchants WHERE address = ?').bind(address).first();
+    if (!merchant) {
+      const id = 'mch_' + randomHex(12);
+      const name = merchantName('', 'Comerciante ' + address.slice(-6));
+      await env.PAY_DB.prepare('INSERT INTO pay_merchants (id, address, public_key, name, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(id, address, publicKey, name, now, now).run();
+      merchant = {id, address, public_key: publicKey, name, api_key_hash: null, api_key_hint: null, created_at: now, last_seen_at: now};
+    } else {
+      await env.PAY_DB.prepare('UPDATE pay_merchants SET public_key = ?, last_seen_at = ? WHERE id = ?').bind(publicKey, now, merchant.id).run();
+      merchant = {...merchant, public_key: publicKey, last_seen_at: now};
+    }
+    const token = 'mt_' + randomHex(32);
+    const tokenHash = await secretHash(token);
+    await env.PAY_DB.prepare('DELETE FROM pay_merchant_tokens WHERE expires_at < ?').bind(now).run();
+    await env.PAY_DB.prepare('INSERT INTO pay_merchant_tokens (token_hash, merchant_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(tokenHash, merchant.id, now, now + MERCHANT_SESSION_TTL_MS, now).run();
+    return json({token, merchant: publicMerchant(merchant)});
+  }
+
+  if (path === '/merchant/me' && request.method === 'GET') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    return json({merchant: publicMerchant(merchant.row)});
+  }
+
+  if (path === '/merchant/me' && request.method === 'PATCH') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    let body;
+    try { body = await readJson(request); }
+    catch { return json({error: 'INVALID_REQUEST'}, 400); }
+    let name;
+    try { name = merchantName(body.name); }
+    catch { return json({error: 'INVALID_MERCHANT_NAME'}, 400); }
+    await env.PAY_DB.prepare('UPDATE pay_merchants SET name = ?, last_seen_at = ? WHERE id = ?').bind(name, Date.now(), merchant.id).run();
+    return json({merchant: publicMerchant({...merchant.row, name})});
+  }
+
+  if (path === '/merchant/webhook-secret' && request.method === 'GET') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    if (!env.PAY_WEBHOOK_SECRET) return json({error: 'PAY_WEBHOOK_NOT_CONFIGURED'}, 503);
+    return json({secret: await derivedWebhookSecret(env.PAY_WEBHOOK_SECRET, merchant.id)});
+  }
+
+  if (path === '/merchant/api-key' && request.method === 'POST') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    const apiKey = 'pk_test_' + randomHex(32);
+    const hash = await secretHash(apiKey);
+    const hint = apiKey.slice(-6);
+    await env.PAY_DB.prepare('UPDATE pay_merchants SET api_key_hash = ?, api_key_hint = ?, last_seen_at = ? WHERE id = ?')
+      .bind(hash, hint, Date.now(), merchant.id).run();
+    return json({apiKey, hint});
+  }
+
+  if (path === '/merchant/sessions' && request.method === 'GET') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
+    const rows = await env.PAY_DB.prepare('SELECT * FROM pay_sessions WHERE merchant_id = ? ORDER BY created_at DESC LIMIT ?').bind(merchant.id, limit).all();
+    return json({sessions: (rows.results || []).map(row => publicSession(row, env))});
+  }
+
+  if (path === '/merchant/sessions' && request.method === 'POST') {
+    const merchant = await sessionMerchant(request, env);
+    if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
+    let input;
+    try { input = normalizeSession(await readJson(request)); }
+    catch (error) { return json({error: error.message || 'INVALID_SESSION'}, 400); }
+    const row = await insertSession(env, {merchantAddress: merchant.address, merchantName: merchant.name, merchantId: merchant.id, input});
+    return json(publicSession(row, env), 201);
   }
 
   const sessionMatch = path.match(/^\/sessions\/(pay_[a-f0-9]{24})$/);
@@ -333,7 +501,7 @@ export async function servePayApi(request, env, url, ctx) {
     return new Response(delivery.value, {status: 200, headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});
   }
 
-  if (path === '/sessions' || path.startsWith('/sessions/') || path.startsWith('/delivery/')) {
+  if (path === '/sessions' || path.startsWith('/sessions/') || path.startsWith('/delivery/') || path.startsWith('/merchant/')) {
     return json({error: 'METHOD_NOT_ALLOWED'}, 405);
   }
   return json({error: 'NOT_FOUND'}, 404);

@@ -3,7 +3,7 @@
   const $=selector=>document.querySelector(selector),all=selector=>[...document.querySelectorAll(selector)],base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
   const routePages=new Set(['home','overview','nodes','deploy','pay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation']);
   const routeAliases={kasorbit:'orbit',kasmail:'applications',wallet:'apps',files:'applications'};
-  const routePage=()=>{const clean=value=>String(value||'').replace(/^\/+|\/+$/g,'').replace(/^#/,'');const path=clean(location.pathname),hash=clean(location.hash),page=routePages.has(path)?path:path.startsWith('pay/')||path.startsWith('checkout/')?'pay':routeAliases[path]||(routePages.has(hash)?hash:routeAliases[hash]);return page||(window.CELLCLOUD_APP_MODE?'home':'overview');};
+  const routePage=()=>{const clean=value=>String(value||'').replace(/^\/+|\/+$/g,'').replace(/^#/,'');const path=clean(location.pathname),hash=clean(location.hash),page=routePages.has(path)?path:path.startsWith('pay/')||path.startsWith('checkout/')||path==='merchant'||path.startsWith('merchant/')?'pay':routeAliases[path]||(routePages.has(hash)?hash:routeAliases[hash]);return page||(window.CELLCLOUD_APP_MODE?'home':'overview');};
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}},save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
   const workspaceLabels=new Map(all('[data-en]').map(element=>[element,element.textContent]));
   const portuguese={nodes:'Nós'};all('[data-i18n]').forEach(element=>portuguese[element.dataset.i18n]=element.innerHTML);
