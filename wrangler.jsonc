@@ -20,6 +20,9 @@
     "PAY_MERCHANT_NAME": "Loja Demo CellCloud",
     "PAY_REQUIRED_CONFIRMATIONS": "1"
   },
+  "triggers": {
+    "crons": ["*/1 * * * *"]
+  },
   "assets": {
     "directory": "./dist",
     "html_handling": "none",
