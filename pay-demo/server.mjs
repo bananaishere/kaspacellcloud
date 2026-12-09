@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ORDER_TTL_MS, isTxid, newOrderId, orderPayload, publicOrder, tkas, verifyTransaction} from './lib.mjs';
+import {KaspaWatcher} from './watcher.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'public');
@@ -15,6 +16,8 @@ const port = Number(process.env.PAY_PORT || 5196);
 const host = process.env.PAY_HOST || '127.0.0.1';
 const apiBase = String(process.env.PAY_API_BASE || merchant.apiBase || 'https://api-tn10.kaspa.org').replace(/\/+$/, '');
 const requiredConfirmations = Math.max(1, Number(process.env.PAY_REQUIRED_CONFIRMATIONS || merchant.requiredConfirmations || 1));
+const rpcUrl = process.env.PAY_RPC_URL ?? 'wss://rpc.kaspacell.cloud/kaspa/testnet-10/wrpc/borsh';
+const watcher = rpcUrl ? new KaspaWatcher({url: rpcUrl}) : null;
 
 if (!/^kaspatest:[a-z0-9]{40,}$/i.test(merchantAddress)) {
   throw Error('PAY_DEMO_REQUIRES_TESTNET_ADDRESS: set a kaspatest address in pay-demo/merchant.json');
@@ -76,38 +79,80 @@ function findOrder(id) {
   return orders.find(order => order.id === id);
 }
 
+function applyResult(order, result) {
+  if (order.status === 'confirmed' && result.state !== 'confirmed') order.confirmedAt = null;
+  order.status = result.state;
+  order.confirmations = result.confirmations || 0;
+  order.reason = result.reason || null;
+  if (result.paidSompi) order.paidSompi = result.paidSompi;
+  if (result.state === 'confirmed' && !order.confirmedAt) order.confirmedAt = Date.now();
+  order.checkedAt = Date.now();
+}
+
+async function verifyWithApi(order) {
+  const transaction = await fetchJson(apiBase + '/transactions/' + order.txid);
+  if (transaction.status === 404) {
+    order.status = 'submitted';
+    order.reason = 'TX_NOT_FOUND';
+    order.confirmations = 0;
+    order.watcher = 'api';
+    order.checkedAt = Date.now();
+    return order;
+  }
+  const blueScore = await fetchJson(apiBase + '/info/virtual-chain-blue-score');
+  const result = verifyTransaction({
+    transaction: transaction.value,
+    order,
+    currentBlueScore: blueScore.value.blueScore,
+    requiredConfirmations,
+  });
+  applyResult(order, result);
+  order.watcher = 'api';
+  return order;
+}
+
 async function verifyOrder(order) {
   if (!order.txid) return order;
   order.verificationAt = Date.now();
-  try {
-    const transaction = await fetchJson(apiBase + '/transactions/' + order.txid);
-    if (transaction.status === 404) {
+  if (watcher && order.anchor) {
+    try {
+      const found = await watcher.verify(order.anchor, order.txid);
+      if (found.found) {
+        if (found.removed) {
+          order.status = 'reorged';
+          order.reason = 'REORGED';
+          order.confirmations = 0;
+          order.confirmedAt = null;
+          order.watcher = 'rpc';
+          order.checkedAt = Date.now();
+          return order;
+        }
+        const result = verifyTransaction({
+          transaction: found.transaction,
+          order,
+          confirmations: found.confirmations,
+          requiredConfirmations,
+        });
+        applyResult(order, result);
+        order.watcher = 'rpc';
+        return order;
+      }
       order.status = 'submitted';
       order.reason = 'TX_NOT_FOUND';
       order.confirmations = 0;
+      order.watcher = 'rpc';
       order.checkedAt = Date.now();
       return order;
-    }
-    const blueScore = await fetchJson(apiBase + '/info/virtual-chain-blue-score');
-    const result = verifyTransaction({
-      transaction: transaction.value,
-      order,
-      currentBlueScore: blueScore.value.blueScore,
-      requiredConfirmations,
-    });
-    if (order.status === 'confirmed' && result.state !== 'confirmed') order.confirmedAt = null;
-    order.status = result.state;
-    order.confirmations = result.confirmations || 0;
-    order.reason = result.reason || null;
-    if (result.paidSompi) order.paidSompi = result.paidSompi;
-    if (result.state === 'confirmed' && !order.confirmedAt) order.confirmedAt = Date.now();
-    order.checkedAt = Date.now();
+    } catch {}
+  }
+  try {
+    return await verifyWithApi(order);
   } catch {
     order.reason = 'WATCHER_UNAVAILABLE';
     order.checkedAt = Date.now();
     if (!['confirmed', 'invalid'].includes(order.status)) order.status = 'submitted';
+    return order;
   }
-  return order;
 }
 
 function configView() {
@@ -142,13 +187,17 @@ const server = http.createServer(async (request, response) => {
 
     if (pathname === '/api/config' && request.method === 'GET') return json(response, 200, configView());
     if (pathname === '/api/health' && request.method === 'GET') {
-      return json(response, 200, {ok: true, network: 'testnet-10', apiBase, merchantAddress, orders: orders.length});
+      return json(response, 200, {ok: true, network: 'testnet-10', apiBase, merchantAddress, orders: orders.length, watcher: watcher ? 'rpc' : 'api', rpcUrl: watcher?.url || null});
     }
     if (pathname === '/api/orders' && request.method === 'GET') {
       return json(response, 200, {orders: orders.map(publicOrder)});
     }
     if (pathname === '/api/orders' && request.method === 'POST') {
       const now = Date.now();
+      let anchor = null;
+      if (watcher) {
+        try { anchor = await watcher.checkpoint(); } catch {}
+      }
       const order = {
         id: newOrderId(),
         productId: merchant.productId,
@@ -159,6 +208,8 @@ const server = http.createServer(async (request, response) => {
         status: 'pending',
         txid: null,
         confirmations: 0,
+        anchor,
+        watcher: anchor ? 'rpc' : 'api',
         createdAt: now,
         expiresAt: now + ORDER_TTL_MS,
       };
@@ -238,5 +289,5 @@ server.listen(port, host, () => {
   console.log('KaspaCell Pay demo: http://' + host + ':' + port);
   console.log('Merchant: ' + merchantAddress);
   console.log('Product: ' + merchant.productName + ' · ' + tkas(priceSompi));
-  console.log('Watcher: ' + apiBase + ' · ' + requiredConfirmations + ' confirmation(s)');
+  console.log('Watcher: ' + (watcher ? 'RPC ' + watcher.url : 'API ' + apiBase) + ' · ' + requiredConfirmations + ' confirmation(s)');
 });

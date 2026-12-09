@@ -19,6 +19,7 @@ test('pay demo confirms only a matching accepted payment with enough depth',()=>
  assert.deepEqual(verifyTransaction({transaction,order,currentBlueScore:100,requiredConfirmations:1}),{state:'accepted',confirmations:0,paidSompi:'100000000'});
  assert.deepEqual(verifyTransaction({transaction,order,currentBlueScore:100,requiredConfirmations:0}),{state:'confirmed',confirmations:0,paidSompi:'100000000'});
  assert.deepEqual(verifyTransaction({transaction,order,currentBlueScore:103,requiredConfirmations:2}),{state:'confirmed',confirmations:3,paidSompi:'100000000'});
+ assert.deepEqual(verifyTransaction({transaction,order,confirmations:4,requiredConfirmations:2}),{state:'confirmed',confirmations:4,paidSompi:'100000000'});
 });
 
 test('pay demo rejects wrong payload, wrong merchant and underpayment',()=>{

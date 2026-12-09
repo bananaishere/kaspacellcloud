@@ -40,6 +40,7 @@ Também é possível usar variáveis de ambiente:
 $env:PAY_MERCHANT_ADDRESS='kaspatest:...'
 $env:PAY_PORT='5196'
 $env:PAY_REQUIRED_CONFIRMATIONS='1'
+$env:PAY_RPC_URL='wss://rpc.kaspacell.cloud/kaspa/testnet-10/wrpc/borsh'
 pnpm pay-demo
 ```
 
@@ -56,11 +57,13 @@ pnpm pay-demo
      transmite a transação pelo RPC. A Kaspire nunca transmite PSKT genérico.
    A carteira mostra sempre a confirmação.
 5. A app entrega o TxID ao servidor local.
-6. O watcher consulta a transação em `api-tn10.kaspa.org` e verifica:
-   - `is_accepted`;
+6. O watcher usa o RPC Kaspa (`getVirtualChainFromBlockV2`, `Full`) e verifica:
+   - transação aceite e bloco aceitante;
    - payload exato da encomenda;
    - output para o endereço do comerciante com montante igual ou superior;
-   - confirmações suficientes.
+   - profundidade na cadeia;
+   - reorg, se o bloco aceitante for removido.
+   Se o RPC falhar, usa a API pública `api-tn10.kaspa.org` como fallback.
 7. Só depois de `confirmed` é que `/delivery/<orderId>` entrega o ficheiro.
 
 O comprador também pode pagar numa carteira móvel e colar o TxID em
@@ -104,8 +107,8 @@ e links de entrega. Atualiza a cada 5 segundos. Não precisa de carteira.
   não foi testado com uma carteira Kaspire real e fundos de teste.
 - Não tem refunds, faturas, IVA, multilíngua, base de dados, autenticação de
   comerciante nem painel de encomendas público.
-- Usa a API pública `api-tn10.kaspa.org` como watcher. Para produção, o watcher
-  deve usar o RPC próprio e um indexer com reconexão/reorg.
+- Usa o relay RPC `rpc.kaspacell.cloud` por defeito, com a API pública como
+  fallback. Para produção, cada operador deve usar o seu próprio RPC/indexer.
 - Não tem custódia, escrow, subscrições nem mainnet.
 - O `merchant.json` de demonstração usa o endereço da tesouraria do piloto.
   Substituir antes de testar com um comerciante real.

@@ -84,6 +84,7 @@ test('pay demo verifies a matching transaction and only then releases delivery',
       PAY_MERCHANT_ADDRESS: merchant,
       PAY_DATA_DIR: dataDir,
       PAY_REQUIRED_CONFIRMATIONS: '1',
+      PAY_RPC_URL: '',
     },
     stdio: 'ignore',
   });

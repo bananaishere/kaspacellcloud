@@ -26,7 +26,7 @@ export function tkas(sompi) {
   return whole + (fraction ? '.' + fraction : '') + ' tKAS';
 }
 
-export function verifyTransaction({transaction, order, currentBlueScore, requiredConfirmations = 1}) {
+export function verifyTransaction({transaction, order, currentBlueScore, requiredConfirmations = 1, confirmations}) {
   if (!transaction || transaction.transaction_id !== order.txid) {
     return {state: 'submitted', reason: 'TX_NOT_FOUND', confirmations: 0};
   }
@@ -45,13 +45,14 @@ export function verifyTransaction({transaction, order, currentBlueScore, require
     return {state: 'invalid', reason: 'OUTPUT_MISMATCH', confirmations: 0};
   }
   const accepting = transaction.accepting_block_blue_score;
-  if (accepting === null || accepting === undefined) {
-    return {state: 'accepted', confirmations: 0, paidSompi: String(output.amount)};
-  }
-  const confirmations = Math.max(0, Number(BigInt(currentBlueScore) - BigInt(accepting)));
+  const depth = Number.isSafeInteger(confirmations)
+    ? Math.max(0, confirmations)
+    : accepting === null || accepting === undefined
+      ? 0
+      : Math.max(0, Number(BigInt(currentBlueScore) - BigInt(accepting)));
   return {
-    state: confirmations >= requiredConfirmations ? 'confirmed' : 'accepted',
-    confirmations,
+    state: depth >= requiredConfirmations ? 'confirmed' : 'accepted',
+    confirmations: depth,
     paidSompi: String(output.amount),
   };
 }
@@ -69,6 +70,7 @@ export function publicOrder(order) {
     confirmations: order.confirmations || 0,
     paidSompi: order.paidSompi || null,
     reason: order.reason || null,
+    watcher: order.watcher || null,
     createdAt: order.createdAt,
     expiresAt: order.expiresAt,
     confirmedAt: order.confirmedAt || null,

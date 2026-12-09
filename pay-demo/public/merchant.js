@@ -69,6 +69,7 @@ function render(orders) {
     add('Criada', new Date(order.createdAt).toLocaleString());
     add('TxID', order.txid ? short(order.txid, 16, 10) : null, order.txid || '');
     add('Payload', short(order.payload, 22, 8), order.payload);
+    add('Watcher', order.watcher ? order.watcher.toUpperCase() : null);
     if (order.reason) add('Motivo', reasons[order.reason] || order.reason);
     article.append(facts);
 
