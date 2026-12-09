@@ -11,7 +11,7 @@ const profile={version:1,networkId:'testnet-10',name:'Community A',url:'wss://co
 const issue=(value=profile)=>({state:'open',title:'[Testnet node] Community A',body:'Public profile:\n```json\n'+JSON.stringify(value)+'\n```\n'});
 test('public production is browser-only, discards old backend endpoints and never admits a loopback or mainnet peer',async()=>{
  const config=frontendConfig({WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'https://old-bridge.example.org'});
- assert.deepEqual(config,{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true});assert.ok(browserOnly(config));
+ assert.deepEqual(config,{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true,payCheckout:true});assert.ok(browserOnly(config));
  assert.doesNotThrow(()=>browserPeerPolicy({config,origin:'https://kaspacell.cloud',network:'testnet-10',url:profile.url,pin:profile.nodeId}));
  for(const url of ['ws://127.0.0.1:6091/peer','wss://localhost/peer','wss://192.168.0.2/peer'])assert.throws(()=>browserPeerPolicy({config,origin:'http://127.0.0.1:5191',network:'testnet-10',url,pin:profile.nodeId,approved:true}));
  assert.throws(()=>browserPeerPolicy({config,origin:'https://kaspacell.cloud',network:'mainnet',url:profile.url,pin:profile.nodeId}),/PUBLIC_TESTNET_ONLY/);
@@ -21,8 +21,8 @@ test('public production is browser-only, discards old backend endpoints and neve
 
 test('Cloudflare Workers Builds enable public Testnet and reject a local viewer',()=>{
  const env={WORKERS_CI:'1',VITE_API_URL:'http://127.0.0.1:6070',VITE_GATEWAY_URL:'http://127.0.0.1:5192'};
- assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true});
- assert.deepEqual(frontendConfig({...env,VITE_VIEWER_URL:'',VITE_SHORT_LINKS:'false'}),{apiBase:'',gatewayBase:'',publicTestnet:true});
+ assert.deepEqual(frontendConfig(env),{apiBase:'',gatewayBase:'',viewerBase:'https://{site}.kaspacell.cloud',shortLinks:true,publicTestnet:true,payCheckout:true});
+ assert.deepEqual(frontendConfig({...env,VITE_VIEWER_URL:'',VITE_SHORT_LINKS:'false'}),{apiBase:'',gatewayBase:'',publicTestnet:true,payCheckout:true});
  assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/SECURE_ORIGIN|HTTPS endpoints reachable/);
 });
 
@@ -35,9 +35,9 @@ test('the pay demo is local-only, below Orbit, and never appears in a public bui
  assert.match(withPay,/data-page="pay"/);
  assert.match(withPay,/data-section="pay"/);
  assert.match(withPay,/data-page="orbit"[\s\S]*data-page="pay"[\s\S]*data-page="guide"/);
- const publicHtml=appShell(preview,{publicTestnet:true,payDemo:false});
+ const publicHtml=appShell(preview,{publicTestnet:true,payCheckout:true,payDemo:false});
  assert.doesNotMatch(publicHtml,/data-page="pay"/);
- assert.doesNotMatch(publicHtml,/data-section="pay"/);
+ assert.match(publicHtml,/data-section="pay"/);
 });
 
 test('registration discovery reads only a strict public profile from open node issues and never executes issue prose',()=>{
