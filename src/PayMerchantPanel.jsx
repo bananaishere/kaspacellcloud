@@ -41,7 +41,11 @@ async function merchantApi(path, {token = '', method = 'GET', body} = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const value = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(value.error || 'REQUEST_FAILED');
+  if (!response.ok) {
+    const error = Error(value.error || 'REQUEST_FAILED');
+    error.status = response.status;
+    throw error;
+  }
   return value;
 }
 
@@ -103,8 +107,9 @@ export function PayMerchantPanel({wallet, connection}) {
           if (live) setSessions(result.sessions || []);
         });
       })
-      .catch(() => {
+      .catch(error => {
         if (!live) return;
+        if (error.status !== 401) return;
         saveToken('');
         setToken('');
         setMerchant(null);
@@ -159,12 +164,6 @@ export function PayMerchantPanel({wallet, connection}) {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function loadSessions(value = token) {
-    if (!value) return;
-    const result = await merchantApi('/merchant/sessions', {token: value});
-    setSessions(result.sessions || []);
   }
 
   async function saveName(event) {
@@ -262,6 +261,7 @@ export function PayMerchantPanel({wallet, connection}) {
       <li>{t('Cria um link de pagamento ou usa a API na tua loja.', 'Create a payment link or use the API in your store.')}</li>
       <li>{t('O comprador paga; a KaspaCell confirma e liberta a entrega.', 'The buyer pays; KaspaCell confirms and releases the delivery.')}</li>
     </ol>
+    <p className="muted"><a className="app-link" href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PAY_API.md" target="_blank" rel="noopener noreferrer">{t('Guia da API e webhooks', 'API and webhooks guide')} ↗</a></p>
   </section>;
 
   if (!merchant) {
