@@ -46,7 +46,7 @@ pnpm pay-demo
 ## Fluxo
 
 1. O comerciante abre a página e vê o produto e o endereço de recebimento.
-2. O comprador liga KasWare ou Kastle em Testnet-10.
+2. O comprador liga KasWare, Kastle ou Kaspire em Testnet-10.
 3. **Criar encomenda** gera um `orderId` e um payload determinístico:
    `cellcloud-pay:<orderId>`.
 4. **Pagar com a carteira**:
