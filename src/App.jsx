@@ -34,7 +34,7 @@ export default function App({page,openRequest,onService,onWallet}) {
   const [deployEngine,setDeployEngine]=useState('peer'),[peerBusy,setPeerBusy]=useState(false);
   const [peerDestination,setPeerDestination]=useState('files');
   const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG),apiAvailable=Boolean(window.CELLCLOUD_CONFIG?.apiBase),payDemo=window.CELLCLOUD_CONFIG?.payDemo===true,payCheckout=window.CELLCLOUD_CONFIG?.payCheckout===true;
-  const payPage=page==='pay'&&(payDemo||payCheckout&&(location.pathname.startsWith('/checkout/')||location.pathname.startsWith('/pay/checkout/')));
+  const payPage=page==='pay'&&(payDemo||payCheckout&&(location.pathname.startsWith('/checkout/')||location.pathname.startsWith('/pay/checkout/')||location.pathname==='/merchant'||location.pathname==='/pay/merchant'));
   const directPage=privatePreview||page==='nodes'||page==='pay'||page==='applications'||page==='deploy'&&deployEngine==='peer';
   const directPageRef=useRef(directPage);directPageRef.current=directPage;
   const currentPage=useRef(page);currentPage.current=page;

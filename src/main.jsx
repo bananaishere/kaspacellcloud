@@ -17,7 +17,8 @@ const route=()=>{
  const community=window.CELLCLOUD_CONFIG?.communityTestnet;
  const page=routeFromLocation({pathname:location.pathname,hash:location.hash,fallback:community?'nodes':'home'});
  const checkout=location.pathname.startsWith('/pay/checkout/')||location.pathname.startsWith('/checkout/');
- if(page==='pay'&&window.CELLCLOUD_CONFIG?.payDemo!==true&&!(window.CELLCLOUD_CONFIG?.payCheckout===true&&checkout))return community?'nodes':'home';
+ const merchant=location.pathname==='/merchant'||location.pathname==='/pay/merchant';
+ if(page==='pay'&&window.CELLCLOUD_CONFIG?.payDemo!==true&&!(window.CELLCLOUD_CONFIG?.payCheckout===true&&(checkout||merchant)))return community?'nodes':'home';
  return community?(['guide','nodes'].includes(page)?page:'nodes'):page;
 };
 let latestService=null,latestReceipts=[],currentWallet=null;

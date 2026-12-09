@@ -2,6 +2,7 @@ import {useContext,useEffect,useRef,useState} from 'react';
 import {uiReact as React,LanguageContext} from './ui-language.jsx';
 import {BrowserKaspaClient} from './peer-kaspa.js';
 import {WalletAction} from './WalletAction.jsx';
+import {PayMerchantPanel} from './PayMerchantPanel.jsx';
 
 const API = '/pay-api';
 const DELIVERY = '/pay-delivery/';
@@ -92,7 +93,9 @@ async function payDirect({wallet, connection, merchantAddress, amountSompi, payl
 
 export function PayPanel(props) {
   const sessionId = currentSessionId();
-  return sessionId ? <SessionCheckout {...props} sessionId={sessionId}/> : <StorePayPanel {...props}/>;
+  if (sessionId) return <SessionCheckout {...props} sessionId={sessionId}/>;
+  if (location.pathname === '/merchant' || location.pathname === '/pay/merchant') return <PayMerchantPanel {...props}/>;
+  return <StorePayPanel {...props}/>;
 }
 
 function StorePayPanel({wallet, connection}) {
