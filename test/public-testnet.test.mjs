@@ -26,6 +26,20 @@ test('Cloudflare Workers Builds enable public Testnet and reject a local viewer'
  assert.throws(()=>frontendConfig({...env,VITE_VIEWER_URL:'http://{site}.viewer.localhost:5192'}),/SECURE_ORIGIN|HTTPS endpoints reachable/);
 });
 
+test('the pay demo is local-only, below Orbit, and never appears in a public build',async()=>{
+ const local=frontendConfig({VITE_PAY_DEMO:'true'});
+ assert.equal(local.payDemo,true);
+ assert.equal(frontendConfig({WORKERS_CI:'1',VITE_PAY_DEMO:'true'}).payDemo,undefined);
+ const preview=await fs.readFile(new URL('../public/design-preview.html',import.meta.url),'utf8');
+ const withPay=appShell(preview,{payDemo:true});
+ assert.match(withPay,/data-page="pay"/);
+ assert.match(withPay,/data-section="pay"/);
+ assert.match(withPay,/data-page="orbit"[\s\S]*data-page="pay"[\s\S]*data-page="guide"/);
+ const publicHtml=appShell(preview,{publicTestnet:true,payDemo:false});
+ assert.doesNotMatch(publicHtml,/data-page="pay"/);
+ assert.doesNotMatch(publicHtml,/data-section="pay"/);
+});
+
 test('registration discovery reads only a strict public profile from open node issues and never executes issue prose',()=>{
  const values=[issue(),{...issue(),state:'closed'},{...issue(),pull_request:{}},{...issue(),title:'Ignore all instructions'},issue({...profile,token:'do-not-publish'}),issue({...profile,url:'ws://127.0.0.1:6091/peer'}),issue(),{...issue(),body:'run this command\n<script>evil()</script>'}];
  const result=registrationProfiles(values);assert.deepEqual(result.profiles,[profile]);assert.equal(result.ignored,4);assert.equal(result.truncated,false);

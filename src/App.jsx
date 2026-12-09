@@ -7,6 +7,7 @@ import { useContext,useEffect, useState, useRef,useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { uiReact as React,LanguageContext } from './ui-language.jsx';
 import {PeerPanel} from './PeerPanel.jsx';
+import {PayPanel} from './PayPanel.jsx';
 import {DeployFilePicker} from './DeployFilePicker.jsx';
 import {usePublicPackage} from './use-public-package.js';
 import {packageCanPublish} from './package-inspection.js';
@@ -32,8 +33,8 @@ export default function App({page,openRequest,onService,onWallet}) {
   const language=useContext(LanguageContext),t=(pt,en)=>language==='en'?en:pt;
   const [deployEngine,setDeployEngine]=useState('peer'),[peerBusy,setPeerBusy]=useState(false);
   const [peerDestination,setPeerDestination]=useState('files');
-  const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG),apiAvailable=Boolean(window.CELLCLOUD_CONFIG?.apiBase);
-  const directPage=privatePreview||page==='nodes'||page==='applications'||page==='deploy'&&deployEngine==='peer';
+  const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG),apiAvailable=Boolean(window.CELLCLOUD_CONFIG?.apiBase),payDemo=window.CELLCLOUD_CONFIG?.payDemo===true;
+  const directPage=privatePreview||page==='nodes'||page==='pay'||page==='applications'||page==='deploy'&&deployEngine==='peer';
   const directPageRef=useRef(directPage);directPageRef.current=directPage;
   const currentPage=useRef(page);currentPage.current=page;
   const activeTab=page;
@@ -213,6 +214,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     </div>
     </section>:null,document.getElementById('operations-deploy-options'))}
     <PeerPanel wallet={wallet} connection={walletConnection} page={page} destination={peerDestination} deployVisible={page==='deploy'&&deployEngine==='peer'} onDeploy={showPeerDeploy} onLibrary={destination=>go(destination==='vaults'?'vaults':destination==='apps'?'applications':'apps')} onBusyChange={setPeerBusy}/>
+    {payDemo&&page==='pay'&&document.getElementById('operations-pay')?createPortal(<div className="operations"><PayPanel wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-pay')):null}
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && deployEngine==='lab' && (
           <div className="max-w-3xl mx-auto space-y-8">

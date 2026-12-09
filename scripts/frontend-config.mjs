@@ -5,6 +5,7 @@ export function frontendConfig(env=process.env){
   const privateLocalTestnetPreview=env.VITE_PRIVATE_LOCAL_TESTNET==='true';
   const communityTestnet=env.VITE_COMMUNITY_TESTNET==='true';
   const publicTestnet=!communityTestnet&&(env.VITE_PUBLIC_TESTNET==='true'||cloudflareBuild);
+  const payDemo=!communityTestnet&&!publicTestnet&&env.VITE_PAY_DEMO==='true';
   if(communityTestnet&&privateLocalTestnetPreview)throw Error('COMMUNITY_AND_PRIVATE_PREVIEW_ARE_SEPARATE');
   if(publicTestnet&&privateLocalTestnetPreview)throw Error('PUBLIC_AND_LOCAL_PREVIEW_ARE_SEPARATE');
   if(privateLocalTestnetPreview&&env.VITE_VIEWER_URL&&env.VITE_VIEWER_URL!=='http://{site}.viewer.localhost:5192')throw Error('PRIVATE_LOCAL_VIEWER_TEMPLATE_REQUIRED');
@@ -23,5 +24,5 @@ export function frontendConfig(env=process.env){
   const viewer=template?viewerBase(template,cloudflareBuild?'https://kaspacell.cloud':'http://127.0.0.1:5191',{privateLocalTestnetPreview}):'';
   if(cloudflareBuild&&viewer&&!privateLocalTestnetPreview&&new URL(viewer.replace('{site}','tn10-'+'0'.repeat(32))).hostname.endsWith('.localhost'))throw Error('Public deployment requires HTTPS endpoints reachable by visitors');
   const shortLinks=publicTestnet&&(env.VITE_SHORT_LINKS??String(cloudflareBuild))==='true';
-  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(shortLinks?{shortLinks:true}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{})};
+  return {apiBase,gatewayBase:publicTestnet?'':origin(env.VITE_GATEWAY_URL,'VITE_GATEWAY_URL'),...(viewer?{viewerBase:viewer}:{}),...(shortLinks?{shortLinks:true}:{}),...(privateLocalTestnetPreview?{privateLocalTestnetPreview:true}:{}),...(communityTestnet?{communityTestnet:true}:{}),...(publicTestnet?{publicTestnet:true}:{}),...(payDemo?{payDemo:true}:{})};
 }

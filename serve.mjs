@@ -7,11 +7,28 @@ import {PILOT_UPLOAD_LIMIT,UPLOAD_TIMEOUT_MS} from './lab/lib/upload-policy.mjs'
 import {localJsonFetch} from './lab/lib/local-json-fetch.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const port=Number(process.env.CELLCLOUD_FRONTEND_PORT||5188);
-const appPaths=new Set(['home','overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files']);
+const payPort=Number(process.env.CELLCLOUD_PAY_PORT||5196);
+const appPaths=new Set(['home','overview','nodes','deploy','pay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files']);
 process.on('disconnect',()=>process.exit());
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.wasm':'application/wasm'};
 const server=http.createServer(async (req,res) => {
   const url = new URL(req.url,'http://localhost'), pathname=url.pathname;
+  if(pathname.startsWith('/pay-api/')){
+    try{
+      if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin)){res.writeHead(403).end();return;}
+      const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>65536)throw Error('REQUEST_TOO_LARGE');chunks.push(b);}
+      const upstreamPath='/api/'+pathname.slice('/pay-api/'.length);
+      const upstream=await localJsonFetch('http://127.0.0.1:'+payPort+upstreamPath+url.search,{method:req.method,headers:{...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{})},body:req.method==='GET'?undefined:Buffer.concat(chunks),signal:AbortSignal.timeout(15000),maxResponseBytes:2*1024*1024});
+      res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(Buffer.from(await upstream.arrayBuffer()));
+    }catch(e){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;
+  }
+  if(pathname.startsWith('/pay-delivery/')){
+    try{
+      const upstream=await fetch('http://127.0.0.1:'+payPort+pathname.replace(/^\/pay-delivery/,'/delivery')+url.search,{signal:AbortSignal.timeout(15000)});
+      const body=Buffer.from(await upstream.arrayBuffer());
+      res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(upstream.headers.get('content-disposition')?{'Content-Disposition':upstream.headers.get('content-disposition')}:{})}).end(body);
+    }catch(e){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;
+  }
   if(pathname.startsWith('/api/')){
     try{
       if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin)){res.writeHead(403).end();return;}
