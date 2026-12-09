@@ -2,7 +2,7 @@ import {landingSections,PUBLIC_EXPLORER_EXAMPLE} from './landing-sections.mjs';
 import {publicSiteMetadata} from './site-metadata.mjs';
 
 // Reuse the approved preview markup so visual changes have one source of truth.
-export function appShell(preview,{communityTestnet=false,publicTestnet=false,payDemo=false}={}){
+export function appShell(preview,{communityTestnet=false,publicTestnet=false,payDemo=false,payCheckout=false}={}){
   function replaceOnce(source,search,replacement){if(!source.includes(search))throw Error('APP_SHELL_TEMPLATE_CHANGED: '+search.slice(0,60));return source.replace(search,replacement);}
   let html=preview.replace('<html lang="pt"','<html lang="en"');
   const previewMetadata='<meta name="robots" content="noindex"><title>CellCloud · Interface concept</title>';
@@ -16,8 +16,9 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,pay
   html=replaceOnce(html,'<button class="nav-item" data-page="deploy">','<button class="nav-item" data-page="vaults"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><span data-i18n="vaults">Cofres</span></button><button class="nav-item" data-page="deploy">');
   html=replaceOnce(html,'<section class="page" data-section="guide">','<section class="page" data-section="vaults"><div class="page-heading"><div><h1 data-i18n="vaultsTitle">Cofres privados</h1><p data-i18n="vaultsDescription">Um espaço separado, bloqueado por defeito, sem expor nomes ou pré-visualizações.</p></div></div><article class="surface vault-locked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg><h2 data-i18n="vaultLocked">Cofre bloqueado</h2><p data-i18n="vaultUnavailable">A dupla proteção criptográfica por carteira e palavra-passe ainda não está disponível. Esta versão não cria nem guarda cofres privados.</p><button class="secondary" type="button" disabled data-i18n="vaultValidation">Dupla proteção em validação</button><p data-i18n="vaultSecrets">Não introduzas palavras-passe ou PIN. Os uploads atuais em Ficheiros são públicos.</p></article></section><section class="page" data-section="guide">');
   html=html.replace(/<article class="surface vault-locked">[\s\S]*?<\/article>/,'<div id="operations-vaults"></div><div id="operations-vault-payment"></div><div id="operations-vault-ownership"></div>');
-  if(payDemo){
-    html=replaceOnce(html,'<section class="page" data-section="guide">','<section class="page" data-section="pay"><div class="page-heading"><div><h1 data-i18n="payTitle" data-en="KaspaCell Pay">KaspaCell Pay</h1><p data-i18n="payDescription" data-en="Local Testnet-10 checkout. The buyer pays the merchant directly.">Checkout local em Testnet-10. O comprador paga diretamente ao comerciante.</p></div><span class="status-badge">DEMO LOCAL</span></div><div id="operations-pay"></div></section><section class="page" data-section="guide">');
+  if(payDemo||payCheckout){
+    const paySection='<section class="page" data-section="pay"><div class="page-heading"><div><h1 data-i18n="payTitle" data-en="KaspaCell Pay">KaspaCell Pay</h1><p data-i18n="payDescription" data-en="Direct Testnet-10 checkout. The buyer pays the merchant directly.">Checkout direto em Testnet-10. O comprador paga diretamente ao comerciante.</p></div><span class="status-badge">'+(payDemo?'DEMO LOCAL':'CHECKOUT')+'</span></div><div id="operations-pay"></div></section>';
+    html=replaceOnce(html,'<section class="page" data-section="guide">',paySection+'<section class="page" data-section="guide">');
   }
   html=html.replace('CELLCLOUD / APPLICATIONS','CELLCLOUD / LIBRARY');
   html=replaceOnce(html,'<span class="preview-pill">DESIGN PREVIEW</span>','<span class="preview-pill">PILOT / TESTNET-10</span>');

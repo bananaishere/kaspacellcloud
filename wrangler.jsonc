@@ -8,8 +8,18 @@
       "binding": "PUBLICATION_LINKS",
       "database_name": "cellcloud-publication-links",
       "database_id": "1a09526a-5923-4a29-8a2e-b63863945d0b"
+    },
+    {
+      "binding": "PAY_DB",
+      "database_name": "cellcloud-pay",
+      "database_id": "21185795-f297-49db-8a2b-81d7458cc3b8"
     }
   ],
+  "vars": {
+    "PAY_MERCHANT_ADDRESS": "kaspatest:qrcr94cg97wttesqe666c0tedchgsla8v0t0xtz36h0kq4c9sra7sg874r00y",
+    "PAY_MERCHANT_NAME": "Loja Demo CellCloud",
+    "PAY_REQUIRED_CONFIRMATIONS": "1"
+  },
   "assets": {
     "directory": "./dist",
     "html_handling": "none",
