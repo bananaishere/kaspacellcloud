@@ -6,7 +6,7 @@ export function frontendConfig(env=process.env){
   const communityTestnet=env.VITE_COMMUNITY_TESTNET==='true';
   const publicTestnet=!communityTestnet&&(env.VITE_PUBLIC_TESTNET==='true'||cloudflareBuild);
   const payDemo=!communityTestnet&&!publicTestnet&&env.VITE_PAY_DEMO==='true';
-  const payCheckout=env.VITE_PAY_CHECKOUT==='true';
+  const payCheckout=!communityTestnet&&(publicTestnet||env.VITE_PAY_CHECKOUT==='true');
   if(communityTestnet&&privateLocalTestnetPreview)throw Error('COMMUNITY_AND_PRIVATE_PREVIEW_ARE_SEPARATE');
   if(publicTestnet&&privateLocalTestnetPreview)throw Error('PUBLIC_AND_LOCAL_PREVIEW_ARE_SEPARATE');
   if(privateLocalTestnetPreview&&env.VITE_VIEWER_URL&&env.VITE_VIEWER_URL!=='http://{site}.viewer.localhost:5192')throw Error('PRIVATE_LOCAL_VIEWER_TEMPLATE_REQUIRED');
