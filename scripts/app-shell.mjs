@@ -19,6 +19,7 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,pay
   if(payDemo||payCheckout){
     const paySection='<section class="page" data-section="pay"><div class="page-heading"><div><h1 data-i18n="payTitle" data-en="KaspaCell Pay">KaspaCell Pay</h1><p data-i18n="payDescription" data-en="Direct Testnet-10 checkout. The buyer pays the merchant directly.">Checkout direto em Testnet-10. O comprador paga diretamente ao comerciante.</p></div><span class="status-badge">'+(payDemo?'DEMO LOCAL':'CHECKOUT')+'</span></div><div id="operations-pay"></div></section>';
     html=replaceOnce(html,'<section class="page" data-section="guide">',paySection+'<section class="page" data-section="guide">');
+    html=replaceOnce(html,'<footer class="main-footer"><span>Kaspa CellCloud</span>','<footer class="main-footer"><span>Kaspa CellCloud</span><a class="app-link" href="/merchant" data-en="Receive payments">Receber pagamentos</a>');
   }
   html=html.replace('CELLCLOUD / APPLICATIONS','CELLCLOUD / LIBRARY');
   html=replaceOnce(html,'<span class="preview-pill">DESIGN PREVIEW</span>','<span class="preview-pill">PILOT / TESTNET-10</span>');
