@@ -12,7 +12,7 @@ const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].ma
 const runtimeConfig=frontendConfig();
 const out=(...parts)=>path.join(root,runtimeConfig.communityTestnet?'operators/dist':'dist',...parts);
 const publicRoutes=['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'];
-if(runtimeConfig.payDemo)publicRoutes.push('pay');
+if(runtimeConfig.payDemo||runtimeConfig.payCheckout)publicRoutes.push('pay');
 await fs.mkdir(out(''),{recursive:true});
 await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src/main.jsx']:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:out(''),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
 if(!runtimeConfig.communityTestnet){
