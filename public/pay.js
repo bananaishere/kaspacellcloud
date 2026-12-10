@@ -31,5 +31,22 @@
     open(sessionId, button.getAttribute('data-target'));
   });
 
+  // The checkout posts this to its opener when the payment is confirmed.
+  // Relay it as a DOM event and as an optional callback.
+  window.addEventListener('message', function (event) {
+    if (event.origin !== origin) return;
+    var data = event.data;
+    if (!data || data.type !== 'kaspacell-pay:confirmed') return;
+    var session = data.session || {};
+    var detail = {sessionId: session.id || null, session: session};
+    try {
+      document.dispatchEvent(new CustomEvent('kaspacell-pay:confirmed', {detail: detail}));
+    } catch {}
+    var callback = window.KaspaCellPay && window.KaspaCellPay.onConfirmed;
+    if (typeof callback === 'function') {
+      try { callback(detail); } catch (error) { setTimeout(function () { throw error; }, 0); }
+    }
+  });
+
   window.KaspaCellPay = {open: open, checkoutUrl: checkoutUrl};
 })();
