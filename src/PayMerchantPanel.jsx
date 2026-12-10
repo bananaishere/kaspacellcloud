@@ -264,6 +264,31 @@ export function PayMerchantPanel({wallet, connection}) {
     <p className="muted"><a className="app-link" href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PAY_API.md" target="_blank" rel="noopener noreferrer">{t('Guia da API e webhooks', 'API and webhooks guide')} ↗</a></p>
   </section>;
 
+  const modes = <section className="surface workspace-panel">
+    <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">⇄</span></span><h2>{t('Duas formas de usar', 'Two ways to use it')}</h2></div>
+    <div className="pay-control-grid">
+      <div className="pay-control recommended">
+        <h3>{t('Loja online ou app · recomendado', 'Online store or app · recommended')}</h3>
+        <p>{t('Integras a API uma vez. Em cada compra, o servidor da tua loja cria uma sessão automaticamente. Não precisas de voltar ao painel.', 'Integrate the API once. On every purchase, your store server creates a session automatically. You do not need to come back to the panel.')}</p>
+        <ul>
+          <li>{t('A chave de API fica no servidor da loja.', 'The API key stays on the store server.')}</li>
+          <li>{t('O webhook confirma a encomenda.', 'The webhook confirms the order.')}</li>
+          <li>{t('O comprador paga diretamente à tua carteira.', 'The buyer pays your wallet directly.')}</li>
+        </ul>
+      </div>
+      <div className="pay-control">
+        <h3>{t('Venda pontual · link manual', 'One-off sale · manual link')}</h3>
+        <p>{t('Para WhatsApp, email, uma feira ou uma venda única. Criar um link aqui não é o fluxo normal de uma loja com muitos pedidos.', 'For WhatsApp, email, a fair or a one-off sale. Creating a link here is not the normal flow for a store with many orders.')}</p>
+        <ul>
+          <li>{t('Crias um link e envias ao comprador.', 'Create a link and send it to the buyer.')}</li>
+          <li>{t('O link expira ao fim de 30 minutos.', 'The link expires after 30 minutes.')}</li>
+          <li>{t('A entrega é libertada depois da confirmação.', 'Delivery is released after confirmation.')}</li>
+        </ul>
+      </div>
+    </div>
+    <p className="pay-note">{t('Se tens uma loja com muitos pedidos, usa a API. O painel serve para configurar, testar e acompanhar pagamentos — não para criar um link por cada cliente.', 'If you have a store with many orders, use the API. The panel is for setup, testing and monitoring payments — not for creating a link for every customer.')}</p>
+  </section>;
+
   const control = <section className="surface workspace-panel">
     <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◉</span></span><h2>{t('Controlo e privacidade', 'Control and privacy')}</h2></div>
     <div className="pay-control-grid">
@@ -308,6 +333,7 @@ export function PayMerchantPanel({wallet, connection}) {
       <div className="deploy-workspace-grid">
         <div className="deploy-file-column">
           {header}
+          {modes}
           <section className="surface workspace-panel">
             <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('Entrar como comerciante', 'Merchant sign in')}</h2></div>
             {wallet ? <>
@@ -343,6 +369,7 @@ export function PayMerchantPanel({wallet, connection}) {
     <div className="deploy-workspace-grid">
       <div className="deploy-file-column">
         {header}
+        {modes}
         {control}
         {faq}
 
@@ -363,7 +390,8 @@ export function PayMerchantPanel({wallet, connection}) {
         </section>
 
         <section className="surface workspace-panel">
-          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▤</span></span><h2>{t('Novo link de pagamento', 'New payment link')}</h2></div>
+          <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">▤</span></span><h2>{t('Link manual (venda pontual)', 'Manual link (one-off sale)')}</h2></div>
+          <p className="muted">{t('Para lojas online, usa a API: cada compra cria a sessão automaticamente. Usa este formulário apenas para vendas pontuais.', 'For online stores, use the API: every purchase creates the session automatically. Use this form only for one-off sales.')}</p>
           <form className="version-form" onSubmit={createLink}>
             <label>{t('O que estás a vender', 'What are you selling')}<input value={form.description} maxLength={200} onChange={event => field('description', event.target.value)} placeholder={t('Ex.: Template CellCloud', 'E.g. CellCloud template')} required/></label>
             <label>{t('Preço em tKAS', 'Price in tKAS')}<input value={form.amount} inputMode="decimal" onChange={event => field('amount', event.target.value)} required/></label>
