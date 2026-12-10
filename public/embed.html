@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>KaspaCell Pay · checkout</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/concept.css">
+<link rel="stylesheet" href="/operations.css">
+<style>
+  html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink)}
+  body{padding:0;overflow-x:hidden}
+  #root{min-height:100vh}
+  .embed-shell{padding:10px;max-width:760px;margin:0 auto}
+  .embed-shell .workspace-layout{gap:12px}
+  .embed-shell .surface{padding:18px}
+  .embed-shell .deploy-workspace-grid{gap:12px}
+  .embed-shell .pay-product-row{margin-top:10px}
+  .embed-picker-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#07110ee6;backdrop-filter:blur(6px)}
+  .embed-picker{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:0 30px 100px #0008}
+  .embed-picker h2{font-size:24px;line-height:1.2;margin:10px 0 8px}
+  .embed-picker p{margin:0 0 16px;color:var(--muted);font-size:12px;line-height:1.8}
+  .embed-picker-close{position:absolute;right:12px;top:12px;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);font-size:18px}
+  .embed-wallet-option{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:13px 14px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:var(--ink);text-align:left}
+  .embed-wallet-option:hover{border-color:var(--teal)}
+  .embed-wallet-option:disabled{opacity:.5;cursor:not-allowed}
+  .embed-wallet-option strong{display:block;font-size:12px}
+  .embed-wallet-option small{color:var(--muted);font-size:10px}
+  .embed-wallet-symbol{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;color:var(--teal);font-size:17px}
+  .embed-picker-empty,.embed-picker-error{padding:12px;border:1px solid var(--line);border-radius:8px;margin:12px 0 0}
+  .embed-picker-error{color:#e7ab90;border-color:#673b36}
+  @media(max-width:520px){.embed-shell{padding:6px}.embed-shell .surface{padding:15px}.embed-picker{padding:22px}}
+</style>
+</head>
+<body class="functional-app">
+<div id="root"></div>
+<script type="module" src="/embed.js"></script>
+</body>
+</html>

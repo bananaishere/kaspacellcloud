@@ -16,6 +16,9 @@ const publicRoutes=['overview','nodes','deploy','applications','apps','vaults','
 if(runtimeConfig.payDemo||runtimeConfig.payCheckout)publicRoutes.push('pay');
 await fs.mkdir(out(''),{recursive:true});
 await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src/main.jsx']:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:out(''),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
+if(runtimeConfig.payDemo||runtimeConfig.payCheckout){
+ await build({absWorkingDir:root,entryPoints:['src/embed.jsx'],bundle:true,outfile:out('embed.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
+}
 if(!runtimeConfig.communityTestnet){
  await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:out('vault.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
  await build({absWorkingDir:root,entryPoints:['src/peer-worker.js'],bundle:true,outdir:out(''),format:'esm',minify:true});
