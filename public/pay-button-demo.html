@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teste do botão KaspaCell Pay</title>
 <style>
-  :root{color-scheme:dark;--bg:#0f1412;--surface:#18201d;--line:#304039;--ink:#edf3ef;--muted:#a8b8b1;--teal:#72d3c2;--teal-ink:#062019;--danger:#ff9b8f}
+  :root{color-scheme:dark;--canvas:#171919;--surface:#202323;--surface2:#282d2c;--line:#343b39;--ink:#edeee8;--muted:#9baba8;--teal:#6fc7ba;--strong:#0e2620;--danger:#e7ab90;--radius:12px}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#17342d 0,transparent 45%),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-  main{width:min(760px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,42px);box-shadow:0 24px 80px #0008}
-  .eyebrow{color:var(--teal);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-  h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.03em}
-  p{color:var(--muted);margin:0 0 18px}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#1d302b 0,transparent 45%),var(--canvas);color:var(--ink);font:14px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace}
+  main{width:min(760px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(22px,5vw,42px);box-shadow:0 24px 80px #0008}
+  .eyebrow{color:var(--teal);font-size:11px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:14px 0 14px;letter-spacing:-1.5px;font-weight:550}
+  p{color:var(--muted);margin:0 0 18px;font-size:13px}
   strong{color:var(--ink)}
-  ol{color:var(--muted);padding-left:22px;margin:0 0 24px}
+  ol{color:var(--muted);padding-left:22px;margin:0 0 24px;font-size:13px}
   li{margin:6px 0}
-  label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px}
-  input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#0d1210;color:var(--ink);font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:8px}
+  input{width:100%;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--canvas);color:var(--ink);font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
   input:focus{outline:2px solid var(--teal);outline-offset:1px}
   .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-  a.button,button.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-  button.primary{background:var(--teal);border-color:var(--teal);color:var(--teal-ink)}
+  a.button,button.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:45px;padding:0 18px;border-radius:var(--radius);border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:650;text-decoration:none;cursor:pointer}
+  button.primary{background:var(--teal);border-color:var(--teal);color:var(--strong)}
   button:disabled{opacity:.45;cursor:not-allowed}
-  .status{margin-top:22px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#0d1210;font-size:14px;color:var(--muted);min-height:52px;white-space:pre-wrap;overflow-wrap:anywhere}
-  .status.ok{color:var(--teal);border-color:#2c665b}
+  .status{margin-top:22px;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--canvas);font-size:12px;color:var(--muted);min-height:52px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .status.ok{color:var(--teal);border-color:#3c7d70}
   .status.error{color:var(--danger);border-color:#673b36}
-  .meta{display:grid;gap:8px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .meta{display:grid;gap:8px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
   code{color:var(--ink);overflow-wrap:anywhere}
-  .hint{font-size:13px;margin-top:12px}
-  footer{margin-top:26px;font-size:12px;color:#7e8f88}
+  .hint{font-size:11px;margin-top:12px}
+  footer{margin-top:26px;font-size:10px;color:var(--muted);letter-spacing:.3px}
 </style>
 </head>
 <body>

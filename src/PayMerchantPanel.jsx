@@ -264,6 +264,31 @@ export function PayMerchantPanel({wallet, connection}) {
     <p className="muted"><a className="app-link" href="https://github.com/bananaishere/kaspacellcloud/blob/main/docs/PAY_API.md" target="_blank" rel="noopener noreferrer">{t('Guia da API e webhooks', 'API and webhooks guide')} ↗</a></p>
   </section>;
 
+  const control = <section className="surface workspace-panel">
+    <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◉</span></span><h2>{t('Controlo e privacidade', 'Control and privacy')}</h2></div>
+    <div className="pay-control-grid">
+      <div className="pay-control">
+        <h3>{t('Tu controlas', 'You control')}</h3>
+        <ul>
+          <li>{t('O preço, a descrição e a referência.', 'The price, description and reference.')}</li>
+          <li>{t('A carteira que recebe os pagamentos.', 'The wallet that receives payments.')}</li>
+          <li>{t('A entrega e os reembolsos.', 'Delivery and refunds.')}</li>
+          <li>{t('A chave de API e o segredo do webhook.', 'The API key and webhook secret.')}</li>
+        </ul>
+      </div>
+      <div className="pay-control">
+        <h3>{t('A KaspaCell não controla', 'KaspaCell does not control')}</h3>
+        <ul>
+          <li>{t('Os teus fundos ou a tua carteira.', 'Your funds or your wallet.')}</li>
+          <li>{t('As chaves privadas ou a seed.', 'Private keys or seed.')}</li>
+          <li>{t('Reembolsos ou estornos.', 'Refunds or reversals.')}</li>
+          <li>{t('A rede Kaspa ou a blockchain.', 'The Kaspa network or the blockchain.')}</li>
+        </ul>
+      </div>
+    </div>
+    <p className="pay-note">{t('O comprador não cria conta nem dá email. A KaspaCell guarda os dados da sessão: valor, referência, descrição, entrega e TxID. A transação é pública na blockchain. Evita dados pessoais na descrição ou na entrega; para conteúdo privado, usa link ou redirect para a tua própria página.', 'The buyer creates no account and gives no email. KaspaCell stores the session data: amount, reference, description, delivery and TxID. The transaction is public on the blockchain. Avoid personal data in the description or delivery; for private content, use a link or redirect to your own page.')}</p>
+  </section>;
+
   if (!merchant) {
     return <div className="workspace-layout">
       <div className="deploy-workspace-grid">
@@ -293,6 +318,7 @@ export function PayMerchantPanel({wallet, connection}) {
             <p>{t('A assinatura prova que controlas a carteira, sem revelar a chave privada. A KaspaCell nunca pede a seed nem a chave privada.', 'The signature proves you control the wallet without revealing the private key. KaspaCell never asks for your seed or private key.')}</p>
             <p className="muted">{t('A KaspaCell não é uma loja nem um intermediário de pagamentos. É uma camada de checkout e verificação.', 'KaspaCell is not a store or a payment intermediary. It is a checkout and verification layer.')}</p>
           </section>
+          {control}
         </div>
       </div>
     </div>;
@@ -302,6 +328,7 @@ export function PayMerchantPanel({wallet, connection}) {
     <div className="deploy-workspace-grid">
       <div className="deploy-file-column">
         {header}
+        {control}
 
         <section className="surface workspace-panel">
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('A tua conta', 'Your account')}</h2></div>
