@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PayPanel } from './PayPanel.jsx';
 import { WalletConnection, detectWallets } from './wallets.js';
