@@ -289,6 +289,20 @@ export function PayMerchantPanel({wallet, connection}) {
     <p className="pay-note">{t('O comprador não cria conta nem dá email. A KaspaCell guarda os dados da sessão: valor, referência, descrição, entrega e TxID. A transação é pública na blockchain. Evita dados pessoais na descrição ou na entrega; para conteúdo privado, usa link ou redirect para a tua própria página.', 'The buyer creates no account and gives no email. KaspaCell stores the session data: amount, reference, description, delivery and TxID. The transaction is public on the blockchain. Avoid personal data in the description or delivery; for private content, use a link or redirect to your own page.')}</p>
   </section>;
 
+  const faq = <section className="surface workspace-panel">
+    <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">?</span></span><h2>{t('Perguntas frequentes', 'Frequently asked questions')}</h2></div>
+    <div className="pay-faq">
+      <details><summary>{t('A KaspaCell guarda o meu dinheiro?', 'Does KaspaCell hold my money?')}</summary><p>{t('Não. O comprador paga diretamente para a tua carteira. A KaspaCell só verifica a transação e liberta a entrega.', 'No. The buyer pays your wallet directly. KaspaCell only verifies the transaction and releases the delivery.')}</p></details>
+      <details><summary>{t('Preciso de criar uma loja na KaspaCell?', 'Do I need to create a store on KaspaCell?')}</summary><p>{t('Não. Podes usar um link, o botão pay.js ou a API diretamente na tua loja. O catálogo da KaspaCell é opcional.', 'No. You can use a link, the pay.js button or the API directly in your store. The KaspaCell catalog is optional.')}</p></details>
+      <details><summary>{t('O comprador precisa de conta?', 'Does the buyer need an account?')}</summary><p>{t('Não. Liga uma carteira Kaspa, revê o valor e paga. Não pedimos email, nome ou dados de cartão.', 'No. Connect a Kaspa wallet, review the amount and pay. We do not ask for email, name or card details.')}</p></details>
+      <details><summary>{t('Como sei que o pagamento foi confirmado?', 'How do I know the payment was confirmed?')}</summary><p>{t('No painel, no webhook da tua loja e no evento do botão. O webhook é a confirmação fiável para o servidor.', 'In the panel, in your store webhook and in the button event. The webhook is the reliable server-side confirmation.')}</p></details>
+      <details><summary>{t('Posso fazer reembolsos?', 'Can I issue refunds?')}</summary><p>{t('Sim, mas tens de enviar o reembolso da tua carteira. A KaspaCell não move fundos e não pode estornar pagamentos.', 'Yes, but you must send the refund from your wallet. KaspaCell does not move funds and cannot reverse payments.')}</p></details>
+      <details><summary>{t('Quanto custa?', 'How much does it cost?')}</summary><p>{t('A KaspaCell não cobra comissão neste piloto. O comprador paga a taxa de rede da transação Kaspa.', 'KaspaCell charges no commission in this pilot. The buyer pays the Kaspa network fee.')}</p></details>
+      <details><summary>{t('Que dados ficam guardados?', 'What data is stored?')}</summary><p>{t('O valor, a referência, a descrição, a entrega e o TxID da sessão. A transação é pública na blockchain. Evita dados pessoais na descrição ou na entrega.', 'The amount, reference, description, delivery and session TxID. The transaction is public on the blockchain. Avoid personal data in the description or delivery.')}</p></details>
+      <details><summary>{t('Isto já funciona em mainnet?', 'Does this work on mainnet?')}</summary><p>{t('Ainda não. Este piloto é só Testnet-10. Mainnet exige auditoria, revisão legal e revisão de custódia.', 'Not yet. This pilot is Testnet-10 only. Mainnet requires audit, legal review and custody review.')}</p></details>
+    </div>
+  </section>;
+
   if (!merchant) {
     return <div className="workspace-layout">
       <div className="deploy-workspace-grid">
@@ -319,6 +333,7 @@ export function PayMerchantPanel({wallet, connection}) {
             <p className="muted">{t('A KaspaCell não é uma loja nem um intermediário de pagamentos. É uma camada de checkout e verificação.', 'KaspaCell is not a store or a payment intermediary. It is a checkout and verification layer.')}</p>
           </section>
           {control}
+          {faq}
         </div>
       </div>
     </div>;
@@ -329,6 +344,7 @@ export function PayMerchantPanel({wallet, connection}) {
       <div className="deploy-file-column">
         {header}
         {control}
+        {faq}
 
         <section className="surface workspace-panel">
           <div className="workspace-title"><span className="node-setup-symbol"><span aria-hidden="true">◈</span></span><h2>{t('A tua conta', 'Your account')}</h2></div>
@@ -369,6 +385,7 @@ export function PayMerchantPanel({wallet, connection}) {
           <div className="publication-actions">
             <button className="primary" type="button" onClick={() => copy('link', merchantLink)}>{copied === 'link' ? t('Copiado', 'Copied') : t('Copiar link', 'Copy link')}</button>
             <a className="app-link" href={merchantLink} target="_blank" rel="noopener noreferrer">{t('Abrir checkout', 'Open checkout')} →</a>
+            <a className="app-link" href={'/pay-button-demo.html?session=' + created.id} target="_blank" rel="noopener noreferrer">{t('Testar numa página externa', 'Test on an external page')} ↗</a>
           </div>
           <details className="pay-manual"><summary>{t('Mostrar botão para a loja', 'Show store button')}</summary>
             <p className="muted">{t('Cola este código na tua loja. O botão abre o checkout num popup.', 'Paste this code into your store. The button opens the checkout in a popup.')}</p>

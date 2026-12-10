@@ -606,6 +606,10 @@ html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backd
 .pay-control ul{margin:0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.8}
 .pay-control li+li{margin-top:5px}
 .pay-note{border-left:2px solid var(--teal);padding:10px 0 10px 12px;color:var(--muted);font-size:11px;line-height:1.8;margin:16px 0 0}
+.pay-faq{display:grid;gap:8px;margin-top:16px}
+.pay-faq details{border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas);padding:0}
+.pay-faq summary{cursor:pointer;padding:14px 16px;font-size:12px;color:var(--ink)}
+.pay-faq p{padding:0 16px 14px;margin:0;color:var(--muted);font-size:11px;line-height:1.8}
 @media(max-width:720px){.pay-control-grid{grid-template-columns:1fr}}
 .pay-merchant-list{display:grid;gap:10px;margin-top:14px}
 .pay-merchant-list .publication-entry{border-bottom:1px solid var(--line);padding:10px 0}
