@@ -602,7 +602,9 @@ html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backd
 .pay-steps li:before{counter-increment:pay-step;content:counter(pay-step);position:absolute;left:14px;top:14px;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--teal);color:var(--teal);border-radius:50%;font:10px/1 ui-monospace,monospace}
 .pay-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .pay-control{border:1px solid var(--line);background:var(--canvas);border-radius:var(--radius);padding:16px}
+.pay-control.recommended{border-color:var(--teal)}
 .pay-control h3{font-size:12px;margin:0 0 10px;color:var(--teal)}
+.pay-control p{margin:0 0 10px;color:var(--muted);font-size:11px;line-height:1.8}
 .pay-control ul{margin:0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.8}
 .pay-control li+li{margin-top:5px}
 .pay-note{border-left:2px solid var(--teal);padding:10px 0 10px 12px;color:var(--muted);font-size:11px;line-height:1.8;margin:16px 0 0}

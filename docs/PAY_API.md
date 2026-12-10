@@ -7,6 +7,17 @@ entrega.
 
 Testnet-10. Mainnet desativada.
 
+## Duas formas de usar
+
+- **Loja online ou app:** integras a API uma vez. O servidor da loja cria uma
+  sessão por cada encomenda, redireciona o comprador para o checkout e recebe um
+  webhook quando o pagamento confirma. Não é preciso criar links à mão.
+- **Venda pontual:** crias um link manual no painel `/merchant` para WhatsApp,
+  email ou uma venda única. O link expira ao fim de 30 minutos.
+
+O painel serve para configurar, testar e acompanhar. Numa loja com muitos
+pedidos, o fluxo normal é automático pela API.
+
 ## Começar sem código
 
 1. Abre `https://kaspacell.cloud/merchant`.
