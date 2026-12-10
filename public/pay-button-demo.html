@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do botão KaspaCell Pay</title>
+<style>
+  :root{color-scheme:dark;--bg:#0f1412;--surface:#18201d;--line:#304039;--ink:#edf3ef;--muted:#a8b8b1;--teal:#72d3c2;--teal-ink:#062019;--danger:#ff9b8f}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#17342d 0,transparent 45%),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{width:min(760px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,42px);box-shadow:0 24px 80px #0008}
+  .eyebrow{color:var(--teal);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.03em}
+  p{color:var(--muted);margin:0 0 18px}
+  strong{color:var(--ink)}
+  ol{color:var(--muted);padding-left:22px;margin:0 0 24px}
+  li{margin:6px 0}
+  label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px}
+  input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#0d1210;color:var(--ink);font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  input:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+  a.button,button.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+  button.primary{background:var(--teal);border-color:var(--teal);color:var(--teal-ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .status{margin-top:22px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#0d1210;font-size:14px;color:var(--muted);min-height:52px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .status.ok{color:var(--teal);border-color:#2c665b}
+  .status.error{color:var(--danger);border-color:#673b36}
+  .meta{display:grid;gap:8px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  code{color:var(--ink);overflow-wrap:anywhere}
+  .hint{font-size:13px;margin-top:12px}
+  footer{margin-top:26px;font-size:12px;color:#7e8f88}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">KaspaCell Pay · Testnet-10</div>
+  <h1>Teste do botão</h1>
+  <p>Esta página não cria sessões nem guarda chaves. Serve para confirmar que o <strong>pay.js</strong> de produção abre o checkout a partir de outra página.</p>
+
+  <ol>
+    <li>Cria um link de pagamento em <strong>kaspacell.cloud/merchant</strong>.</li>
+    <li>Cola o ID da sessão abaixo.</li>
+    <li>Clica em <strong>Pagar com Kaspa</strong> e confirma na carteira.</li>
+  </ol>
+
+  <label for="session">ID da sessão</label>
+  <input id="session" placeholder="pay_..." autocomplete="off" spellcheck="false">
+  <p class="hint">O link criado no painel expira em 30 minutos. Cria um novo se já tiver passado esse tempo.</p>
+
+  <div class="actions">
+    <button class="button primary" id="pay" type="button" data-kaspacell-pay="" disabled>Pagar com Kaspa</button>
+    <a class="button" id="open" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Abrir checkout</a>
+    <a class="button" href="https://kaspacell.cloud/merchant" target="_blank" rel="noopener noreferrer">Abrir painel</a>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite">A carregar o pay.js…</div>
+
+  <div class="meta">
+    <span>Botão: <code>&lt;button data-kaspacell-pay="pay_..."&gt;</code></span>
+    <span>Script: <code>https://kaspacell.cloud/pay.js</code></span>
+  </div>
+
+  <footer>KaspaCell não guarda fundos. O comprador paga diretamente ao comerciante.</footer>
+</main>
+
+<script src="https://kaspacell.cloud/pay.js" defer></script>
+<script>
+(function () {
+  var pattern = /^pay_[a-f0-9]{24}$/;
+  var input = document.getElementById('session');
+  var pay = document.getElementById('pay');
+  var open = document.getElementById('open');
+  var status = document.getElementById('status');
+  var last = '';
+
+  function setStatus(text, kind) {
+    status.textContent = text;
+    status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function update() {
+    var id = input.value.trim().toLowerCase();
+    last = id;
+    var valid = pattern.test(id);
+    pay.disabled = !valid;
+    pay.setAttribute('data-kaspacell-pay', valid ? id : '');
+    open.href = valid ? 'https://kaspacell.cloud/checkout/' + encodeURIComponent(id) : '#';
+    open.setAttribute('aria-disabled', valid ? 'false' : 'true');
+    if (!id) return setStatus('Cola um ID de sessão para ativar o botão.');
+    if (!valid) return setStatus('ID inválido. Tem de ser pay_ seguido de 24 caracteres hexadecimais.', 'error');
+    setStatus('Pronto. Clica em Pagar com Kaspa para abrir o checkout.', 'ok');
+  }
+
+  input.addEventListener('input', update);
+  input.addEventListener('change', update);
+
+  window.addEventListener('load', function () {
+    var params = new URLSearchParams(location.search);
+    var fromUrl = params.get('session');
+    if (fromUrl) input.value = fromUrl;
+    if (window.KaspaCellPay && typeof window.KaspaCellPay.open === 'function') {
+      setStatus('pay.js carregado. Cola o ID da sessão.', 'ok');
+    } else {
+      setStatus('O pay.js não carregou. Verifica a ligação à internet e recarrega a página.', 'error');
+    }
+    update();
+  });
+
+  document.addEventListener('kaspacell-pay:confirmed', function (event) {
+    var session = event.detail && event.detail.session || {};
+    setStatus('Pagamento confirmado. Evento recebido pelo SDK.\nSessão: ' + (event.detail.sessionId || '—') + '\nTxID: ' + (session.txid || '—'), 'ok');
+  });
+})();
+</script>
+</body>
+</html>
