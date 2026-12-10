@@ -240,7 +240,12 @@ export default {
       return new Response(null, { status: 404 });
     }
     if (url.pathname === '/api/pay' || url.pathname.startsWith('/api/pay/')) return servePayApi(request, env, url, ctx);
-    if (url.pathname === '/checkout' || url.pathname.startsWith('/checkout/') || url.pathname === '/merchant' || url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
+    if (url.pathname === '/checkout' || url.pathname.startsWith('/checkout/')) {
+      const embed = url.searchParams.get('embed') === '1';
+      const shell = await env.ASSETS.fetch(new URL(embed ? '/embed.html' : PAY_SHELL_PATH, request.url));
+      return new Response(shell.body, {status: shell.status, headers: {...Object.fromEntries(shell.headers), 'Cache-Control': 'no-store'}});
+    }
+    if (url.pathname === '/merchant' || url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
       const shell = await env.ASSETS.fetch(new URL(PAY_SHELL_PATH, request.url));
       return new Response(shell.body, {status: shell.status, headers: {...Object.fromEntries(shell.headers), 'Cache-Control': 'no-store'}});
     }
