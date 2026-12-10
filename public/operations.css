@@ -597,6 +597,16 @@ html[data-theme="light"] .operations :is(.peer-checkout,.checkout-dialog)::backd
 .pay-status span{color:var(--muted);font:10px/1.5 ui-monospace,Consolas,monospace}
 .pay-manual{margin-top:14px}
 .pay-manual form{display:grid;gap:10px;margin-top:12px}
+.pay-steps{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none;counter-reset:pay-step}
+.pay-steps li{position:relative;padding:14px 16px 14px 52px;border:1px solid var(--line);background:var(--canvas);border-radius:var(--radius);color:var(--muted);font-size:12px;line-height:1.7}
+.pay-steps li:before{counter-increment:pay-step;content:counter(pay-step);position:absolute;left:14px;top:14px;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--teal);color:var(--teal);border-radius:50%;font:10px/1 ui-monospace,monospace}
+.pay-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.pay-control{border:1px solid var(--line);background:var(--canvas);border-radius:var(--radius);padding:16px}
+.pay-control h3{font-size:12px;margin:0 0 10px;color:var(--teal)}
+.pay-control ul{margin:0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.8}
+.pay-control li+li{margin-top:5px}
+.pay-note{border-left:2px solid var(--teal);padding:10px 0 10px 12px;color:var(--muted);font-size:11px;line-height:1.8;margin:16px 0 0}
+@media(max-width:720px){.pay-control-grid{grid-template-columns:1fr}}
 .pay-merchant-list{display:grid;gap:10px;margin-top:14px}
 .pay-merchant-list .publication-entry{border-bottom:1px solid var(--line);padding:10px 0}
 .pay-merchant-list p{color:var(--muted);font-size:11px}
