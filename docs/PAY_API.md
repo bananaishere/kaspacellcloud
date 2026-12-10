@@ -175,6 +175,23 @@ O script abre o checkout num popup. Também se pode usar um link direto:
 O SDK não cria sessões, não guarda chaves e não assina transações. Só abre a
 página de checkout.
 
+Quando o pagamento fica `confirmed`, o checkout avisa a página que o abriu. A
+loja pode ouvir o evento ou definir um callback:
+
+```js
+window.KaspaCellPay.onConfirmed = ({sessionId, session}) => {
+  console.log('Pago:', sessionId, session.txid);
+};
+
+document.addEventListener('kaspacell-pay:confirmed', event => {
+  console.log('Pago:', event.detail.sessionId);
+});
+```
+
+O evento serve para atualizar a interface. O webhook continua a ser a forma
+fiável de confirmar no servidor. Uma página que só use o evento no browser não
+deve libertar bens sem uma verificação própria.
+
 ## 6. Segurança
 
 - A chave de API e o segredo do webhook ficam apenas no backend da loja.

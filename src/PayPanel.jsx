@@ -468,6 +468,13 @@ function SessionCheckout({wallet, connection, sessionId}) {
     return () => clearInterval(timer);
   }, [session?.id, session?.status]);
 
+  useEffect(() => {
+    if (session?.status !== 'confirmed' || !window.opener) return;
+    try {
+      window.opener.postMessage({type: 'kaspacell-pay:confirmed', session}, '*');
+    } catch {}
+  }, [session?.id, session?.status]);
+
   async function bind(txid) {
     const value = await sessionApi('/sessions/' + sessionId + '/tx', {method: 'POST', body: JSON.stringify({txid})});
     setSession(value);
