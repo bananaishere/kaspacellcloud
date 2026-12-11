@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>KaspaCell Pay · checkout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/concept.css">
 <link rel="stylesheet" href="/operations.css">
@@ -13,10 +16,12 @@
   body{padding:0;overflow-x:hidden}
   #root{min-height:100vh}
   .embed-shell{padding:10px;max-width:760px;margin:0 auto}
+  .embed-shell.operations{font-family:var(--embed-font,ui-monospace,monospace)}
   .embed-shell .workspace-layout{gap:12px}
   .embed-shell .surface{padding:18px}
   .embed-shell .deploy-workspace-grid{gap:12px}
   .embed-shell .pay-product-row{margin-top:10px}
+  .embed-shell a[href^="/api/pay/delivery/"]{display:none}
   .embed-picker-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#07110ee6;backdrop-filter:blur(6px)}
   .embed-picker{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:0 30px 100px #0008}
   .embed-picker h2{font-size:24px;line-height:1.2;margin:10px 0 8px}
@@ -32,6 +37,31 @@
   .embed-picker-error{color:#e7ab90;border-color:#673b36}
   @media(max-width:520px){.embed-shell{padding:6px}.embed-shell .surface{padding:15px}.embed-picker{padding:22px}}
 </style>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var variables = {
+    bg: '--canvas',
+    surface: '--surface',
+    surface2: '--surface2',
+    line: '--line',
+    ink: '--ink',
+    muted: '--muted',
+    accent: '--teal',
+    strong: '--strong'
+  };
+  Object.keys(variables).forEach(function (key) {
+    var value = params.get(key);
+    if (value) document.documentElement.style.setProperty(variables[key], value);
+  });
+  var radius = params.get('radius');
+  if (radius) document.documentElement.style.setProperty('--radius', radius + 'px');
+  var font = params.get('font');
+  if (font) document.documentElement.style.setProperty('--embed-font', font);
+  var store = params.get('store');
+  if (store) document.title = store + ' · checkout';
+})();
+</script>
 </head>
 <body class="functional-app">
 <div id="root"></div>
