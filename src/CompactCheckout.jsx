@@ -218,11 +218,15 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
           </div>
           <strong>{session.amountTkas}</strong>
         </div>
-        {session.reference && <p className="compact-reference">Pedido {session.reference}</p>}
         <div className="compact-total">
           <span>Total</span>
           <strong>{session.amountTkas}</strong>
         </div>
+        <details className="compact-details">
+          <summary>Detalhes do pagamento</summary>
+          <p>Recebe: {short(session.merchantAddress, 16, 8)}</p>
+          <p>O pagamento é confirmado na blockchain antes da entrega.</p>
+        </details>
       </section>
 
       <section className="compact-wallet">
@@ -276,7 +280,7 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
             )}
           </button>
           <p className="compact-note">
-            Pagamento direto para {merchant}. A KaspaCell não guarda fundos.
+            Pagamento direto para {merchant}. Sem custódia.
           </p>
         </section>
       )}
