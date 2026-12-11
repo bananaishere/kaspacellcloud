@@ -240,6 +240,17 @@ export default {
       return new Response(null, { status: 404 });
     }
     if (url.pathname === '/api/pay' || url.pathname.startsWith('/api/pay/')) return servePayApi(request, env, url, ctx);
+    if (url.pathname.startsWith('/kaspa-sdk/')) {
+      const asset = await env.ASSETS.fetch(request);
+      return new Response(asset.body, {
+        status: asset.status,
+        headers: {
+          ...Object.fromEntries(asset.headers),
+          'Access-Control-Allow-Origin': '*',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
+        },
+      });
+    }
     if (url.pathname === '/checkout' || url.pathname.startsWith('/checkout/')) {
       const embed = url.searchParams.get('embed') === '1';
       const shell = await env.ASSETS.fetch(new URL(embed ? '/embed.html' : PAY_SHELL_PATH, request.url));
