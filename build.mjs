@@ -12,12 +12,13 @@ const teal = {50:'#effaf8',100:'#d9f2ed',200:'#b3e4db',300:'#8bd5c9',400:'#6fc7b
 const slate = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map(shade => [shade, 'rgb(var(--slate-' + shade + ') / <alpha-value>)']));
 const runtimeConfig=frontendConfig();
 const out=(...parts)=>path.join(root,runtimeConfig.communityTestnet?'operators/dist':'dist',...parts);
-const publicRoutes=['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'];
+const publicRoutes=['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files','cellpay'];
 if(runtimeConfig.payDemo||runtimeConfig.payCheckout)publicRoutes.push('pay');
 await fs.mkdir(out(''),{recursive:true});
 await build({absWorkingDir:root,entryPoints:runtimeConfig.communityTestnet?['src/main.jsx']:['src/main.jsx','src/upload-worker.js'],bundle:true,outdir:out(''),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
 if(runtimeConfig.payDemo||runtimeConfig.payCheckout){
  await build({absWorkingDir:root,entryPoints:['src/embed.jsx'],bundle:true,outfile:out('embed.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
+ await build({absWorkingDir:root,entryPoints:['src/pay-sdk.js'],bundle:true,outfile:out('pay-sdk.js'),format:'iife',globalName:'CellPay',minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'},external:['/kaspa-sdk/*']});
 }
 if(!runtimeConfig.communityTestnet){
  await build({absWorkingDir:root,entryPoints:['src/vault-main.jsx'],bundle:true,outfile:out('vault.js'),minify:true,define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'empty'}});
@@ -68,7 +69,7 @@ if(!runtimeConfig.communityTestnet){
 }
 if(!runtimeConfig.communityTestnet&&process.env.WORKERS_CI==='1'){
  // Keep /files.html intact because public file links are validated against that path.
- await fs.writeFile(out('_redirects'),'/ /index.html 200\n'+['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files'].map(route=>'/'+route+' /index.html 200').join('\n')+'\n');
+ await fs.writeFile(out('_redirects'),'/ /index.html 200\n'+['overview','nodes','deploy','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files','cellpay'].map(route=>'/'+route+' /index.html 200').join('\n')+'\n');
  const {headers}=JSON.parse(await fs.readFile(path.join(root,'cloudflare-headers.json'),'utf8'));
  const rules=headers.map(({source,headers:fields})=>[
   source==='/(.*)'?'/*':source,

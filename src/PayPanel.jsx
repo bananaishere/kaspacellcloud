@@ -94,7 +94,7 @@ async function payDirect({wallet, connection, merchantAddress, amountSompi, payl
 export function PayPanel(props) {
   const sessionId = currentSessionId();
   if (sessionId) return <SessionCheckout {...props} sessionId={sessionId}/>;
-  if (location.pathname === '/merchant' || location.pathname === '/pay/merchant') return <PayMerchantPanel {...props}/>;
+  if (location.pathname === '/merchant' || location.pathname === '/pay/merchant' || location.pathname === '/cellpay') return <PayMerchantPanel {...props}/>;
   return <StorePayPanel {...props}/>;
 }
 

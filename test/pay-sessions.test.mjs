@@ -41,8 +41,10 @@ test('pay sessions normalize amounts, references and deliveries', () => {
     delivery: {type: 'text', value: 'Thanks'},
     expiresIn: 600,
     webhookUrl: null,
+    merchantAddress: null,
   });
   assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'text', value: 'x'}, webhookUrl: 'http://example.com'}), /INVALID_WEBHOOK_URL/);
+  assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'text', value: 'x'}, merchantAddress: 'kaspa:not-testnet'}), /INVALID_MERCHANT_ADDRESS/);
   assert.throws(() => normalizeSession({amountSompi: '0', description: 'x', delivery: {type: 'text', value: 'x'}}), /INVALID_AMOUNT/);
   assert.throws(() => normalizeSession({amountSompi: '1', description: '', delivery: {type: 'text', value: 'x'}}), /INVALID_DESCRIPTION/);
   assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'link', value: 'javascript:alert(1)'}}), /INVALID_DELIVERY/);

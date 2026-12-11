@@ -34,8 +34,9 @@ export default function App({page,openRequest,onService,onWallet}) {
   const [deployEngine,setDeployEngine]=useState('peer'),[peerBusy,setPeerBusy]=useState(false);
   const [peerDestination,setPeerDestination]=useState('files');
   const publicMode=window.CELLCLOUD_CONFIG?.publicTestnet===true,privatePreview=browserOnly(window.CELLCLOUD_CONFIG),apiAvailable=Boolean(window.CELLCLOUD_CONFIG?.apiBase),payDemo=window.CELLCLOUD_CONFIG?.payDemo===true,payCheckout=window.CELLCLOUD_CONFIG?.payCheckout===true;
-  const payPage=page==='pay'&&(payDemo||payCheckout&&(location.pathname.startsWith('/checkout/')||location.pathname.startsWith('/pay/checkout/')||location.pathname==='/merchant'||location.pathname==='/pay/merchant'));
-  const directPage=privatePreview||page==='nodes'||page==='pay'||page==='applications'||page==='deploy'&&deployEngine==='peer';
+  const payPage=(page==='pay'&&(payDemo||payCheckout&&(location.pathname.startsWith('/checkout/')||location.pathname.startsWith('/pay/checkout/')||location.pathname==='/merchant'||location.pathname==='/pay/merchant')))||page==='cellpay';
+  const payMount=page==='cellpay'?document.getElementById('operations-cellpay'):document.getElementById('operations-pay');
+  const directPage=privatePreview||page==='nodes'||page==='pay'||page==='cellpay'||page==='applications'||page==='deploy'&&deployEngine==='peer';
   const directPageRef=useRef(directPage);directPageRef.current=directPage;
   const currentPage=useRef(page);currentPage.current=page;
   const activeTab=page;
@@ -215,7 +216,7 @@ export default function App({page,openRequest,onService,onWallet}) {
     </div>
     </section>:null,document.getElementById('operations-deploy-options'))}
     <PeerPanel wallet={wallet} connection={walletConnection} page={page} destination={peerDestination} deployVisible={page==='deploy'&&deployEngine==='peer'} onDeploy={showPeerDeploy} onLibrary={destination=>go(destination==='vaults'?'vaults':destination==='apps'?'applications':'apps')} onBusyChange={setPeerBusy}/>
-    {payPage&&document.getElementById('operations-pay')?createPortal(<div className="operations"><PayPanel wallet={wallet} connection={walletConnection}/></div>,document.getElementById('operations-pay')):null}
+    {payPage&&payMount?createPortal(<div className="operations"><PayPanel wallet={wallet} connection={walletConnection}/></div>,payMount):null}
     {createPortal(<div className="operations">        {/* DEPLOY TAB */}
         {activeTab === 'deploy' && deployEngine==='lab' && (
           <div className="max-w-3xl mx-auto space-y-8">

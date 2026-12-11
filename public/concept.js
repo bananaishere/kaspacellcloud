@@ -1,7 +1,7 @@
 (()=>{
   'use strict';
   const $=selector=>document.querySelector(selector),all=selector=>[...document.querySelectorAll(selector)],base=(window.CELLCLOUD_CONFIG?.apiBase||'').replace(/\/$/,'');
-  const routePages=new Set(['home','overview','nodes','deploy','pay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation']);
+  const routePages=new Set(['home','overview','nodes','deploy','pay','cellpay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation']);
   const routeAliases={kasorbit:'orbit',kasmail:'applications',wallet:'apps',files:'applications'};
   const routePage=()=>{const clean=value=>String(value||'').replace(/^\/+|\/+$/g,'').replace(/^#/,'');const path=clean(location.pathname),hash=clean(location.hash),page=routePages.has(path)?path:path.startsWith('pay/')||path.startsWith('checkout/')||path==='merchant'||path.startsWith('merchant/')?'pay':routeAliases[path]||(routePages.has(hash)?hash:routeAliases[hash]);return page||(window.CELLCLOUD_APP_MODE?'home':'overview');};
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}},save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};

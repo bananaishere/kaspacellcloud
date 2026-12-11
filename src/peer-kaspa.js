@@ -1,7 +1,7 @@
 import {DirectKaspaClient} from '../protocol/kaspa-client.js';
 let loading;
 async function loadSdk(){
- if(!loading)loading=(async()=>{const sdk=await import('/kaspa-sdk/kaspa.js');await sdk.default();sdk.initConsolePanicHook();return sdk;})().catch(error=>{loading=null;throw error;});
+ if(!loading)loading=(async()=>{const url=globalThis.CELLCLOUD_KASPA_SDK_URL||'/kaspa-sdk/kaspa.js';const sdk=await import(url);await sdk.default();sdk.initConsolePanicHook();return sdk;})().catch(error=>{loading=null;throw error;});
  return loading;
 }
 // SDK 2.1.0 workflow-core persistent timers require a real Window. Do not run
