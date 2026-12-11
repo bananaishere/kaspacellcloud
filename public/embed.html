@@ -60,8 +60,17 @@
   if (font) document.documentElement.style.setProperty('--embed-font', font);
   var store = params.get('store');
   if (store) document.title = store + ' · checkout';
+  if (params.get('simple') === '1') document.documentElement.classList.add('embed-simple');
 })();
 </script>
+<style>
+  html.embed-simple .pay-product>p{display:none}
+  html.embed-simple .pay-product .pay-facts{display:none}
+  html.embed-simple .pay-status span{display:none}
+  html.embed-simple .deploy-review-column .pay-facts>div:nth-child(1),
+  html.embed-simple .deploy-review-column .pay-facts>div:nth-child(2){display:none}
+  html.embed-simple .pay-manual{display:none}
+</style>
 </head>
 <body class="functional-app">
 <div id="root"></div>
