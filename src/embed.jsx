@@ -14,6 +14,7 @@ function EmbedCheckout() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const connection = useRef(null);
+  const storeName = new URLSearchParams(location.search).get('store') || 'A loja';
 
   useEffect(() => {
     const current = new WalletConnection(window, setWallet);
@@ -88,8 +89,8 @@ function EmbedCheckout() {
             <h2>{t('Ligar carteira', 'Connect wallet')}</h2>
             <p>
               {t(
-                'Escolhe a carteira que vai pagar. A KaspaCell nunca pede a seed nem a chave privada.',
-                'Choose the wallet that will pay. KaspaCell never asks for your seed or private key.'
+                `${storeName} nunca pede a seed nem a chave privada. Escolhe a carteira que vai pagar.`,
+                `${storeName} never asks for your seed or private key. Choose the wallet that will pay.`
               )}
             </p>
 
