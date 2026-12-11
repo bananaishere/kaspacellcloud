@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PayPanel } from './PayPanel.jsx';
+import { CompactCheckout } from './CompactCheckout.jsx';
 import { WalletConnection, detectWallets } from './wallets.js';
 import { LanguageContext } from './ui-language.jsx';
 
@@ -15,6 +16,8 @@ function EmbedCheckout() {
   const [message, setMessage] = useState('');
   const connection = useRef(null);
   const storeName = new URLSearchParams(location.search).get('store') || 'A loja';
+  const compact = new URLSearchParams(location.search).get('compact') === '1';
+  const sessionId = location.pathname.match(/\/checkout\/(pay_[a-f0-9]{24})/)?.[1] || '';
 
   useEffect(() => {
     const current = new WalletConnection(window, setWallet);
@@ -59,8 +62,17 @@ function EmbedCheckout() {
 
   return (
     <LanguageContext.Provider value={language}>
-      <div className="operations embed-shell">
-        <PayPanel wallet={wallet} connection={connection} />
+      <div className={compact ? 'operations compact-shell' : 'operations embed-shell'}>
+        {compact ? (
+          <CompactCheckout
+            sessionId={sessionId}
+            wallet={wallet}
+            connection={connection}
+            storeName={storeName}
+          />
+        ) : (
+          <PayPanel wallet={wallet} connection={connection} />
+        )}
       </div>
 
       {picker && (
