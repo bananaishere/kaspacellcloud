@@ -84,6 +84,16 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  const closeWindow = () => {
+    try {
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'kaspacell-pay:close' }, '*');
+        return;
+      }
+    } catch {}
+    window.close();
+  };
+
   useEffect(() => {
     if (!SESSION.test(sessionId)) {
       setError('Sessão inválida.');
@@ -175,7 +185,7 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
         <div className="compact-empty">
           <strong>Não foi possível abrir o pagamento.</strong>
           <p>{error}</p>
-          <button type="button" onClick={() => window.close()}>
+          <button type="button" onClick={closeWindow}>
             Fechar
           </button>
         </div>
@@ -204,7 +214,7 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
             <small>Pagamento Testnet-10</small>
           </div>
         </div>
-        <button type="button" className="compact-close" onClick={() => window.close()} aria-label="Fechar">
+        <button type="button" className="compact-close" onClick={closeWindow} aria-label="Fechar">
           ×
         </button>
       </header>
@@ -264,7 +274,7 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
               Abrir entrega <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
-          <button type="button" onClick={() => window.close()}>
+          <button type="button" onClick={closeWindow}>
             Fechar
           </button>
         </section>

@@ -9,6 +9,7 @@ test('clean routes map paths, old hashes and aliases',()=>{
  assert.equal(normalizeRoute('/pay'),'pay');assert.equal(normalizeRoute('/pay/loja-demo'),'pay');assert.equal(pagePath('pay'),'/pay');
  assert.equal(normalizeRoute('/checkout/pay_'+'1'.repeat(24)),'pay');
  assert.equal(normalizeRoute('/merchant'),'pay');
+ assert.equal(normalizeRoute('/cellpay'),'cellpay');
  assert.equal(routeFromLocation({pathname:'/nodes',hash:'#deploy',fallback:'home'}),'nodes');
  assert.equal(routeFromLocation({pathname:'/unknown',hash:'#deploy',fallback:'home'}),'deploy');
  assert.equal(routeFromLocation({pathname:'/',hash:'',fallback:'home'}),'home');

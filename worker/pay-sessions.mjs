@@ -13,7 +13,13 @@ import {
 
 const BASE = '/api/pay';
 const DIGEST = /^[a-f0-9]{64}$/;
-const headers = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'};
+const headers = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+};
 
 function json(value, status = 200) {
   return Response.json(value, {status, headers});
@@ -69,10 +75,12 @@ export function normalizeSession(input) {
   const description = String(input?.description || '').trim();
   const expiresIn = Number(input?.expiresIn ?? 900);
   const webhookUrl = String(input?.webhookUrl || '').trim();
+  const merchantAddress = String(input?.merchantAddress || '').trim().toLowerCase();
   if (amount <= 0n || amount > 18446744073709551615n) throw Error('INVALID_AMOUNT');
   if (reference.length > 100) throw Error('INVALID_REFERENCE');
   if (!description || description.length > 200) throw Error('INVALID_DESCRIPTION');
   if (!Number.isSafeInteger(expiresIn) || expiresIn < 60 || expiresIn > 3600) throw Error('INVALID_EXPIRY');
+  if (merchantAddress && !isTestnetAddress(merchantAddress)) throw Error('INVALID_MERCHANT_ADDRESS');
   if (webhookUrl) {
     const url = new URL(webhookUrl);
     if (url.protocol !== 'https:' || url.username || url.password) throw Error('INVALID_WEBHOOK_URL');
@@ -84,6 +92,7 @@ export function normalizeSession(input) {
     delivery: normalizeDelivery(input?.delivery),
     expiresIn,
     webhookUrl: webhookUrl || null,
+    merchantAddress: merchantAddress || null,
   };
 }
 
@@ -321,6 +330,7 @@ async function findSession(env, id) {
 
 export async function servePayApi(request, env, url, ctx) {
   if (!env.PAY_DB) return json({error: 'PAY_STORAGE_UNAVAILABLE'}, 503);
+  if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
   const path = url.pathname.slice(BASE.length) || '/';
   if (path === '/health') {
     return json({
@@ -337,11 +347,12 @@ export async function servePayApi(request, env, url, ctx) {
     if (!env.PAY_MERCHANT_API_KEY && !env.PAY_DB) return json({error: 'PAY_MERCHANT_API_KEY_NOT_CONFIGURED'}, 503);
     const merchant = await apiMerchant(request, env);
     if (!merchant) return json({error: 'PAY_UNAUTHORIZED'}, 401);
-    if (!isTestnetAddress(merchant.address)) return json({error: 'PAY_MERCHANT_NOT_CONFIGURED'}, 503);
     let input;
     try { input = normalizeSession(await readJson(request)); }
     catch (error) { return json({error: error.message || 'INVALID_SESSION'}, 400); }
-    const row = await insertSession(env, {merchantAddress: merchant.address, merchantName: merchant.name, merchantId: merchant.id, input});
+    const merchantAddress = input.merchantAddress || merchant.address;
+    if (!isTestnetAddress(merchantAddress)) return json({error: 'PAY_MERCHANT_ADDRESS_REQUIRED'}, 400);
+    const row = await insertSession(env, {merchantAddress, merchantName: merchant.name, merchantId: merchant.id, input});
     return json(publicSession(row, env), 201);
   }
 
@@ -459,7 +470,9 @@ export async function servePayApi(request, env, url, ctx) {
     let input;
     try { input = normalizeSession(await readJson(request)); }
     catch (error) { return json({error: error.message || 'INVALID_SESSION'}, 400); }
-    const row = await insertSession(env, {merchantAddress: merchant.address, merchantName: merchant.name, merchantId: merchant.id, input});
+    const merchantAddress = input.merchantAddress || merchant.address;
+    if (!isTestnetAddress(merchantAddress)) return json({error: 'PAY_MERCHANT_ADDRESS_REQUIRED'}, 400);
+    const row = await insertSession(env, {merchantAddress, merchantName: merchant.name, merchantId: merchant.id, input});
     return json(publicSession(row, env), 201);
   }
 

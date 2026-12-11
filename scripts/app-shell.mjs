@@ -49,16 +49,21 @@ export function appShell(preview,{communityTestnet=false,publicTestnet=false,pay
   if(!communityTestnet){
     html=replaceOnce(html,'<svg class="symbols" aria-hidden="true">','<svg class="symbols" aria-hidden="true"><symbol id="orbit-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/></symbol>');
     const guideNav=html.match(/<button class="nav-item" data-page="guide">[\s\S]*?<\/button>/)[0];
+    const cellPayNav=(payDemo||payCheckout)?'<button class="nav-item" data-page="cellpay"><svg aria-hidden="true"><use href="#receipt"/></svg><span data-i18n="cellpay" data-en="cellPay">cellPay</span></button>':'';
     const payNav=payDemo?'<button class="nav-item" data-page="pay"><svg aria-hidden="true"><use href="#receipt"/></svg><span data-i18n="pay" data-en="Pay">Pay</span></button>':'';
     html=replaceOnce(html,guideNav+'</nav>',
-      '<hr class="nav-separator"><button class="nav-item" data-page="orbit"><svg aria-hidden="true"><use href="#orbit-icon"/></svg><span>Orbit</span></button>'+payNav+
+      '<hr class="nav-separator"><button class="nav-item" data-page="orbit"><svg aria-hidden="true"><use href="#orbit-icon"/></svg><span>Orbit</span></button>'+cellPayNav+payNav+
       '<div class="nav-resources">'+guideNav+'<button class="nav-item" data-page="documentation"><svg aria-hidden="true"><use href="#receipt"/></svg><span data-i18n="documentation">Documentação</span></button></div></nav>');
     const orbitPage=`<section class="page" data-section="orbit">
       <div class="page-heading"><div><h1>Orbit</h1><p data-i18n="orbitDescription">Base de dados privada para as tuas apps, no teu nó. Os utilizadores entram com a carteira Kaspa; o dono vê metadados, nunca o conteúdo.</p><p class="muted" data-en="250 tKAS per project for six months on Testnet-10. Mainnet: 250 KAS per six months; mainnet payments remain disabled.">250 tKAS por projeto e por 6 meses na Testnet-10. Na mainnet: 250 KAS por 6 meses; pagamentos mainnet continuam desativados.</p></div></div>
       <div id="operations-orbit"></div>
     </section>`;
+    const cellPayPage=(payDemo||payCheckout)?`<section class="page" data-section="cellpay">
+      <div class="page-heading"><div><h1>cellPay</h1><p data-en="Receive direct payments in your store. The buyer pays your wallet; cellPay verifies the transaction and releases the product.">Recebe pagamentos diretos na tua loja. O comprador paga para a tua carteira; a cellPay verifica a transação e liberta o produto.</p></div><span class="status-badge">TESTNET-10</span></div>
+      <div id="operations-cellpay"></div>
+    </section>`:'';
     html=html.replace(/(<section class="page" data-section="guide">[\s\S]*?<\/section>)/,'$1'+orbitPage);
-    html=replaceOnce(html,orbitPage,orbitPage+`<section class="page" data-section="documentation"><div id="documentation-root"></div></section>`);
+    html=replaceOnce(html,orbitPage,orbitPage+cellPayPage+`<section class="page" data-section="documentation"><div id="documentation-root"></div></section>`);
     html=replaceOnce(html,'<span class="eyebrow">CELLCLOUD / EXPLAINED</span>','');
   }
   html=replaceOnce(html,html.match(/<section class="page" data-section="guide">[\s\S]*?<\/section>/)[0],

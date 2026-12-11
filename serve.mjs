@@ -8,7 +8,7 @@ import {localJsonFetch} from './lab/lib/local-json-fetch.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const port=Number(process.env.CELLCLOUD_FRONTEND_PORT||5188);
 const payPort=Number(process.env.CELLCLOUD_PAY_PORT||5196);
-const appPaths=new Set(['home','overview','nodes','deploy','pay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files']);
+const appPaths=new Set(['home','overview','nodes','deploy','pay','cellpay','applications','apps','vaults','receipts','showcase','orbit','guide','documentation','kasorbit','wallet','files']);
 process.on('disconnect',()=>process.exit());
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.wasm':'application/wasm'};
 const server=http.createServer(async (req,res) => {

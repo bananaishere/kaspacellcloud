@@ -6,7 +6,7 @@ import {PAY_SHELL_PATH} from './worker/pay-shell.mjs';
 
 const showcaseFeed = 'https://raw.githubusercontent.com/bananaishere/kaspacellcloud/showcase-feed/approved-showcase.json';
 const appHosts = new Set(['kaspacell.cloud', 'localhost', '127.0.0.1']);
-const appPaths = new Set(['home', 'overview', 'nodes', 'deploy', 'applications', 'apps', 'vaults', 'receipts', 'showcase', 'orbit', 'guide', 'documentation', 'kasorbit', 'wallet', 'files']);
+const appPaths = new Set(['home', 'overview', 'nodes', 'deploy', 'applications', 'apps', 'vaults', 'receipts', 'showcase', 'orbit', 'guide', 'documentation', 'kasorbit', 'wallet', 'files', 'cellpay']);
 const mailCacheKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/directory/v2';
 const mailIssuesKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/issues/v2';
 const mailLastGoodKey = 'https://mail-directory.cellcloud.internal/kaspacellcloud/last-good/v2';
