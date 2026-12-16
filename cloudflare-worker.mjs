@@ -256,7 +256,7 @@ export default {
       const shell = await env.ASSETS.fetch(new URL(embed ? '/embed.html' : PAY_SHELL_PATH, request.url));
       return new Response(shell.body, {status: shell.status, headers: {...Object.fromEntries(shell.headers), 'Cache-Control': 'no-store'}});
     }
-    if (url.pathname === '/merchant' || url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
+    if (url.pathname === '/merchant' || url.pathname === '/cellpay' || url.pathname === '/pay' || url.pathname.startsWith('/pay/')) {
       const shell = await env.ASSETS.fetch(new URL(PAY_SHELL_PATH, request.url));
       return new Response(shell.body, {status: shell.status, headers: {...Object.fromEntries(shell.headers), 'Cache-Control': 'no-store'}});
     }
