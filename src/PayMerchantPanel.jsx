@@ -1,6 +1,7 @@
 import {useContext, useEffect, useState} from 'react';
 import {uiReact as React, LanguageContext} from './ui-language.jsx';
 import {WalletAction} from './WalletAction.jsx';
+import {PayIntegratePanel} from './PayIntegratePanel.jsx';
 
 const TOKEN_KEY = 'cellcloud-pay-merchant-token';
 
@@ -82,6 +83,7 @@ export function PayMerchantPanel({wallet, connection}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState('');
+  const [view, setView] = useState('overview');
   const [form, setForm] = useState({
     amount: '1.00',
     reference: '',
@@ -366,7 +368,11 @@ export function PayMerchantPanel({wallet, connection}) {
   }
 
   return <div className="workspace-layout">
-    <div className="deploy-workspace-grid">
+    <div className="pay-tabs">
+      <button type="button" className={view === 'overview' ? 'active' : ''} onClick={() => setView('overview')}>{t('Visão geral', 'Overview')}</button>
+      <button type="button" className={view === 'integrate' ? 'active' : ''} onClick={() => setView('integrate')}>{t('Integrar', 'Integrate')}</button>
+    </div>
+    {view === 'integrate' ? <PayIntegratePanel merchant={merchant} token={token} wallet={wallet}/> : <div className="deploy-workspace-grid">
       <div className="deploy-file-column">
         {header}
         {modes}
@@ -457,6 +463,6 @@ export function PayMerchantPanel({wallet, connection}) {
 
         {message && <section className="surface workspace-panel"><p role="status" className="operation-error">{message}</p></section>}
       </div>
-    </div>
+    </div>}
   </div>;
 }
