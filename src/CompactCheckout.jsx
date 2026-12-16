@@ -173,6 +173,8 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
   }
 
   const merchant = storeName || session?.merchantName || 'Loja';
+  const logoParam = new URLSearchParams(location.search).get('logo') || '';
+  const logo = /^https?:\/\//i.test(logoParam) ? logoParam : '';
   const walletReady = wallet?.network === 'testnet-10';
   const confirmed = session?.status === 'confirmed';
   const canPay = Boolean(
@@ -208,7 +210,9 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
     <div className="compact-checkout">
       <header className="compact-head">
         <div className="compact-store">
-          <span className="compact-store-mark">{merchant.slice(0, 1).toUpperCase()}</span>
+          <span className="compact-store-mark">
+            {logo ? <img src={logo} alt="" /> : merchant.slice(0, 1).toUpperCase()}
+          </span>
           <div>
             <strong>{merchant}</strong>
             <small>Pagamento Testnet-10</small>

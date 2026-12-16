@@ -7,7 +7,7 @@
 <title>KaspaCell Pay · checkout</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Orbitron:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/concept.css">
 <link rel="stylesheet" href="/operations.css">
@@ -39,7 +39,8 @@
   .compact-checkout{min-height:100vh;display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--canvas);color:var(--ink);font-family:var(--embed-font,ui-monospace,monospace)}
   .compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .compact-store{display:flex;align-items:center;gap:10px;min-width:0}
-  .compact-store-mark{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--teal);font-weight:700}
+  .compact-store-mark{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--teal);font-weight:700}
+  .compact-store-mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
   .compact-store strong{display:block;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
   .compact-store small{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
   .compact-close{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--muted);font-size:18px}
