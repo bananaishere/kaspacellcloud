@@ -113,9 +113,13 @@ const session = await fetch('${PAY_ORIGIN}/api/pay/sessions', {
   },
   body: JSON.stringify({
     merchantAddress: process.env.KASPA_RECEIVE_ADDRESS,
-    amountSompi: '100000000',
     reference: 'ORDER-1042',
-    description: 'Produto digital',
+    description: 'Carrinho Banana Arcade',
+    items: [
+      { name: 'Neon Racer', quantity: 1, unitAmountSompi: '100000000' },
+      { name: 'Supporter Pass', quantity: 2, unitAmountSompi: '50000000' },
+    ],
+    // o total é calculado pela API a partir dos itens
     delivery: { type: 'redirect', value: 'https://a-tua-loja.pt/obrigado' },
     webhookUrl: 'https://a-tua-loja.pt/api/kaspacell-webhook',
     expiresIn: 900,

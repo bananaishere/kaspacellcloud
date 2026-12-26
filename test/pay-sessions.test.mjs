@@ -38,6 +38,7 @@ test('pay sessions normalize amounts, references and deliveries', () => {
     amountSompi: '250000000',
     reference: 'ORDER-2',
     description: 'Product',
+    items: [],
     delivery: {type: 'text', value: 'Thanks'},
     expiresIn: 600,
     webhookUrl: null,
@@ -50,8 +51,49 @@ test('pay sessions normalize amounts, references and deliveries', () => {
   assert.throws(() => normalizeSession({amountSompi: '1', description: 'x', delivery: {type: 'link', value: 'javascript:alert(1)'}}), /INVALID_DELIVERY/);
 });
 
-test('pay sessions expose a delivery only after confirmation', () => {
-  const pending = publicSession(session, env);
+test('pay sessions support multiple items with quantities and totals', () => {
+  const value = normalizeSession({
+    description: 'Cart',
+    items: [
+      {name: 'Game A', quantity: 2, unitAmountSompi: '100000000'},
+      {name: 'Game B', quantity: 3, unitAmountSompi: '50000000'},
+    ],
+    delivery: {type: 'text', value: 'Thanks'},
+  });
+  assert.equal(value.amountSompi, '350000000');
+  assert.equal(value.items.length, 2);
+  assert.deepEqual(value.items[0], {
+    name: 'Game A',
+    quantity: 2,
+    unitAmountSompi: '100000000',
+    amountSompi: '200000000',
+  });
+  assert.equal(value.items[1].amountSompi, '150000000');
+  assert.equal(normalizeSession({
+    description: 'Cart',
+    amountSompi: '350000000',
+    items: value.items,
+    delivery: {type: 'text', value: 'Thanks'},
+  }).amountSompi, '350000000');
+  assert.throws(() => normalizeSession({
+    description: 'Cart',
+    amountSompi: '1',
+    items: value.items,
+    delivery: {type: 'text', value: 'Thanks'},
+  }), /AMOUNT_ITEMS_MISMATCH/);
+  assert.throws(() => normalizeSession({
+    description: 'Cart',
+    items: [{name: 'Bad', quantity: 0, unitAmountSompi: '1'}],
+    delivery: {type: 'text', value: 'Thanks'},
+  }), /INVALID_ITEM_QUANTITY/);
+  assert.throws(() => normalizeSession({
+    description: 'Cart',
+    items: new Array(21).fill({name: 'X', quantity: 1, unitAmountSompi: '1'}),
+    delivery: {type: 'text', value: 'Thanks'},
+  }), /TOO_MANY_ITEMS/);
+});
+
+test('pay sessions expose a delivery only after confirmation', () => {  const pending = publicSession(session, env);
   assert.equal(pending.merchantName, 'Demo Store');
   assert.equal(pending.deliveryUrl, null);
   assert.equal(pending.amountTkas, '1 tKAS');

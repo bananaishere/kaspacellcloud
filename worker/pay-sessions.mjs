@@ -69,13 +69,48 @@ export function normalizeDelivery(value) {
   return {type, value: content};
 }
 
+function normalizeItems(value) {
+  if (value === undefined || value === null) return {items: [], total: 0n};
+  if (!Array.isArray(value)) throw Error('INVALID_ITEMS');
+  if (value.length > 20) throw Error('TOO_MANY_ITEMS');
+  let total = 0n;
+  const items = value.map(item => {
+    const name = String(item?.name || '').trim();
+    const quantity = Number(item?.quantity);
+    const unitAmount = BigInt(String(item?.unitAmountSompi ?? ''));
+    if (!name || name.length > 120) throw Error('INVALID_ITEM_NAME');
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999) throw Error('INVALID_ITEM_QUANTITY');
+    if (unitAmount <= 0n || unitAmount > 18446744073709551615n) throw Error('INVALID_ITEM_AMOUNT');
+    const amount = unitAmount * BigInt(quantity);
+    if (amount > 18446744073709551615n) throw Error('INVALID_ITEM_AMOUNT');
+    total += amount;
+    if (total > 18446744073709551615n) throw Error('INVALID_AMOUNT');
+    return {
+      name,
+      quantity,
+      unitAmountSompi: unitAmount.toString(),
+      amountSompi: amount.toString(),
+    };
+  });
+  return {items, total};
+}
+
 export function normalizeSession(input) {
-  const amount = BigInt(String(input?.amountSompi ?? ''));
   const reference = String(input?.reference || '').trim();
   const description = String(input?.description || '').trim();
   const expiresIn = Number(input?.expiresIn ?? 900);
   const webhookUrl = String(input?.webhookUrl || '').trim();
   const merchantAddress = String(input?.merchantAddress || '').trim().toLowerCase();
+  const {items, total: itemsTotal} = normalizeItems(input?.items);
+  const rawAmount = input?.amountSompi === undefined || input?.amountSompi === null || input?.amountSompi === ''
+    ? null
+    : BigInt(String(input.amountSompi));
+  if (items.length) {
+    if (rawAmount !== null && rawAmount !== itemsTotal) throw Error('AMOUNT_ITEMS_MISMATCH');
+  } else if (rawAmount === null) {
+    throw Error('INVALID_AMOUNT');
+  }
+  const amount = items.length ? itemsTotal : rawAmount;
   if (amount <= 0n || amount > 18446744073709551615n) throw Error('INVALID_AMOUNT');
   if (reference.length > 100) throw Error('INVALID_REFERENCE');
   if (!description || description.length > 200) throw Error('INVALID_DESCRIPTION');
@@ -89,11 +124,27 @@ export function normalizeSession(input) {
     amountSompi: amount.toString(),
     reference,
     description,
+    items,
     delivery: normalizeDelivery(input?.delivery),
     expiresIn,
     webhookUrl: webhookUrl || null,
     merchantAddress: merchantAddress || null,
   };
+}
+
+function parseItems(value) {
+  if (!value) return [];
+  try {
+    const items = JSON.parse(value);
+    if (!Array.isArray(items)) return [];
+    return items.map(item => ({
+      ...item,
+      unitAmountTkas: tkas(item.unitAmountSompi),
+      amountTkas: tkas(item.amountSompi),
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export function publicSession(row, env) {
@@ -105,6 +156,7 @@ export function publicSession(row, env) {
     amountTkas: tkas(row.amount_sompi),
     reference: row.reference,
     description: row.description,
+    items: parseItems(row.items_json),
     status: row.status,
     txid: row.txid,
     confirmations: row.confirmations || 0,
@@ -299,6 +351,7 @@ async function insertSession(env, {merchantAddress, merchantName: name, merchant
     amount_sompi: input.amountSompi,
     reference: input.reference,
     description: input.description,
+    items_json: JSON.stringify(input.items || []),
     delivery_type: input.delivery.type,
     delivery_value: input.delivery.value,
     payload: 'cellcloud-pay:' + id,
@@ -317,9 +370,9 @@ async function insertSession(env, {merchantAddress, merchantName: name, merchant
     checked_at: null,
   };
   await env.PAY_DB.prepare(`INSERT INTO pay_sessions
-    (id, merchant_id, merchant_address, merchant_name, amount_sompi, reference, description, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, webhook_url, webhook_sent_at, webhook_attempts, created_at, expires_at, confirmed_at, checked_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(row.id, row.merchant_id, row.merchant_address, row.merchant_name, row.amount_sompi, row.reference, row.description, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.webhook_url, row.webhook_sent_at, row.webhook_attempts, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
+    (id, merchant_id, merchant_address, merchant_name, amount_sompi, reference, description, items_json, delivery_type, delivery_value, payload, status, txid, confirmations, paid_sompi, reason, watcher, webhook_url, webhook_sent_at, webhook_attempts, created_at, expires_at, confirmed_at, checked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(row.id, row.merchant_id, row.merchant_address, row.merchant_name, row.amount_sompi, row.reference, row.description, row.items_json, row.delivery_type, row.delivery_value, row.payload, row.status, row.txid, row.confirmations, row.paid_sompi, row.reason, row.watcher, row.webhook_url, row.webhook_sent_at, row.webhook_attempts, row.created_at, row.expires_at, row.confirmed_at, row.checked_at)
     .run();
   return row;
 }
