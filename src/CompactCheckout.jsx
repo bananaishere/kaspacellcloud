@@ -225,13 +225,30 @@ export function CompactCheckout({ sessionId, wallet, connection, storeName }) {
 
       <section className="compact-summary">
         <span className="compact-eyebrow">Resumo</span>
-        <div className="compact-item">
-          <div>
-            <strong>{session.description}</strong>
-            <small>1 × {session.amountTkas}</small>
+        {session.items?.length ? (
+          <>
+            <p className="compact-order-title">{session.description}</p>
+            {session.items.map((item, index) => (
+              <div className="compact-item" key={item.name + '-' + index}>
+                <div>
+                  <strong>{item.name}</strong>
+                  <small>
+                    {item.quantity} × {item.unitAmountTkas || item.unitAmountSompi}
+                  </small>
+                </div>
+                <strong>{item.amountTkas || item.amountSompi}</strong>
+              </div>
+            ))}
+          </>
+        ) : (
+          <div className="compact-item">
+            <div>
+              <strong>{session.description}</strong>
+              <small>1 × {session.amountTkas}</small>
+            </div>
+            <strong>{session.amountTkas}</strong>
           </div>
-          <strong>{session.amountTkas}</strong>
-        </div>
+        )}
         <div className="compact-total">
           <span>Total</span>
           <strong>{session.amountTkas}</strong>

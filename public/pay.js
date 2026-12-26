@@ -88,6 +88,8 @@
     '.kcp-card-section{padding:14px;border:1px solid var(--kcp-line,#223544);border-radius:16px;background:color-mix(in srgb,var(--kcp-surface,#0b1220) 92%,transparent);}',
     '.kcp-eyebrow{display:block;color:var(--kcp-muted,#94a3b8);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px;}',
     '.kcp-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-size:13px;}',
+    '.kcp-item+.kcp-item{margin-top:10px;padding-top:10px;border-top:1px solid var(--kcp-line,#223544);}',
+    '.kcp-order-title{margin:0 0 10px;color:var(--kcp-muted,#94a3b8);font-size:10px;line-height:1.5;overflow-wrap:anywhere;}',
     '.kcp-item>div{min-width:0;}',
     '.kcp-item strong{display:block;line-height:1.35;overflow-wrap:anywhere;}',
     '.kcp-item small{display:block;color:var(--kcp-muted,#94a3b8);font-size:10px;margin-top:4px;}',
@@ -292,12 +294,23 @@
       var confirmed = session.status === 'confirmed';
       var payable = session.status === 'pending';
       var unavailable = ['expired', 'invalid', 'reorged'].indexOf(session.status) >= 0;
+      var items = Array.isArray(session.items) ? session.items : [];
       var html = '';
 
       html += '<section class="kcp-card-section">' +
-        '<span class="kcp-eyebrow">Resumo</span>' +
-        '<div class="kcp-item"><div><strong>' + esc(session.description) + '</strong><small>1 × ' + esc(session.amountTkas) + '</small></div><strong>' + esc(session.amountTkas) + '</strong></div>' +
-        '<div class="kcp-total"><span>Total</span><strong>' + esc(session.amountTkas) + '</strong></div>' +
+        '<span class="kcp-eyebrow">Resumo</span>';
+      if (items.length) {
+        html += '<p class="kcp-order-title">' + esc(session.description) + '</p>';
+        items.forEach(function (item) {
+          html += '<div class="kcp-item"><div><strong>' + esc(item.name) + '</strong><small>' +
+            esc(item.quantity) + ' × ' + esc(item.unitAmountTkas || item.unitAmountSompi) + '</small></div><strong>' +
+            esc(item.amountTkas || item.amountSompi) + '</strong></div>';
+        });
+      } else {
+        html += '<div class="kcp-item"><div><strong>' + esc(session.description) +
+          '</strong><small>1 × ' + esc(session.amountTkas) + '</small></div><strong>' + esc(session.amountTkas) + '</strong></div>';
+      }
+      html += '<div class="kcp-total"><span>Total</span><strong>' + esc(session.amountTkas) + '</strong></div>' +
         '<details class="kcp-details"><summary>Detalhes do pagamento</summary><p>Recebe: ' + esc(short(session.merchantAddress, 16, 8)) + '</p><p>Confirmado na blockchain antes da entrega.</p></details>' +
       '</section>';
 

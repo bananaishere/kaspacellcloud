@@ -54,7 +54,8 @@ Campos:
 
 | Campo | Obrigatório | Regra |
 |---|---|---|
-| `amountSompi` | sim | Inteiro positivo em sompi. `1 tKAS = 100000000`. |
+| `amountSompi` | sim* | Inteiro positivo em sompi. `1 tKAS = 100000000`. Obrigatório quando não há `items`; se houver `items`, é validado contra o total. |
+| `items` | não | Até 20 linhas `{name, quantity, unitAmountSompi}`. O total é calculado pela API e devolvido em `amountSompi`. |
 | `description` | sim | 1 a 200 caracteres. Aparece no checkout. |
 | `reference` | não | Até 100 caracteres. Útil para ligar à encomenda da loja. |
 | `delivery` | sim | `text`, `link` ou `redirect`, com `value` até 4096 caracteres. |
@@ -87,6 +88,32 @@ https://kaspacell.cloud/checkout/<id>
 O pagamento tem de incluir o payload `cellcloud-pay:<id>`. O checkout e o
 `pay.js` já fazem isso. Se a loja construir a transação manualmente, tem de
 incluir este payload e pagar exatamente o montante à `merchantAddress`.
+
+## Carrinho / múltiplos itens
+
+Uma sessão pode ter várias linhas com quantidade e preço unitário. O total é
+calculado pela API; `amountSompi` é opcional quando `items` é enviado.
+
+```json
+{
+  "merchantAddress": "kaspatest:...",
+  "reference": "ORDER-1042",
+  "description": "Carrinho Banana Arcade",
+  "items": [
+    { "name": "Neon Racer", "quantity": 1, "unitAmountSompi": "100000000" },
+    { "name": "Supporter Pass", "quantity": 2, "unitAmountSompi": "50000000" }
+  ],
+  "delivery": { "type": "redirect", "value": "https://loja.example/obrigado" },
+  "webhookUrl": "https://loja.example/webhooks/kaspacell",
+  "expiresIn": 900
+}
+```
+
+A resposta inclui `items` com `unitAmountTkas` e `amountTkas` por linha. O
+checkout mostra as linhas e o total. `quantity` tem de ser um inteiro entre 1 e
+999; `name` até 120 caracteres; até 20 linhas por sessão. Se `amountSompi` for
+enviado com `items`, tem de ser igual ao total ou a API devolve
+`AMOUNT_ITEMS_MISMATCH`.
 
 ## 2. Entrega
 
