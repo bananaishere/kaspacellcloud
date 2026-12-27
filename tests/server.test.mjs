@@ -34,7 +34,7 @@ test('dev server: static app, SPA routes, catalog API and archive', async () => 
     assert.equal(home.status, 200); assert.match(home.headers.get('content-type'), /text\/html/); assert.match(await home.text(), /Kaspa CellCloud/);
     const spa = await fetch(base + '/celulas'); assert.equal(spa.status, 200); assert.match(await spa.text(), /Kaspa CellCloud/);
     const viewer = await fetch(base + '/c/' + txid('a')); assert.equal(viewer.status, 200); assert.match(await viewer.text(), /Kaspa CellCloud/);
-    for (const route of ['/privacidade', '/seguranca', '/termos', '/abrir', '/como-funciona']) { const response = await fetch(base + route); assert.equal(response.status, 200, route); assert.match(await response.text(), /Kaspa CellCloud/); }
+    for (const route of ['/criar', '/privacidade', '/seguranca', '/termos', '/abrir', '/como-funciona']) { const response = await fetch(base + route); assert.equal(response.status, 200, route); assert.match(await response.text(), /Kaspa CellCloud/); }
     assert.equal((await fetch(base + '/app.js')).status, 200);
     assert.equal((await fetch(base + '/js/cell.js')).status, 200);
     assert.equal((await fetch(base + '/sdk/kaspa.js')).status, 200);

@@ -1,6 +1,6 @@
 // "Criar" page: template editor with live preview, fee estimate and publishing.
 import * as cell from './cell.js';
-import {TEMPLATES, templateById, renderTemplate, PALETTES, LOOKS, FREE_HTML_DEFAULT, FIELD_LABELS, tokensFor} from './templates.js';
+import {TEMPLATES, templateById, renderTemplate, PALETTES, LOOKS, FIELD_LABELS, tokensFor} from './templates.js';
 import {t, getLanguage} from './i18n.js';
 import {esc, icon, bytesSize, shortTx, toast, copyText} from './ui.js';
 import {qrDataUrl} from './qr.js';
@@ -14,8 +14,6 @@ const state = {
   mode: 'page',
   templateId: 'card',
   forms: {},
-  customHtml: {},
-  advancedOpen: false,
   device: 'phone',
   file: null,
   album: {title: '', description: '', palette: 'teal', look: 'cream', photos: []},
@@ -38,7 +36,7 @@ const truthy = (value) => value === true || value === '1' || value === 'true' ||
 function templateState(id) {
   if (!state.forms[id]) {
     const template = templateById(id);
-    state.forms[id] = template.id === 'free' ? {html: FREE_HTML_DEFAULT} : structuredClone(template.defaults);
+    state.forms[id] = structuredClone(template.defaults);
   }
   return state.forms[id];
 }
@@ -46,8 +44,6 @@ const currentTemplate = () => templateById(state.templateId);
 const currentValues = () => templateState(state.templateId);
 
 function currentHtml() {
-  if (state.templateId === 'free') return String(templateState('free').html ?? '');
-  if (typeof state.customHtml[state.templateId] === 'string') return state.customHtml[state.templateId];
   return renderTemplate(state.templateId, currentValues());
 }
 
@@ -133,10 +129,12 @@ function checkboxField(field, value) {
 function listField(field, rows) {
   const list = Array.isArray(rows) ? rows : [];
   const two = field.type === 'links';
+  const cols = field.columns.length;
+  const rowClass = cols === 1 ? 'one' : cols === 2 ? 'two' : (field.columns.some((col) => col.key === 'price') ? 'price' : 'three');
   return `<div class="field full">
     <span class="field-label">${esc(L(field.label))}</span>
     <div class="list-field" data-list="${field.key}">
-      ${list.map((row, index) => `<div class="list-row ${two ? 'two' : ''}">
+      ${list.map((row, index) => `<div class="list-row ${rowClass}">
         ${field.columns.map((col) => `<input type="text" class="${two && col.key === 'url' ? 'row-url' : (two ? 'row-label' : (col.key === 'price' ? 'row-price' : ''))}" data-field="${field.key}" data-index="${index}" data-key="${col.key}" maxlength="${col.max || 200}" placeholder="${esc(L(col.label))}" aria-label="${esc(L(col.label))}" value="${esc(row?.[col.key] ?? '')}" autocomplete="off">`).join('')}
         <button type="button" class="icon-btn" data-remove-row="${field.key}" data-index="${index}" aria-label="${esc(t('fRemove'))}" title="${esc(t('fRemove'))}">${icon('icon-trash')}</button>
       </div>`).join('')}
@@ -145,10 +143,28 @@ function listField(field, rows) {
   </div>`;
 }
 
+function imageField(field, value) {
+  const has = typeof value === 'string' && /^data:image\//.test(value);
+  return `<div class="field full">
+    <span class="field-label"><span>${esc(L(field.label))}</span></span>
+    <div class="image-field">
+      ${has ? `<img class="image-field-preview" src="${esc(value)}" alt="">` : ''}
+      <div class="image-field-body">
+        <div class="btn-row">
+          <label class="secondary small-btn image-pick-btn">${icon('icon-image')} ${esc(t(has ? 'imageChange' : 'imagePick'))}<input type="file" accept="image/*" data-image-field="${field.key}"></label>
+          ${has ? `<button type="button" class="text-btn" data-clear-image="${field.key}">${esc(t('imageRemove'))}</button>` : ''}
+        </div>
+        <p class="tiny">${esc(t('imageHint'))}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 function fieldsPanel(template, values) {
   const html = template.fields.map((field) => {
     if (field.type === 'checkbox') return checkboxField(field, values[field.key]);
     if (field.type === 'items' || field.type === 'links') return listField(field, values[field.key]);
+    if (field.type === 'image') return imageField(field, values[field.key]);
     const max = field.max || 200;
     const label = `<span class="field-label"><span>${esc(L(field.label))}</span><span class="counter" data-counter="${field.key}">${String(values[field.key] ?? '').length}/${max}</span></span>`;
     if (field.type === 'textarea') return `<label class="field ${field.full ? 'full' : ''}">${label}<textarea data-field="${field.key}" data-max="${max}" maxlength="${max}" rows="${field.rows || 3}">${esc(values[field.key] ?? '')}</textarea></label>`;
@@ -158,7 +174,26 @@ function fieldsPanel(template, values) {
   return `<div class="field-grid">${html}</div>`;
 }
 
-function styleOptions(values) {
+const FONT_TYPES = [
+  {id: 'default', key: 'typeDefault'}, {id: 'sans', key: 'typeSans'}, {id: 'classic', key: 'typeClassic'},
+  {id: 'round', key: 'typeRound'}, {id: 'mono', key: 'typeMono'},
+];
+const TEXTURES = [
+  {id: 'plain', key: 'texturePlain'}, {id: 'gradient', key: 'textureGradient'}, {id: 'dots', key: 'textureDots'}, {id: 'lines', key: 'textureLines'},
+];
+const SHAPES = [{id: 'round', key: 'shapeRound'}, {id: 'square', key: 'shapeSquare'}];
+
+function pillGroup(attr, labelKey, options, current) {
+  const active = options.some((option) => option.id === current) ? current : options[0].id;
+  return `<div class="option-group">
+    <span>${t(labelKey)}</span>
+    <div class="look-pills">${options.map((option) => `<button type="button" data-${attr}="${option.id}" aria-pressed="${active === option.id}">${esc(t(option.key))}</button>`).join('')}</div>
+  </div>`;
+}
+
+function styleOptions(values, {full = false} = {}) {
+  const accent = tokensFor(values).accent;
+  const custom = /^#[0-9a-f]{6}$/i.test(String(values.customAccent || '')) ? values.customAccent : accent;
   return `<div class="options-row">
     <div class="option-group">
       <span>${t('paletteLabel')}</span>
@@ -168,40 +203,26 @@ function styleOptions(values) {
       <span>${t('lookLabel')}</span>
       <div class="look-pills">${LOOKS.map((look) => `<button type="button" data-look="${look.id}" aria-pressed="${values.look === look.id}">${esc(t(look.nameKey))}</button>`).join('')}</div>
     </div>
+    ${full ? pillGroup('type', 'typeLabel', FONT_TYPES, values.type) : ''}
+    ${full ? pillGroup('texture', 'textureLabel', TEXTURES, values.texture) : ''}
+    ${full ? pillGroup('shape', 'shapeLabel', SHAPES, values.shape) : ''}
+    ${full ? `<div class="option-group">
+      <span>${t('customColorLabel')}</span>
+      <div class="color-field"><input type="color" data-style-color="customAccent" value="${esc(custom)}" aria-label="${esc(t('customColorLabel'))}">${values.customAccent ? `<button type="button" class="text-btn" data-clear-accent>${t('styleReset')}</button>` : ''}</div>
+    </div>` : ''}
   </div>`;
 }
 
 function customizePanel() {
   const template = currentTemplate();
   const values = currentValues();
-  if (template.id === 'free') {
-    return `<div class="surface">
-      <div class="surface-title-row">
-        <div class="step-label"><b>02</b><span>${t('stepCustomize')}</span></div>
-        <button type="button" class="text-btn" id="reset-template">${t('htmlReset')}</button>
-      </div>
-      <div class="field full"><span class="field-label"><span>${t('tplFree')}</span><span class="counter" id="free-counter"></span></span>
-        <textarea class="code-area" id="free-html" spellcheck="false" aria-label="${esc(t('tplFree'))}">${esc(values.html ?? '')}</textarea>
-      </div>
-      <p class="tiny" style="margin-top:10px">${t('editorHintFree')}</p>
-    </div>`;
-  }
-  const hasAdvanced = typeof state.customHtml[template.id] === 'string';
   return `<div class="surface">
     <div class="surface-title-row">
       <div class="step-label"><b>02</b><span>${t('stepCustomize')}</span></div>
       <button type="button" class="text-btn" id="reset-template">${t('htmlReset')}</button>
     </div>
     ${fieldsPanel(template, values)}
-    ${template.stylable ? styleOptions(values) : ''}
-    <details class="advanced" id="html-details" ${state.advancedOpen ? 'open' : ''}>
-      <summary>${t('htmlAdvanced')}${hasAdvanced ? ' · ✎' : ''}</summary>
-      <div class="advanced-body">
-        <p class="tiny">${t('htmlAdvancedHint')}</p>
-        <textarea class="code-area" id="advanced-html" spellcheck="false" aria-label="${esc(t('htmlAdvanced'))}">${esc(currentHtml())}</textarea>
-        <div class="btn-row"><button type="button" class="secondary small-btn" id="regenerate-html">${t('regenerateHtml')}</button></div>
-      </div>
-    </details>
+    ${template.stylable ? styleOptions(values, {full: true}) : ''}
   </div>`;
 }
 
@@ -427,7 +448,7 @@ function paintMetrics(root) {
   if (!el) return;
   const est = state.estimate;
   const parts = [];
-  if (est.cellsCount) { parts.push(`<span><b>${est.cellsCount}</b> ${t('metricsCells')}</span>`); parts.push(`<span><b>${bytesSize(est.byteSize)}</b></span>`); }
+  if (est.cellsCount) { parts.push(`<span><b>${est.cellsCount}</b> ${t(est.cellsCount === 1 ? 'metricsCellOne' : 'metricsCells')}</span>`); parts.push(`<span><b>${bytesSize(est.byteSize)}</b></span>`); }
   if (est.status === 'ready') parts.push(`<span class="fee">${t('metricsFee')} ≈ <b>${cell.sompiToKas(est.feeSompi)} KAS</b></span>`);
   else if (est.status === 'need-wallet') parts.push(`<span>${t('metricsNoWallet')}</span>`);
   else if (est.status === 'loading') parts.push(`<span>${t('metricsEstimating')}</span>`);
@@ -538,7 +559,6 @@ function updateCounter(root, target) {
 }
 
 function handleFieldInput(root, ctx, target) {
-  const template = currentTemplate();
   const values = currentValues();
   if (target.dataset.field) {
     const key = target.dataset.field;
@@ -551,26 +571,57 @@ function handleFieldInput(root, ctx, target) {
     } else {
       values[key] = value;
     }
-    if (typeof state.customHtml[state.templateId] === 'string') {
-      delete state.customHtml[state.templateId];
-      const advanced = root.querySelector('#advanced-html');
-      if (advanced) advanced.value = renderTemplate(state.templateId, values);
-    }
     updateCounter(root, target);
     scheduleUpdate(root, ctx);
     return;
   }
-  if (target.id === 'advanced-html') {
-    state.customHtml[state.templateId] = target.value;
+  if (target.dataset.styleColor) {
+    values[target.dataset.styleColor] = target.value;
+    const reset = root.querySelector('[data-clear-accent]');
+    if (!reset) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-btn';
+      button.dataset.clearAccent = '';
+      button.textContent = t('styleReset');
+      target.insertAdjacentElement('afterend', button);
+    }
     scheduleUpdate(root, ctx);
-    return;
   }
-  if (target.id === 'free-html') {
-    templateState('free').html = target.value;
-    const counter = root.querySelector('#free-counter');
-    const len = new TextEncoder().encode(target.value).length;
-    if (counter) counter.textContent = `${bytesSize(len)} / 48 KB`;
-    scheduleUpdate(root, ctx);
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || Error('IMAGE_READ'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function encodeEmbeddedImage(file) {
+  const attempts = [{maxSide: 1000, quality: 0.78}, {maxSide: 780, quality: 0.7}, {maxSide: 600, quality: 0.62}, {maxSide: 440, quality: 0.55}];
+  let dataUrl = '';
+  for (const options of attempts) {
+    const optimized = await optimizeImage(file, {...options, force: true});
+    const mime = /^image\/(png|jpeg|webp|gif)$/.test(optimized.mime) ? optimized.mime : 'image/jpeg';
+    dataUrl = await blobToDataUrl(new Blob([optimized.bytes], {type: mime}));
+    if (dataUrl.length <= 30 * 1024) return dataUrl;
+  }
+  return dataUrl;
+}
+
+async function loadTemplateImage(root, ctx, fieldKey, fileLike) {
+  if (!fileLike) return;
+  if (!/^image\//.test(fileLike.type || '')) { toast(t('errImageFieldTooBig')); return; }
+  try {
+    const dataUrl = await encodeEmbeddedImage(fileLike);
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 32 * 1024) throw Error('IMAGE_TOO_BIG');
+    currentValues()[fieldKey] = dataUrl;
+    resetProgress();
+    render(root, ctx);
+  } catch {
+    toast(t('errImageFieldTooBig'), {duration: 4200});
   }
 }
 
@@ -589,14 +640,6 @@ function render(root, ctx) {
       </aside>
     </div>
   </div>`;
-  // free counter
-  const free = root.querySelector('#free-counter');
-  if (free) free.textContent = `${bytesSize(new TextEncoder().encode(templateState('free').html || '').length)} / 48 KB`;
-  const details = root.querySelector('#html-details');
-  if (details) details.addEventListener('toggle', () => {
-    state.advancedOpen = details.open;
-    if (details.open) { const area = root.querySelector('#advanced-html'); if (area) area.value = currentHtml(); }
-  });
   paintPreview(root);
   paintMetrics(root);
   paintPublishPanel(root, ctx);
@@ -613,7 +656,6 @@ async function setMode(root, ctx, mode) {
 function setTemplate(root, ctx, id) {
   if (state.publishing || state.templateId === id) return;
   state.templateId = id;
-  state.advancedOpen = false;
   resetProgress();
   render(root, ctx);
 }
@@ -769,13 +811,26 @@ export function mount(root, ctx) {
     if (button.dataset.mode) return setMode(root, ctx, button.dataset.mode);
     if (button.dataset.template) return setTemplate(root, ctx, button.dataset.template);
     if (button.dataset.openWallet !== undefined) return ctx.openWalletDialog();
-    if (button.dataset.palette) {
-      if (state.mode === 'album') { state.album.palette = button.dataset.palette; resetProgress(); return render(root, ctx); }
-      const values = currentValues(); values.palette = button.dataset.palette; delete state.customHtml[state.templateId]; resetProgress(); return render(root, ctx);
+    for (const prop of ['palette', 'look', 'type', 'texture', 'shape']) {
+      if (!button.dataset[prop]) continue;
+      if (state.mode === 'album') {
+        if (prop !== 'palette' && prop !== 'look') return;
+        state.album[prop] = button.dataset[prop];
+      } else {
+        currentValues()[prop] = button.dataset[prop];
+      }
+      resetProgress();
+      return render(root, ctx);
     }
-    if (button.dataset.look) {
-      if (state.mode === 'album') { state.album.look = button.dataset.look; resetProgress(); return render(root, ctx); }
-      const values = currentValues(); values.look = button.dataset.look; delete state.customHtml[state.templateId]; resetProgress(); return render(root, ctx);
+    if (button.dataset.clearAccent !== undefined) {
+      delete currentValues().customAccent;
+      resetProgress();
+      return render(root, ctx);
+    }
+    if (button.dataset.clearImage) {
+      currentValues()[button.dataset.clearImage] = '';
+      resetProgress();
+      return render(root, ctx);
     }
     if (button.dataset.albumRemove) {
       const index = state.album.photos.findIndex((photo) => photo.id === Number(button.dataset.albumRemove));
@@ -786,8 +841,7 @@ export function mount(root, ctx) {
     if (button.dataset.device) { state.device = button.dataset.device; return paintPreview(root); }
     if (button.id === 'reset-template') {
       const template = currentTemplate();
-      state.forms[template.id] = template.id === 'free' ? {html: FREE_HTML_DEFAULT} : structuredClone(template.defaults);
-      delete state.customHtml[template.id];
+      state.forms[template.id] = structuredClone(template.defaults);
       resetProgress();
       return render(root, ctx);
     }
@@ -796,7 +850,6 @@ export function mount(root, ctx) {
       const values = currentValues();
       const list = Array.isArray(values[field.key]) ? values[field.key] : (values[field.key] = []);
       if (list.length < (field.max || 8)) list.push({});
-      delete state.customHtml[state.templateId];
       resetProgress();
       return render(root, ctx);
     }
@@ -804,15 +857,8 @@ export function mount(root, ctx) {
       const values = currentValues();
       const list = Array.isArray(values[button.dataset.removeRow]) ? values[button.dataset.removeRow] : [];
       list.splice(Number(button.dataset.index), 1);
-      delete state.customHtml[state.templateId];
       resetProgress();
       return render(root, ctx);
-    }
-    if (button.id === 'regenerate-html') {
-      delete state.customHtml[state.templateId];
-      const area = root.querySelector('#advanced-html');
-      if (area) area.value = renderTemplate(state.templateId, currentValues());
-      return scheduleUpdate(root, ctx, {immediate: true});
     }
     if (button.dataset.example) return loadExample(root, ctx, button.dataset.example);
     if (button.id === 'clear-file') return clearFile(root, ctx);
@@ -850,13 +896,14 @@ export function mount(root, ctx) {
     if (target.id === 'album-title') { state.album.title = target.value; const counter = root.querySelector('#album-title-counter'); if (counter) counter.textContent = `${target.value.length}/80`; return scheduleUpdate(root, ctx); }
     if (target.id === 'album-description') { state.album.description = target.value; const counter = root.querySelector('#album-description-counter'); if (counter) counter.textContent = `${target.value.length}/300`; return scheduleUpdate(root, ctx); }
     if (target.dataset.albumCaption !== undefined) { const photo = state.album.photos.find((item) => item.id === Number(target.dataset.albumCaption)); if (photo) { photo.caption = target.value; scheduleUpdate(root, ctx); } return; }
-    if (target.dataset.field || target.id === 'advanced-html' || target.id === 'free-html') handleFieldInput(root, ctx, target);
+    if (target.dataset.field || target.dataset.styleColor) handleFieldInput(root, ctx, target);
   };
 
   root.onchange = (event) => {
     const target = event.target;
     if (target.id === 'file-input' && target.files?.[0]) { loadFile(root, ctx, target.files[0]); target.value = ''; return; }
     if (target.id === 'album-input' && target.files?.length) { loadAlbumFiles(root, ctx, target.files); target.value = ''; return; }
+    if (target.dataset?.imageField && target.files?.[0]) { loadTemplateImage(root, ctx, target.dataset.imageField, target.files[0]); target.value = ''; return; }
     if (target instanceof HTMLElement && target.type === 'checkbox' && target.dataset.field) handleFieldInput(root, ctx, target);
   };
 

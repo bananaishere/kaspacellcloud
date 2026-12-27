@@ -38,7 +38,7 @@ export function mountGuide(root) {
       <div class="faq-list">${faqs.map(([q, a]) => `<details><summary>${t(q)}</summary><p>${t(a)}</p></details>`).join('')}</div>
     </div>
     <div class="btn-row" style="margin-top:26px">
-      <a class="primary" href="/" data-link>${icon('icon-plus')} ${t('cellsEmptyCta')}</a>
+      <a class="primary" href="/criar" data-link>${icon('icon-plus')} ${t('cellsEmptyCta')}</a>
       <a class="secondary" href="/cofre" data-link>${icon('vault-icon')} ${t('navVault')}</a>
       <a class="secondary" href="/privacidade" data-link>${t('footerPrivacy')}</a>
       <a class="secondary" href="/seguranca" data-link>${t('footerSecurity')}</a>

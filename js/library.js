@@ -82,7 +82,7 @@ function listHTML(ctx) {
   if (!entries.length) {
     const all = merged().length;
     if (!all) {
-      return `<div class="empty-state">${icon('grid')}<h3>${t('cellsEmptyTitle')}</h3><p>${t('cellsEmptyBody')}</p><a class="primary small-btn" href="/" data-link>${icon('icon-plus')} ${t('cellsEmptyCta')}</a></div>`;
+      return `<div class="empty-state">${icon('grid')}<h3>${t('cellsEmptyTitle')}</h3><p>${t('cellsEmptyBody')}</p><a class="primary small-btn" href="/criar" data-link>${icon('icon-plus')} ${t('cellsEmptyCta')}</a></div>`;
     }
     return `<div class="empty-state">${icon('icon-search')}<p>${t('cellsNoMatch')}</p></div>`;
   }
@@ -106,7 +106,7 @@ function shellHTML(ctx) {
   return `<div class="cells-page">
     <div class="page-intro">
       <div><span class="eyebrow">${t('cellsEyebrow')}</span><h1>${t('cellsTitle')}</h1><p>${t('cellsIntro')}</p></div>
-      <div class="intro-actions"><a class="primary" href="/" data-link>${icon('icon-plus')} ${t('navCreate')}</a></div>
+      <div class="intro-actions"><a class="primary" href="/criar" data-link>${icon('icon-plus')} ${t('navCreate')}</a></div>
     </div>
     ${accountHTML(ctx)}
     ${state.error ? `<div class="access-note"><div><strong>${t('errCatalog')}</strong><p class="small" style="margin:3px 0 0">${esc(state.error)}</p></div></div>` : ''}

@@ -18,7 +18,7 @@ const types = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
   '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.cjs': 'text/javascript; charset=utf-8',
 };
-const appRoutes = new Set(['/', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
+const appRoutes = new Set(['/', '/criar', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
 
 function isInside(base, file) { return file === base || file.startsWith(base + path.sep); }
 

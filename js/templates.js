@@ -15,18 +15,59 @@ export const LOOKS = [
   {id: 'cream', nameKey: 'lookCream', bg: '#f6f1e7', card: '#fffdf8', ink: '#1d2420', muted: '#5d6a62', line: '#e6dccb', dark: false},
   {id: 'light', nameKey: 'lookLight', bg: '#f1f5f4', card: '#ffffff', ink: '#17211f', muted: '#5b6b66', line: '#e0e8e5', dark: false},
   {id: 'dark', nameKey: 'lookDark', bg: '#0f1715', card: '#17211e', ink: '#edf3ef', muted: '#9db1a9', line: '#2a3a34', dark: true},
+  {id: 'vintage', nameKey: 'lookVintage', bg: '#e8dcc0', card: '#f8f0dc', ink: '#2c261b', muted: '#6b5d47', line: '#d7c5a1', dark: false},
 ];
+
+function parseHex(hex) {
+  const match = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!match) return null;
+  const value = parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+const rgbHex = (rgb) => '#' + rgb.map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('');
+const mixWhite = (rgb, amount) => rgbHex(rgb.map((value) => value + (255 - value) * amount));
+function luminance(rgb) {
+  const channel = (value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+}
 
 export function tokensFor(values) {
   const palette = PALETTES.find((p) => p.id === values.palette) || PALETTES[0];
   const look = LOOKS.find((l) => l.id === values.look) || LOOKS[0];
+  let accent = look.dark ? palette.dark : palette.accent;
+  let accentInk = look.dark ? '#0e1a17' : '#ffffff';
+  let soft = look.dark ? palette.softDark : palette.soft;
+  const custom = parseHex(values.customAccent);
+  if (custom) {
+    if (look.dark) {
+      const adjusted = luminance(custom) < 0.38 ? mixWhite(custom, 0.42) : rgbHex(custom);
+      accent = adjusted;
+      accentInk = luminance(parseHex(adjusted)) > 0.5 ? '#0e1a17' : '#ffffff';
+      soft = `rgba(${parseHex(adjusted).join(',')},.16)`;
+    } else {
+      accent = rgbHex(custom);
+      accentInk = luminance(custom) > 0.62 ? '#12201c' : '#ffffff';
+      soft = mixWhite(custom, 0.86);
+    }
+  }
   return {
-    palette, look,
-    accent: look.dark ? palette.dark : palette.accent,
-    accentInk: look.dark ? '#0e1a17' : '#ffffff',
-    soft: look.dark ? palette.softDark : palette.soft,
+    palette, look, accent, accentInk, soft,
     bg: look.bg, card: look.card, ink: look.ink, muted: look.muted, line: look.line, scheme: look.dark ? 'dark' : 'light',
   };
+}
+
+function styleExtras(values) {
+  const parts = [];
+  if (values.type === 'sans') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;letter-spacing:-.03em}');
+  if (values.type === 'classic') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif!important}');
+  if (values.type === 'round') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:"Trebuchet MS","Avenir Next",Verdana,system-ui,sans-serif!important;letter-spacing:-.02em}');
+  if (values.type === 'mono') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:ui-monospace,"Cascadia Code",Consolas,monospace!important;letter-spacing:-.04em}');
+  if (values.look === 'vintage' && (!values.texture || values.texture === 'plain')) parts.push('body{background-color:#e8dcc0;background-image:radial-gradient(1100px 720px at 50% 30%,rgba(255,251,238,.65),transparent 70%),radial-gradient(900px 620px at 0% 100%,rgba(122,90,42,.22),transparent 62%),radial-gradient(700px 500px at 100% 0%,rgba(122,90,42,.14),transparent 60%),repeating-linear-gradient(0deg,rgba(92,70,38,.04) 0 1px,transparent 1px 4px)}.card{box-shadow:0 24px 60px -34px rgba(74,54,24,.6),0 0 0 1px rgba(120,90,42,.08) inset}');
+  if (values.shape === 'square') parts.push('.card,.mark,.avatar,.step,.qr,.qr img,.date,button,a,input,.pill,.tag{border-radius:5px!important}');
+  if (values.texture === 'gradient') parts.push('body{background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),radial-gradient(800px 480px at 108% 112%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 58%),var(--bg)}');
+  if (values.texture === 'dots') parts.push('body{background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.2px);background-size:18px 18px}');
+  if (values.texture === 'lines') parts.push('body{background-color:var(--bg);background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink) 7%,transparent) 0 1px,transparent 1px 22px)}');
+  return parts.join('\n');
 }
 
 function h(value) {
@@ -79,6 +120,7 @@ function shell({title, values, css, body, script = ''}) {
 html,body{margin:0;min-height:100%}
 body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;display:grid;place-items:center;padding:20px;min-height:100vh}
 ${css}
+${styleExtras(values)}
 </style>
 </head>
 <body>
@@ -378,29 +420,269 @@ h1{font:700 25px/1.15 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 16px;l
 }
 
 // ---------------------------------------------------------------------------
-// 7. Free HTML
+// 7. Free page (no code): title, message, optional image and QR
 // ---------------------------------------------------------------------------
-export const FREE_HTML_DEFAULT = `<!doctype html>
-<html lang="pt">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A minha página</title>
-<style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f1e7;color:#1d2420;font-family:ui-serif,Georgia,"Times New Roman",serif;padding:24px}
-  main{max-width:560px;text-align:center}
-  h1{font-size:42px;line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
-  p{color:#5d6a62;font-size:16px;line-height:1.6;margin:0}
-</style>
-</head>
-<body>
-<main>
-  <h1>Olá, Kaspa.</h1>
-  <p>Esta página vive numa transação Kaspa. Edita o HTML à vontade no editor.</p>
-</main>
-</body>
-</html>
-`;
+function renderSimple(v) {
+  const title = clean(v.title, 90) || 'Sem título';
+  const message = String(v.message ?? '').slice(0, 3000);
+  const paragraphs = message.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('\n    ');
+  const image = typeof v.imageDataUrl === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v.imageDataUrl) ? v.imageDataUrl : '';
+  const qrText = clean(v.qrText, 300);
+  let qr = '';
+  if (qrText) {
+    try { qr = `<div class="qrbox"><img src="${qrDataUrl(qrText, {cellSize: 4, margin: 1})}" alt="QR" width="150" height="150"><span>${h(qrText)}</span></div>`; } catch {}
+  }
+  const css = `
+.card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px 32px 24px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.eyebrow{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:650;margin:0}
+h1{font:700 34px/1.08 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:12px 0 18px}
+.msg p{font-size:15.5px;line-height:1.78;margin:0 0 14px;color:var(--ink)}
+.msg p:last-child{margin-bottom:0}
+.photo{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:18px 0 4px}
+.qrbox{display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.qrbox img{width:108px;height:108px;flex:none;background:#fff;padding:6px;border-radius:12px;border:1px solid var(--line)}
+.qrbox span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.foot{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+@media(max-width:480px){.card{padding:26px 20px 18px;border-radius:18px}h1{font-size:28px}}`;
+  const body = `<main class="card">
+  <p class="eyebrow">Célula Kaspa · ${todayLabel()}</p>
+  <h1>${h(title)}</h1>
+  <div class="msg">
+    ${paragraphs || `<p>${h('Escreve aqui a tua mensagem.')}</p>`}
+  </div>
+  ${image ? `<img class="photo" src="${image}" alt="">` : ''}
+  ${qr}
+  <p class="foot">Guardado na Kaspa · sem servidor</p>
+</main>`;
+  return shell({title, values: v, css, body});
+}
+
+// ---------------------------------------------------------------------------
+// 8. Product card
+// ---------------------------------------------------------------------------
+function renderProduct(v) {
+  const name = clean(v.name, 70) || 'Produto';
+  const tagline = clean(v.tagline, 160);
+  const description = clean(v.description, 700);
+  const price = clean(v.price, 24);
+  const currency = clean(v.currency, 8).toUpperCase() || 'KAS';
+  const features = String(v.features ?? '').split(/\n+/).map((line) => clean(line, 90)).filter(Boolean).slice(0, 10);
+  const ctaUrl = safeUrl(v.ctaUrl, {tel: false});
+  const ctaLabel = clean(v.ctaLabel, 40) || 'Encomendar';
+  const css = `
+.card{width:min(100%,430px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 26px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.pill{display:inline-block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);margin-bottom:14px}
+h1{font:700 30px/1.1 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 6px}
+.tagline{color:var(--muted);font-size:14px;margin:0 0 16px}
+.price{display:flex;align-items:baseline;gap:8px;margin:0 0 16px}
+.price b{font:700 34px/1 ui-serif,Georgia,serif;color:var(--accent);letter-spacing:-.02em}
+.price span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.desc{font-size:14px;line-height:1.7;color:var(--ink);margin:0 0 16px}
+.feat{list-style:none;margin:0 0 18px;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.feat li{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--ink)}
+.feat li:before{content:"✓";color:var(--accent);font-weight:700}
+.cta{display:block;text-align:center;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:700;font-size:14px;border-radius:13px;padding:14px 16px;margin-top:6px}
+.foot{margin:18px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+@media(max-width:420px){.card{padding:22px 18px 16px}h1{font-size:26px}}`;
+  const body = `<main class="card">
+  <span class="pill">Produto</span>
+  <h1>${h(name)}</h1>
+  ${tagline ? `<p class="tagline">${h(tagline)}</p>` : ''}
+  <p class="price"><b>${h(price || '—')}</b><span>${h(currency)}</span></p>
+  ${description ? `<p class="desc">${h(description).replace(/\n/g, '<br>')}</p>` : ''}
+  ${features.length ? `<ul class="feat">${features.map((line) => `<li>${h(line)}</li>`).join('')}</ul>` : ''}
+  ${ctaUrl ? `<a class="cta" href="${h(ctaUrl)}"${ctaUrl.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${h(ctaLabel)}</a>` : ''}
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  return shell({title: name, values: v, css, body});
+}
+
+// ---------------------------------------------------------------------------
+// 9. Short CV / resume
+// ---------------------------------------------------------------------------
+function renderResume(v) {
+  const name = clean(v.name, 60) || 'O teu nome';
+  const role = clean(v.role, 70);
+  const summary = clean(v.summary, 400);
+  const contact = clean(v.contact, 160);
+  const lines = (text) => String(text ?? '').split(/\n+/).map((line) => clean(line, 160)).filter(Boolean).slice(0, 12);
+  const experience = lines(v.experience);
+  const education = lines(v.education);
+  const skills = String(v.skills ?? '').split(',').map((item) => clean(item, 40)).filter(Boolean).slice(0, 16);
+  const css = `
+.card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 32px 24px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.avatar{width:54px;height:54px;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none}
+h1{font:700 28px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 2px;letter-spacing:-.01em}
+.role{color:var(--accent);font-size:12.5px;font-weight:600;margin:0}
+.summary{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 12px}
+.contact{font-size:11.5px;color:var(--muted);padding:8px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 16px;overflow-wrap:anywhere}
+h2{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:14px 0 8px;font-weight:700}
+.line{font-size:13px;color:var(--ink);padding:6px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips span{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--ink);background:var(--soft)}
+.foot{margin:20px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+@media(max-width:480px){.card{padding:24px 18px 16px}h1{font-size:24px}}`;
+  const body = `<main class="card">
+  <div class="head"><div class="avatar" aria-hidden="true">${h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
+  ${summary ? `<p class="summary">${h(summary).replace(/\n/g, '<br>')}</p>` : ''}
+  ${contact ? `<p class="contact">${h(contact)}</p>` : ''}
+  ${experience.length ? `<h2>Experiência</h2>${experience.map((line) => `<div class="line">${h(line)}</div>`).join('')}` : ''}
+  ${education.length ? `<h2>Formação</h2>${education.map((line) => `<div class="line">${h(line)}</div>`).join('')}` : ''}
+  ${skills.length ? `<h2>Competências</h2><div class="chips">${skills.map((item) => `<span>${h(item)}</span>`).join('')}</div>` : ''}
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  return shell({title: `${name}${role ? ' · ' + role : ''}`, values: v, css, body});
+}
+
+// ---------------------------------------------------------------------------
+// 10. FAQ
+// ---------------------------------------------------------------------------
+function renderFaq(v) {
+  const title = clean(v.title, 90) || 'Perguntas frequentes';
+  const intro = clean(v.intro, 300);
+  const items = (Array.isArray(v.items) ? v.items : []).map((item) => ({q: clean(item?.q, 150), a: clean(item?.a, 400)})).filter((item) => item.q || item.a).slice(0, 12);
+  const css = `
+.card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 30px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.eyebrow{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:650;margin:0}
+h1{font:700 30px/1.1 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.015em;margin:10px 0 10px}
+.intro{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 14px}
+details{border-top:1px solid var(--line);padding:0}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 0;font-size:14px;font-weight:600;color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--accent);font-size:18px;line-height:1;font-weight:500}
+details[open] summary:after{content:"−"}
+details p{margin:0 0 14px;font-size:13px;line-height:1.75;color:var(--muted)}
+.foot{margin:14px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}`;
+  const body = `<main class="card">
+  <p class="eyebrow">Perguntas frequentes</p>
+  <h1>${h(title)}</h1>
+  ${intro ? `<p class="intro">${h(intro)}</p>` : ''}
+  ${items.map((item, index) => `<details${index === 0 ? ' open' : ''}><summary>${h(item.q || 'Pergunta')}</summary><p>${h(item.a).replace(/\n/g, '<br>')}</p></details>`).join('\n  ')}
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  return shell({title, values: v, css, body});
+}
+
+// ---------------------------------------------------------------------------
+// 11. Checklist (interactive, local only)
+// ---------------------------------------------------------------------------
+function renderChecklist(v) {
+  const title = clean(v.title, 90) || 'Lista';
+  const intro = clean(v.intro, 300);
+  const items = (Array.isArray(v.items) ? v.items : []).map((item) => clean(item?.text, 150)).filter(Boolean).slice(0, 20);
+  const css = `
+.card{width:min(100%,480px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 26px 20px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.eyebrow{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:650;margin:0 0 10px}
+h1{font:700 28px/1.1 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.015em;margin:0 0 8px}
+.intro{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line)}
+label{display:flex;align-items:center;gap:12px;padding:12px 0;font-size:14px;cursor:pointer}
+input{appearance:none;width:20px;height:20px;border:1.5px solid var(--line);border-radius:6px;flex:none;display:grid;place-items:center;margin:0;background:var(--card)}
+input:checked{background:var(--accent);border-color:var(--accent)}
+input:checked:after{content:"✓";color:var(--accent-ink);font-size:13px;font-weight:800;line-height:1}
+input:checked + span{text-decoration:line-through;color:var(--muted)}
+.progress{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:var(--muted)}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
+.foot{margin:18px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}`;
+  const body = `<main class="card">
+  <p class="eyebrow">Lista</p>
+  <h1>${h(title)}</h1>
+  ${intro ? `<p class="intro">${h(intro)}</p>` : ''}
+  <ul id="list">
+    ${items.map((item) => `<li><label><input type="checkbox"><span>${h(item)}</span></label></li>`).join('\n    ')}
+  </ul>
+  <div class="progress"><span id="count">0 de ${items.length}</span><div class="bar"><i id="bar"></i></div></div>
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  const script = `(function(){
+  var boxes=Array.prototype.slice.call(document.querySelectorAll('#list input')),count=document.getElementById('count'),bar=document.getElementById('bar');
+  function update(){var done=boxes.filter(function(b){return b.checked;}).length;count.textContent=done+' de '+boxes.length;bar.style.width=(boxes.length?Math.round(done/boxes.length*100):0)+'%';}
+  boxes.forEach(function(b){b.addEventListener('change',update);});update();
+})();`;
+  return shell({title, values: v, css, body, script});
+}
+
+// ---------------------------------------------------------------------------
+// 12. Recipe
+// ---------------------------------------------------------------------------
+function renderRecipe(v) {
+  const title = clean(v.title, 80) || 'Receita';
+  const meta = clean(v.meta, 60);
+  const intro = clean(v.intro, 300);
+  const ingredients = String(v.ingredients ?? '').split(/\n+/).map((line) => clean(line, 120)).filter(Boolean).slice(0, 20);
+  const steps = String(v.steps ?? '').split(/\n+/).map((line) => clean(line, 260)).filter(Boolean).slice(0, 20);
+  const note = clean(v.note, 220);
+  const css = `
+.card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:32px 30px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.eyebrow{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:650;margin:0}
+h1{font:700 32px/1.08 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.015em;margin:10px 0 10px}
+.meta{display:inline-flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.meta span{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);background:var(--soft)}
+.intro{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 18px}
+.cols{display:grid;grid-template-columns:1fr 1.35fr;gap:22px;next:0}
+h2{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 10px;font-weight:700}
+.ing{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.ing li{font-size:13px;line-height:1.5;padding-left:14px;position:relative;color:var(--ink)}
+.ing li:before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;background:var(--accent);border-radius:50%}
+ol{margin:0;padding:0;list-style:none;counter-reset:step;display:grid;gap:11px}
+ol li{counter-increment:step;display:flex;gap:11px;font-size:13px;line-height:1.65;color:var(--ink)}
+ol li:before{content:counter(step);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;margin-top:1px}
+.note{margin:18px 0 0;padding:11px 13px;border-left:2px solid var(--accent);background:var(--soft);font-size:12.5px;color:var(--ink);line-height:1.6}
+.foot{margin:18px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+@media(max-width:520px){.card{padding:24px 18px 16px}.cols{grid-template-columns:1fr;gap:18px}h1{font-size:26px}}`;
+  const body = `<main class="card">
+  <p class="eyebrow">Receita</p>
+  <h1>${h(title)}</h1>
+  ${meta ? `<div class="meta">${meta.split(/\s*·\s*/).filter(Boolean).map((part) => `<span>${h(part)}</span>`).join('')}</div>` : ''}
+  ${intro ? `<p class="intro">${h(intro)}</p>` : ''}
+  <div class="cols">
+    <section>${ingredients.length ? `<h2>Ingredientes</h2><ul class="ing">${ingredients.map((line) => `<li>${h(line)}</li>`).join('')}</ul>` : ''}</section>
+    <section>${steps.length ? `<h2>Passos</h2><ol>${steps.map((line) => `<li>${h(line)}</li>`).join('')}</ol>` : ''}</section>
+  </div>
+  ${note ? `<p class="note">${h(note)}</p>` : ''}
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  return shell({title, values: v, css, body});
+}
+
+// ---------------------------------------------------------------------------
+// 13. Portfolio
+// ---------------------------------------------------------------------------
+function renderPortfolio(v) {
+  const name = clean(v.name, 60) || 'O teu nome';
+  const role = clean(v.role, 70);
+  const intro = clean(v.intro, 320);
+  const projects = (Array.isArray(v.projects) ? v.projects : []).map((item) => ({title: clean(item?.title, 70), desc: clean(item?.desc, 160), url: safeUrl(item?.url, {mail: false, tel: false})})).filter((item) => item.title || item.desc).slice(0, 12);
+  const css = `
+.card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 30px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none}
+h1{font:700 28px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 2px;letter-spacing:-.01em}
+.role{color:var(--accent);font-size:12.5px;font-weight:600;margin:0}
+.intro{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 18px}
+.projects{display:grid;gap:10px}
+.project{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);transition:border-color .15s,transform .15s}
+a.project:hover{border-color:var(--accent);transform:translateY(-1px)}
+.project b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}
+.project span{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+.project i{font-style:normal;color:var(--accent);font-size:18px;flex:none}
+.foot{margin:20px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+@media(max-width:480px){.card{padding:24px 18px 16px}h1{font-size:24px}}`;
+  const body = `<main class="card">
+  <div class="top"><div class="avatar" aria-hidden="true">${h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
+  ${intro ? `<p class="intro">${h(intro).replace(/\n/g, '<br>')}</p>` : ''}
+  <div class="projects">
+    ${projects.map((project) => project.url
+      ? `<a class="project" href="${h(project.url)}" target="_blank" rel="noopener"><div><b>${h(project.title || 'Projeto')}</b>${project.desc ? `<span>${h(project.desc)}</span>` : ''}</div><i>↗</i></a>`
+      : `<div class="project"><div><b>${h(project.title || 'Projeto')}</b>${project.desc ? `<span>${h(project.desc)}</span>` : ''}</div></div>`).join('\n    ')}
+  </div>
+  <p class="foot">Célula Kaspa · ${todayLabel()}</p>
+</main>`;
+  return shell({title: `${name}${role ? ' · ' + role : ''}`, values: v, css, body});
+}
 
 // ---------------------------------------------------------------------------
 // Template registry
@@ -412,8 +694,13 @@ const labels = {
   tagline: msg('Frase de apresentação', 'Tagline'), hours: msg('Horário ou morada', 'Hours or address'), items: msg('Itens', 'Items'), footer: msg('Nota de rodapé', 'Footer note'),
   links: msg('Ligações', 'Links'), title: msg('Título', 'Title'), subtitle: msg('Anfitrião ou subtítulo', 'Host or subtitle'), date: msg('Data', 'Date'), time: msg('Hora', 'Time'),
   venue: msg('Local', 'Venue'), address: msg('Morada', 'Address'), description: msg('Descrição', 'Description'), mapUrl: msg('Link do mapa (opcional)', 'Map link (optional)'), rsvpUrl: msg('Link de confirmação ou email (opcional)', 'RSVP link or email (optional)'),
-  text: msg('Texto', 'Text'), author: msg('Assinatura', 'Signature'), caption: msg('Legenda', 'Caption'), qrText: msg('Link ou texto do QR', 'QR link or text'), showLink: msg('Mostrar link por baixo do QR', 'Show link under the QR'),
+  text: msg('Texto', 'Text'), message: msg('Mensagem', 'Message'), author: msg('Assinatura', 'Signature'), caption: msg('Legenda', 'Caption'), qrText: msg('Link ou texto do QR', 'QR link or text'), showLink: msg('Mostrar link por baixo do QR', 'Show link under the QR'),
   itemName: msg('Nome', 'Name'), itemDesc: msg('Descrição', 'Description'), itemPrice: msg('Preço (KAS)', 'Price (KAS)'), linkLabel: msg('Texto', 'Label'), linkUrl: msg('Link', 'Link'),
+  image: msg('Imagem (opcional)', 'Image (optional)'), imagePick: msg('Escolher imagem', 'Choose image'), imageChange: msg('Trocar imagem', 'Change image'), imageRemove: msg('Remover', 'Remove'), imageHint: msg('JPG, PNG ou WebP. A imagem é reduzida para caber numa célula.', 'JPG, PNG or WebP. The image is resized to fit in one cell.'),
+  summary: msg('Resumo', 'Summary'), contact: msg('Contacto', 'Contact'), experience: msg('Experiência (uma linha por item)', 'Experience (one item per line)'), education: msg('Formação (uma linha por item)', 'Education (one item per line)'), skills: msg('Competências (separadas por vírgulas)', 'Skills (comma separated)'),
+  features: msg('Características (uma por linha)', 'Features (one per line)'), ctaLabel: msg('Texto do botão', 'Button label'), ctaUrl: msg('Link do botão', 'Button link'), currency: msg('Moeda', 'Currency'), price: msg('Preço', 'Price'),
+  intro: msg('Introdução', 'Intro'), question: msg('Pergunta', 'Question'), answer: msg('Resposta', 'Answer'), itemText: msg('Item', 'Item'), meta: msg('Detalhes (ex.: 4 pessoas · 30 min)', 'Details (e.g. 4 people · 30 min)'),
+  ingredients: msg('Ingredientes (um por linha)', 'Ingredients (one per line)'), steps: msg('Passos (um por linha)', 'Steps (one per line)'), note: msg('Nota', 'Note'), projectTitle: msg('Projeto', 'Project'), projectDesc: msg('Descrição curta', 'Short description'), projectUrl: msg('Link (opcional)', 'Link (optional)'),
 };
 export { labels as FIELD_LABELS };
 
@@ -490,8 +777,81 @@ export const TEMPLATES = [
     ],
   },
   {
-    id: 'free', icon: 'icon-edit', labelKey: 'tplFree', descKey: 'tplFreeDesc', render: null, stylable: false, defaults: {},
-    fields: [],
+    id: 'simple', icon: 'icon-edit', labelKey: 'tplSimple', descKey: 'tplSimpleDesc', render: renderSimple, stylable: true,
+    defaults: {title: 'Uma mensagem simples', message: 'Escreve aqui o que queres dizer.\n\nPodes adicionar uma imagem e um código QR.', imageDataUrl: '', qrText: '', palette: 'teal', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'title', type: 'text', label: labels.title, max: 90, full: true},
+      {key: 'message', type: 'textarea', label: labels.message, max: 3000, full: true, rows: 7},
+      {key: 'imageDataUrl', type: 'image', label: labels.image},
+      {key: 'qrText', type: 'text', label: labels.qrText, max: 300, full: true},
+    ],
+  },
+  {
+    id: 'product', icon: 'icon-card', labelKey: 'tplProduct', descKey: 'tplProductDesc', render: renderProduct, stylable: true,
+    defaults: {name: 'Caderno de campo', tagline: 'Capa dura, papel creme, feito para durar.', description: 'Um caderno simples para ideias, listas e desenhos. Produzido em pequenas séries.', price: '12', currency: 'KAS', features: 'Formato A5\nPapel creme 120 g\nElástico e marcador', ctaLabel: 'Encomendar', ctaUrl: 'mailto:ola@exemplo.pt', palette: 'gold', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'name', type: 'text', label: labels.name, max: 70},
+      {key: 'tagline', type: 'text', label: labels.tagline, max: 160},
+      {key: 'price', type: 'text', label: labels.price, max: 24},
+      {key: 'currency', type: 'text', label: labels.currency, max: 8},
+      {key: 'description', type: 'textarea', label: labels.description, max: 700, full: true, rows: 3},
+      {key: 'features', type: 'textarea', label: labels.features, max: 500, full: true, rows: 4},
+      {key: 'ctaLabel', type: 'text', label: labels.ctaLabel, max: 40},
+      {key: 'ctaUrl', type: 'text', label: labels.ctaUrl, max: 300},
+    ],
+  },
+  {
+    id: 'resume', icon: 'icon-note', labelKey: 'tplResume', descKey: 'tplResumeDesc', render: renderResume, stylable: true,
+    defaults: {name: 'Ana Silva', role: 'Designer de produto', summary: 'Desenho produtos digitais claros e úteis, do primeiro esboço ao lançamento.', contact: 'ana@exemplo.pt · +351 912 345 678 · Lisboa', experience: '2022–agora · Designer de produto, Estúdio Norte\n2019–2022 · Designer de interfaces, Oficina Digital', education: '2019 · Licenciatura em Design, Faculdade de Belas-Artes', skills: 'Design de produto, Sistemas de design, Prototipagem, Investigação', palette: 'blue', look: 'light', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'name', type: 'text', label: labels.name, max: 60},
+      {key: 'role', type: 'text', label: labels.role, max: 70},
+      {key: 'summary', type: 'textarea', label: labels.summary, max: 400, full: true, rows: 2},
+      {key: 'contact', type: 'text', label: labels.contact, max: 160, full: true},
+      {key: 'experience', type: 'textarea', label: labels.experience, max: 800, full: true, rows: 3},
+      {key: 'education', type: 'textarea', label: labels.education, max: 600, full: true, rows: 2},
+      {key: 'skills', type: 'text', label: labels.skills, max: 200, full: true},
+    ],
+  },
+  {
+    id: 'faq', icon: 'icon-search', labelKey: 'tplFaq', descKey: 'tplFaqDesc', render: renderFaq, stylable: true,
+    defaults: {title: 'Perguntas frequentes', intro: 'As respostas às dúvidas mais comuns.', items: [{q: 'Como funciona?', a: 'Escolhes um modelo, personalizas e publicas.'}, {q: 'Preciso de conta?', a: 'Não. Só precisas de uma carteira Kaspa na Testnet-10.'}], palette: 'teal', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'title', type: 'text', label: labels.title, max: 90, full: true},
+      {key: 'intro', type: 'text', label: labels.intro, max: 300, full: true},
+      {key: 'items', type: 'items', label: labels.items, max: 12, addLabel: msg('Adicionar pergunta', 'Add question'), columns: [{key: 'q', label: labels.question, max: 150}, {key: 'a', label: labels.answer, max: 400}]},
+    ],
+  },
+  {
+    id: 'checklist', icon: 'icon-check', labelKey: 'tplChecklist', descKey: 'tplChecklistDesc', render: renderChecklist, stylable: true,
+    defaults: {title: 'Lista de preparação', intro: 'Marca cada item à medida que avanças.', items: [{text: 'Definir o objetivo'}, {text: 'Preparar os materiais'}, {text: 'Confirmar os detalhes'}], palette: 'violet', look: 'light', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'title', type: 'text', label: labels.title, max: 90, full: true},
+      {key: 'intro', type: 'text', label: labels.intro, max: 300, full: true},
+      {key: 'items', type: 'items', label: labels.items, max: 20, addLabel: msg('Adicionar item', 'Add item'), columns: [{key: 'text', label: labels.itemText, max: 150}]},
+    ],
+  },
+  {
+    id: 'recipe', icon: 'icon-book', labelKey: 'tplRecipe', descKey: 'tplRecipeDesc', render: renderRecipe, stylable: true,
+    defaults: {title: 'Bolo de limão', meta: '8 pessoas · 50 min', intro: 'Simples, húmido e com muito limão.', ingredients: '3 ovos\n200 g de açúcar\n250 g de farinha\n1 limão grande\n100 g de manteiga', steps: 'Bate os ovos com o açúcar.\nJunta a farinha, a raspa e o sumo de limão.\nDerrete a manteiga e envolve.\nLeva ao forno a 180 °C durante 35 minutos.', note: 'Fica melhor no dia seguinte.', palette: 'gold', look: 'vintage', type: 'classic', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'title', type: 'text', label: labels.title, max: 80},
+      {key: 'meta', type: 'text', label: labels.meta, max: 60},
+      {key: 'intro', type: 'textarea', label: labels.intro, max: 300, full: true, rows: 2},
+      {key: 'ingredients', type: 'textarea', label: labels.ingredients, max: 600, full: true, rows: 5},
+      {key: 'steps', type: 'textarea', label: labels.steps, max: 1200, full: true, rows: 5},
+      {key: 'note', type: 'text', label: labels.note, max: 220, full: true},
+    ],
+  },
+  {
+    id: 'portfolio', icon: 'icon-image', labelKey: 'tplPortfolio', descKey: 'tplPortfolioDesc', render: renderPortfolio, stylable: true,
+    defaults: {name: 'Ana Silva', role: 'Designer & ilustradora', intro: 'Trabalhos recentes de identidade visual, ilustração e design de produto.', projects: [{title: 'Marca Aurora', desc: 'Identidade visual para uma marca de chá', url: 'https://exemplo.pt/aurora'}, {title: 'App Rota', desc: 'Design de produto e sistema de design', url: ''}, {title: 'Cartazes 2026', desc: 'Série de cartazes para concertos', url: ''}], palette: 'ink', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
+    fields: [
+      {key: 'name', type: 'text', label: labels.name, max: 60},
+      {key: 'role', type: 'text', label: labels.role, max: 70},
+      {key: 'intro', type: 'textarea', label: labels.intro, max: 320, full: true, rows: 2},
+      {key: 'projects', type: 'items', label: labels.items, max: 12, addLabel: msg('Adicionar projeto', 'Add project'), columns: [{key: 'title', label: labels.projectTitle, max: 70}, {key: 'desc', label: labels.projectDesc, max: 160}, {key: 'url', label: labels.projectUrl, max: 300}]},
+    ],
   },
 ];
 
@@ -499,6 +859,5 @@ export function templateById(id) { return TEMPLATES.find((template) => template.
 
 export function renderTemplate(id, values) {
   const template = templateById(id);
-  if (!template.render) return String(values.html ?? FREE_HTML_DEFAULT);
   return template.render({...template.defaults, ...values});
 }
