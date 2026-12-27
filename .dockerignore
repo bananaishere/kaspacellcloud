@@ -1,7 +1,0 @@
-node_modules
-dist
-.local
-lab/.local
-.env*
-.git
-*.private.json
