@@ -8,6 +8,8 @@ import {esc, icon, bytesSize, shortTx, timeAgo, toast, copyText} from './ui.js';
 import {publishSteps} from './publish.js';
 import {downloadBlob, loadLocalVault, addLocalVault, addLocalCell} from './local.js';
 import {optimizeImage} from './images.js';
+import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, formatKasFixed, isSubscriptionActive} from './pricing.js';
+import {planBoxHTML, handlePlanClick, planUIKey} from './plan-ui.js';
 
 const CATEGORY_KEYS = {food: 'catFood', home: 'catHome', transport: 'catTransport', health: 'catHealth', leisure: 'catLeisure', work: 'catWork', shopping: 'catShopping', other: 'catOther'};
 const CURRENCY_SUGGESTIONS = ['EUR', 'USD', 'GBP', 'BRL', 'KAS', 'BTC', 'USDT'];
@@ -388,13 +390,23 @@ async function recomputeEstimate(root, ctx) {
     state.estimate = {status: 'loading', cellsCount: est.payloads.length, ciphertextBytes: est.ciphertextBytes};
     paintCompose(root, ctx);
     const sdk = await ctx.getSdk();
+    const chargeAppFee = !isSubscriptionActive(ctx.state.subscription);
+    const appFeeSompi = chargeAppFee ? PER_PUBLICATION_SOMPI : 0n;
     let feeSompi = 0n;
-    for (const length of est.payloads) {
-      const plan = cell.estimateCellPlan({sdk, address: ctx.state.wallet.address, snapshot: ctx.state.snapshot, payloadBytes: length});
+    for (let index = 0; index < est.payloads.length; index++) {
+      const length = est.payloads[index];
+      const plan = cell.estimateCellPlan({
+        sdk, address: ctx.state.wallet.address, snapshot: ctx.state.snapshot, payloadBytes: length,
+        ...(chargeAppFee && index === 0 ? {appFeeSompi, feeAddress: TREASURY_ADDRESS} : {}),
+      });
       feeSompi += BigInt(plan.feeSompi);
     }
     if (seq !== state.estimateSeq) return;
-    state.estimate = {status: 'ready', feeSompi: feeSompi.toString(), cellsCount: est.payloads.length, ciphertextBytes: est.ciphertextBytes};
+    state.estimate = {
+      status: 'ready', feeSompi: feeSompi.toString(), networkFeeSompi: feeSompi.toString(),
+      appFeeSompi: appFeeSompi.toString(), totalFeeSompi: (feeSompi + appFeeSompi).toString(),
+      cellsCount: est.payloads.length, ciphertextBytes: est.ciphertextBytes,
+    };
   } catch (error) {
     if (seq !== state.estimateSeq) return;
     state.estimate = {status: 'error', error};
@@ -411,7 +423,13 @@ function composeEstimateText() {
   const issue = draftIssue();
   if (issue) return issue;
   const est = state.estimate;
-  if (est.status === 'ready') return `${cell.sompiToKas(est.feeSompi)} KAS · ${est.cellsCount === 1 ? t('oneTransaction') : est.cellsCount + ' ' + t('metricsCells')}`;
+  if (est.status === 'ready') {
+    const network = est.networkFeeSompi ?? est.feeSompi;
+    const app = est.appFeeSompi || '0';
+    const total = est.totalFeeSompi ?? (BigInt(network) + BigInt(app)).toString();
+    const base = `${cell.sompiToKas(total)} KAS · ${est.cellsCount === 1 ? t('oneTransaction') : est.cellsCount + ' ' + t('metricsCells')}`;
+    return BigInt(app) > 0n ? `${base} · ${t('vaultEstimateBreakdown', {network: cell.sompiToKas(network), app: formatKasFixed(app)})}` : base;
+  }
   if (est.status === 'loading') return t('metricsEstimating');
   if (est.status === 'error') return vaultErrorText(est.error);
   if (est.status === 'need-wallet') return t('metricsNoWallet');
@@ -486,7 +504,7 @@ async function publishVaultItem(root, ctx, kind) {
       state.stepStates[id] = {state: stepState, txid: info.txid, feeSompi: info.feeSompi};
       paintCompose(root, ctx);
     });
-    state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, totalMs: outcome.totalMs};
+    state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs};
     state.metaByTxid[outcome.rootTxid] = metaOf(finalEntry);
     addLocalVault({txid: outcome.rootTxid, owner: outcome.owner, kind: 'vault', cells: outcome.cells, size: metaSize, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
     if (kind === 'note') state.noteDraft = {title: '', text: ''};
@@ -562,7 +580,7 @@ async function publishShareAlbum(root, ctx) {
       state.stepStates[id] = {state: stepState, txid: info.txid, feeSompi: info.feeSompi};
       paintCompose(root, ctx);
     });
-    state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, totalMs: outcome.totalMs, shareLink: location.origin + '/c/' + outcome.rootTxid};
+    state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs, shareLink: location.origin + '/c/' + outcome.rootTxid};
     addLocalCell({txid: outcome.rootTxid, kind: 'share', title, mime: 'application/x-kaspacell-share', size: albumBytes, cells: outcome.cells, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
     state.mode = 'idle';
     state.shareDraft = {title: '', description: '', password: '', confirm: ''};
@@ -704,7 +722,13 @@ function paintDynamic(root, ctx) {
   container.innerHTML = toolsHTML(owner) + totalsHTML(owner) + `<div id="vault-items">${cardsHTML(owner)}</div>`;
 }
 
-function stepsHTML() {
+function resultFeeNote(result) {
+  return BigInt(result?.appFeeSompi || '0') > 0n
+    ? `<p class="tiny">${t('feeResultBreakdown', {network: cell.sompiToKas(result.networkFeeSompi || '0'), app: formatKasFixed(result.appFeeSompi)})}</p>`
+    : '';
+}
+
+function stepsHTML(ctx) {
   if (!state.steps) return '';
   const list = `<ol class="steps-list">${state.steps.map((step) => {
     const info = state.stepStates[step.id] || {state: 'pending'};
@@ -715,9 +739,9 @@ function stepsHTML() {
   }).join('')}</ol>`;
   let extra = '';
   if (state.result?.error) extra = `<div class="result-box error"><div class="result-head"><span class="st-icon">✕</span><strong>${t('publishErrorTitle')}</strong></div><p>${esc(vaultErrorText(state.result.error))}</p></div>`;
-  else if (state.result?.shareLink) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('shareResultTitle')}</strong></div><p>${t('shareResultNote')}</p><div class="link-row"><input id="vault-share-link" type="text" readonly value="${esc(state.result.shareLink)}" aria-label="${esc(t('shareLinkLabel'))}"><button type="button" class="primary small-btn" id="vault-copy-share">${t('copyLink')}</button><a class="secondary small-btn" href="/c/${esc(state.result.txid)}" data-link>${t('openCell')}</a></div><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p><div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
-  else if (state.result) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('publishResultVault')}</strong></div><p>${t('publishResultVaultNote')}</p><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p><div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
-  return `<div class="surface vault-create-panel" data-compose-key="${esc(composeKey())}">${list}${extra}</div>`;
+  else if (state.result?.shareLink) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('shareResultTitle')}</strong></div><p>${t('shareResultNote')}</p><div class="link-row"><input id="vault-share-link" type="text" readonly value="${esc(state.result.shareLink)}" aria-label="${esc(t('shareLinkLabel'))}"><button type="button" class="primary small-btn" id="vault-copy-share">${t('copyLink')}</button><a class="secondary small-btn" href="/c/${esc(state.result.txid)}" data-link>${t('openCell')}</a></div><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p>${resultFeeNote(state.result)}<div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
+  else if (state.result) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('publishResultVault')}</strong></div><p>${t('publishResultVaultNote')}</p><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p>${resultFeeNote(state.result)}<div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
+  return `<div class="surface vault-create-panel" data-compose-key="${esc(composeKey(ctx))}">${list}${extra}</div>`;
 }
 
 function expenseFormHTML() {
@@ -763,9 +787,10 @@ function bookmarkFormHTML() {
 
 function composeHTML(ctx) {
   const est = composeEstimateText();
-  if (state.steps) return stepsHTML();
+  if (state.steps) return stepsHTML(ctx);
   if (state.mode === 'idle') return '';
-  const key = composeKey();
+  const key = composeKey(ctx);
+  const planBlock = `${planBoxHTML(ctx, {compact: true})}<p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>`;
   if (state.mode === 'note') {
     return `<div class="surface vault-create-panel" data-compose-key="${esc(key)}">
       <div class="surface-title-row"><h3>${t('vaultAddNote')}</h3><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>
@@ -773,7 +798,7 @@ function composeHTML(ctx) {
         <label class="field full"><span class="field-label">${t('vaultNoteTitle')}</span><input id="vault-note-title" type="text" maxlength="120" value="${esc(state.noteDraft.title)}" autocomplete="off"></label>
         <label class="field full"><span class="field-label">${t('vaultNoteText')}</span><textarea id="vault-note-text" rows="6" maxlength="60000">${esc(state.noteDraft.text)}</textarea></label>
       </div>
-      <p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>
+      ${planBlock}
       <button type="button" class="primary wide" id="vault-save-note" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveNote')}</button>
     </div>`;
   }
@@ -782,7 +807,7 @@ function composeHTML(ctx) {
       <div class="surface-title-row"><h3>${t('vaultAddExpense')}</h3><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>
       ${expenseFormHTML()}
       ${receiptBlockHTML()}
-      <p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>
+      ${planBlock}
       <button type="button" class="primary wide" id="vault-save-expense" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveExpense')}</button>
     </div>`;
   }
@@ -792,7 +817,7 @@ function composeHTML(ctx) {
       <p class="small">${t('shareAlbumIntro')}</p>
       ${shareFormHTML()}
       <p class="public-warning">${t('shareWarning')}</p>
-      <p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>
+      ${planBlock}
       <button type="button" class="primary wide" id="vault-save-share" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('icon-share')} ${t('shareSaveBtn')}</button>
     </div>`;
   }
@@ -800,7 +825,7 @@ function composeHTML(ctx) {
     return `<div class="surface vault-create-panel" data-compose-key="${esc(key)}">
       <div class="surface-title-row"><h3>${t('vaultAddBookmark')}</h3><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>
       ${bookmarkFormHTML()}
-      <p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>
+      ${planBlock}
       <button type="button" class="primary wide" id="vault-save-bookmark" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveBookmark')}</button>
     </div>`;
   }
@@ -811,20 +836,21 @@ function composeHTML(ctx) {
     ${file ? `<div class="file-card" style="margin-top:0"><div class="file-thumb">${(file.mime || '').startsWith('image/') ? `<img src="${file.url}" alt="">` : (file.mime === 'application/pdf' ? 'PDF' : icon('icon-file'))}</div><div class="file-meta"><strong>${esc(file.name)}</strong><span class="small">${bytesSize(file.bytes.length)}</span></div></div>` : ''}
     <label class="field full" style="margin-top:12px"><span class="field-label">${t('fAlbumOptional')}</span><input id="vault-file-album" type="text" list="vault-albums" maxlength="40" autocomplete="off" placeholder="${esc(t('fAlbumPlaceholder'))}" value="${esc(state.pendingAlbum)}"></label>
     <datalist id="vault-albums">${albums.map((album) => `<option value="${esc(album)}"></option>`).join('')}</datalist>
-    <p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>
+    ${planBlock}
     <button type="button" class="primary wide" id="vault-save-file" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveFile')}</button>
   </div>`;
 }
 
-function composeKey() {
+function composeKey(ctx) {
   if (state.steps) {
     const states = state.steps.map((step) => `${step.id}:${state.stepStates[step.id]?.state || ''}:${state.stepStates[step.id]?.txid || ''}`).join(',');
     const tail = state.result ? (state.result.error ? 'err' : 'ok') : (state.publishing ? 'run' : 'idle');
     return `steps|${states}|${tail}`;
   }
   if (state.mode === 'idle') return 'idle';
-  if (state.mode === 'file') return `file|form|${state.pendingFile?.name || ''}|${state.pendingFile?.bytes?.length || 0}`;
-  return `${state.mode}|form`;
+  const planKey = ctx ? planUIKey(ctx) : '';
+  if (state.mode === 'file') return `file|form|${state.pendingFile?.name || ''}|${state.pendingFile?.bytes?.length || 0}|${planKey}`;
+  return `${state.mode}|form|${planKey}`;
 }
 
 function unlockedHTML(ctx) {
@@ -879,7 +905,7 @@ function paintCompose(root, ctx) {
   const slot = root.querySelector('#vault-compose-slot');
   if (!slot) return;
   const existing = slot.querySelector('.vault-create-panel');
-  const key = composeKey();
+  const key = composeKey(ctx);
   const sameStructure = existing && existing.dataset.composeKey === key;
   if (!sameStructure) {
     const html = composeHTML(ctx);
@@ -926,6 +952,7 @@ export function mount(root, ctx) {
   root.onclick = async (event) => {
     const target = event.target.closest('button');
     if (!target || !root.contains(target)) return;
+    if (await handlePlanClick(target, root, ctx, () => { if (!state.publishing && root.isConnected) render(root, ctx); })) return;
     if (target.id === 'vault-connect') return ctx.openWalletDialog();
     if (target.id === 'vault-lock') return lock(root, ctx);
     const clearReceipt = () => { if (state.receiptFile?.url) { try { URL.revokeObjectURL(state.receiptFile.url); } catch {} } state.receiptFile = null; };

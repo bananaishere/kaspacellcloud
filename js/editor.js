@@ -8,15 +8,24 @@ import {publishSteps} from './publish.js';
 import {downloadCopyFromTxs} from './backup.js';
 import {addLocalCell} from './local.js';
 import {optimizeImage} from './images.js';
+import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, sompiToKas, formatKasFixed, isSubscriptionActive} from './pricing.js';
+import {planBoxHTML, handlePlanClick} from './plan-ui.js';
 
 let photoSeq = 0;
+const IMAGE_QUALITIES = {
+  original: {labelKey: 'qualityOriginal', hintKey: 'qualityOriginalHint'},
+  high: {labelKey: 'qualityHigh', hintKey: 'qualityHighHint', maxSide: 1600, quality: 0.82},
+  medium: {labelKey: 'qualityMedium', hintKey: 'qualityMediumHint', maxSide: 1200, quality: 0.72},
+  small: {labelKey: 'qualitySmall', hintKey: 'qualitySmallHint', maxSide: 900, quality: 0.62},
+};
 const state = {
   mode: 'page',
   templateId: 'card',
   forms: {},
   device: 'phone',
+  imageQuality: 'high',
   file: null,
-  album: {title: '', description: '', palette: 'teal', look: 'cream', photos: []},
+  album: {title: '', description: '', palette: 'teal', look: 'cream', quality: 'high', photos: []},
   publishing: false,
   steps: null,
   stepStates: {},
@@ -182,12 +191,13 @@ const TEXTURES = [
   {id: 'plain', key: 'texturePlain'}, {id: 'gradient', key: 'textureGradient'}, {id: 'dots', key: 'textureDots'}, {id: 'lines', key: 'textureLines'},
 ];
 const SHAPES = [{id: 'round', key: 'shapeRound'}, {id: 'square', key: 'shapeSquare'}];
+const TEXTURE_TARGETS = [{id: 'page', key: 'targetPage'}, {id: 'card', key: 'targetCard'}, {id: 'both', key: 'targetBoth'}];
 
 function pillGroup(attr, labelKey, options, current) {
   const active = options.some((option) => option.id === current) ? current : options[0].id;
   return `<div class="option-group">
     <span>${t(labelKey)}</span>
-    <div class="look-pills">${options.map((option) => `<button type="button" data-${attr}="${option.id}" aria-pressed="${active === option.id}">${esc(t(option.key))}</button>`).join('')}</div>
+    <div class="look-pills">${options.map((option) => `<button type="button" data-${attr.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${option.id}" aria-pressed="${active === option.id}">${esc(t(option.key))}</button>`).join('')}</div>
   </div>`;
 }
 
@@ -205,6 +215,7 @@ function styleOptions(values, {full = false} = {}) {
     </div>
     ${full ? pillGroup('type', 'typeLabel', FONT_TYPES, values.type) : ''}
     ${full ? pillGroup('texture', 'textureLabel', TEXTURES, values.texture) : ''}
+    ${full ? pillGroup('textureTarget', 'textureTargetLabel', TEXTURE_TARGETS, values.textureTarget || 'page') : ''}
     ${full ? pillGroup('shape', 'shapeLabel', SHAPES, values.shape) : ''}
     ${full ? `<div class="option-group">
       <span>${t('customColorLabel')}</span>
@@ -245,6 +256,13 @@ function filePanel(ctx) {
       <input id="file-input" type="file" accept="${accept}" aria-label="${esc(t('dropTitle'))}">
     </label>
     <div class="example-row"><span>${t('examplesLabel')}</span><button type="button" class="text-btn" data-example="image">${t('exampleImage')}</button><button type="button" class="text-btn" data-example="pdf">${t('examplePdf')}</button></div>
+    ${isImage ? `<div class="quality-box">
+      <div class="option-group">
+        <span>${t('imageQualityLabel')}</span>
+        <div class="look-pills quality-pills">${Object.entries(IMAGE_QUALITIES).map(([id, q]) => `<button type="button" data-image-quality="${id}" aria-pressed="${state.imageQuality === id}">${esc(t(q.labelKey))}</button>`).join('')}</div>
+      </div>
+      <p class="tiny">${esc(t(IMAGE_QUALITIES[state.imageQuality].hintKey))}${file ? ` ${esc(t('imageQualitySignatures', {n: file.prepared.chunks.length + 1}))}` : ''}</p>
+    </div>` : ''}
     ${card}
   </div>`;
 }
@@ -261,6 +279,13 @@ function albumPanel() {
         <span class="tiny">${t('albumDropNote')}</span>
         <input id="album-input" type="file" accept="image/*" multiple aria-label="${esc(t('albumDropTitle'))}">
       </label>
+      <div class="quality-box">
+        <div class="option-group">
+          <span>${t('albumQualityLabel')}</span>
+          <div class="look-pills quality-pills">${['high', 'medium', 'small'].map((id) => `<button type="button" data-album-quality="${id}" aria-pressed="${album.quality === id}">${esc(t(IMAGE_QUALITIES[id].labelKey))}</button>`).join('')}</div>
+        </div>
+        <p class="tiny">${esc(t(IMAGE_QUALITIES[album.quality]?.hintKey || 'qualityHighHint'))}${photos.length ? ` ${esc(t('albumQualitySignatures', {photos: photos.length, n: albumTotalTxs()}))}` : ''}</p>
+      </div>
       ${photos.length ? `<div class="album-photo-grid">${photos.map((photo) => `<div class="album-photo-card" data-photo="${photo.id}">
         <div class="album-photo-thumb"><img src="${photo.url}" alt=""><button type="button" class="album-photo-remove" data-album-remove="${photo.id}" aria-label="${esc(t('fRemove'))}" title="${esc(t('fRemove'))}">${icon('icon-trash')}</button></div>
         <input type="text" data-album-caption="${photo.id}" maxlength="160" placeholder="${esc(t('albumPhotoCaption'))}" aria-label="${esc(t('albumPhotoCaption'))}" value="${esc(photo.caption)}" autocomplete="off">
@@ -292,9 +317,10 @@ function previewPanel() {
   </div>`;
 }
 
-function publishPanelShell() {
+function publishPanelShell(ctx) {
   return `<div class="surface publish-surface">
     <div class="step-label"><b>03</b><span>${t('stepPublish')}</span></div>
+    ${planBoxHTML(ctx)}
     <div id="publish-body"></div>
   </div>`;
 }
@@ -320,7 +346,14 @@ function summaryHTML(ctx) {
   } else {
     rows.push(`<span><b>${t('errNoFile')}</b></span>`);
   }
-  if (est.status === 'ready') rows.push(`<span class="fee-line">${t('publishSummaryEstimate', {fee: `<b>${cell.sompiToKas(est.feeSompi)} KAS</b>`})}</span>`);
+  if (est.status === 'ready') {
+    const network = est.networkFeeSompi ?? est.feeSompi;
+    const app = est.appFeeSompi || '0';
+    const total = est.totalFeeSompi ?? (BigInt(network) + BigInt(app)).toString();
+    rows.push(`<span class="fee-line">${t('feeNetworkLine', {fee: `<b>${cell.sompiToKas(network)} KAS</b>`})}</span>`);
+    rows.push(`<span class="fee-line">${BigInt(app) > 0n ? t('feeAppLine', {fee: `<b>${formatKasFixed(app)} KAS</b>`}) : esc(t('feeAppIncluded'))}</span>`);
+    rows.push(`<span class="fee-line fee-total">${t('feeTotalLine', {total: `<b>${cell.sompiToKas(total)} KAS</b>`})}</span>`);
+  }
   else if (est.status === 'need-wallet') rows.push(`<span class="fee-line">${t('metricsNoWallet')}</span>`);
   else if (est.status === 'loading') rows.push(`<span class="fee-line">${t('metricsEstimating')}</span>`);
   else if (est.status === 'error') rows.push(`<span class="fee-line" style="color:#e7ab90">${esc(friendlyError(est.error))}</span>`);
@@ -359,6 +392,7 @@ function resultHTML(result) {
   return `<div class="result-box" id="publish-result-box">
     <div class="result-head"><span class="st-icon">✓</span><strong>${t(titleKey)}</strong></div>
     <p>${t('publishMeta', {n: result.cells, fee: `<b>${cell.sompiToKas(result.totalFeeSompi)} KAS</b>`, seconds: (result.totalMs / 1000).toFixed(1)})} <code>${esc(result.txid)}</code></p>
+    ${BigInt(result.appFeeSompi || '0') > 0n ? `<p class="tiny">${t('feeResultBreakdown', {network: cell.sompiToKas(result.networkFeeSompi || '0'), app: formatKasFixed(result.appFeeSompi)})}</p>` : ''}
     ${isVault ? `<p>${t('publishResultVaultNote')}</p>` : `
     <div class="link-row"><input id="result-link" type="text" readonly value="${esc(result.link)}" aria-label="Link"><button type="button" class="primary small-btn" id="copy-result-link">${t('copyLink')}</button><a class="secondary small-btn" href="/c/${esc(result.txid)}" data-link>${t('openCell')}</a></div>
     ${qr}
@@ -443,13 +477,19 @@ function paintPreview(root) {
   for (const button of root.querySelectorAll('[data-device]')) button.setAttribute('aria-pressed', String(button.dataset.device === state.device));
 }
 
-function paintMetrics(root) {
+function paintMetrics(root, ctx) {
   const el = root.querySelector('#preview-metrics');
   if (!el) return;
   const est = state.estimate;
   const parts = [];
   if (est.cellsCount) { parts.push(`<span><b>${est.cellsCount}</b> ${t(est.cellsCount === 1 ? 'metricsCellOne' : 'metricsCells')}</span>`); parts.push(`<span><b>${bytesSize(est.byteSize)}</b></span>`); }
-  if (est.status === 'ready') parts.push(`<span class="fee">${t('metricsFee')} ≈ <b>${cell.sompiToKas(est.feeSompi)} KAS</b></span>`);
+  if (est.status === 'ready') {
+    const network = est.networkFeeSompi ?? est.feeSompi;
+    const app = BigInt(est.appFeeSompi || '0');
+    parts.push(`<span class="fee">${t('metricsFee')} ≈ <b>${cell.sompiToKas(network)} KAS</b></span>`);
+    if (app > 0n) parts.push(`<span class="fee">${t('metricsAppFee')} <b>${formatKasFixed(app)} KAS</b></span>`);
+    else if (isSubscriptionActive(ctx?.state?.subscription)) parts.push(`<span>${t('metricsPlanIncluded')}</span>`);
+  }
   else if (est.status === 'need-wallet') parts.push(`<span>${t('metricsNoWallet')}</span>`);
   else if (est.status === 'loading') parts.push(`<span>${t('metricsEstimating')}</span>`);
   else if (est.status === 'error') parts.push(`<span>${esc(friendlyError(est.error))}</span>`);
@@ -463,7 +503,7 @@ function paintPublishPanel(root, ctx) {
 
 function paintAll(root, ctx) {
   paintPreview(root);
-  paintMetrics(root);
+  paintMetrics(root, ctx);
   paintPublishPanel(root, ctx);
 }
 
@@ -513,30 +553,40 @@ function estimateInputs() {
 async function recomputeEstimate(root, ctx) {
   const seq = ++state.estimateSeq;
   const inputs = estimateInputs();
-  if (inputs.error) { state.estimate = {status: 'error', error: inputs.error}; if (seq === state.estimateSeq) { paintMetrics(root); paintPublishPanel(root, ctx); } return; }
-  if (inputs.empty) { state.estimate = {status: 'empty'}; if (seq === state.estimateSeq) { paintMetrics(root); paintPublishPanel(root, ctx); } return; }
+  if (inputs.error) { state.estimate = {status: 'error', error: inputs.error}; if (seq === state.estimateSeq) { paintMetrics(root, ctx); paintPublishPanel(root, ctx); } return; }
+  if (inputs.empty) { state.estimate = {status: 'empty'}; if (seq === state.estimateSeq) { paintMetrics(root, ctx); paintPublishPanel(root, ctx); } return; }
   if (!ctx.state.wallet || !ctx.state.snapshot) {
     state.estimate = {status: ctx.state.wallet ? 'loading' : 'need-wallet', cellsCount: inputs.cellsCount, byteSize: inputs.byteSize};
-    if (seq === state.estimateSeq) { paintMetrics(root); paintPublishPanel(root, ctx); }
+    if (seq === state.estimateSeq) { paintMetrics(root, ctx); paintPublishPanel(root, ctx); }
     return;
   }
   state.estimate = {status: 'loading', cellsCount: inputs.cellsCount, byteSize: inputs.byteSize};
-  paintMetrics(root);
+  paintMetrics(root, ctx);
   let next;
   try {
     const sdk = await ctx.getSdk();
-    let feeSompi = 0n;
-    for (const length of inputs.lengths) {
-      const plan = cell.estimateCellPlan({sdk, address: ctx.state.wallet.address, snapshot: ctx.state.snapshot, payloadBytes: length});
-      feeSompi += BigInt(plan.feeSompi);
+    const chargeAppFee = !isSubscriptionActive(ctx.state.subscription);
+    const appFeeSompi = chargeAppFee ? PER_PUBLICATION_SOMPI : 0n;
+    let networkFeeSompi = 0n;
+    for (let index = 0; index < inputs.lengths.length; index++) {
+      const length = inputs.lengths[index];
+      const plan = cell.estimateCellPlan({
+        sdk, address: ctx.state.wallet.address, snapshot: ctx.state.snapshot, payloadBytes: length,
+        ...(chargeAppFee && index === 0 ? {appFeeSompi, feeAddress: TREASURY_ADDRESS} : {}),
+      });
+      networkFeeSompi += BigInt(plan.feeSompi);
     }
-    next = {status: 'ready', feeSompi: feeSompi.toString(), cellsCount: inputs.cellsCount, byteSize: inputs.byteSize};
+    next = {
+      status: 'ready', feeSompi: networkFeeSompi.toString(), networkFeeSompi: networkFeeSompi.toString(),
+      appFeeSompi: appFeeSompi.toString(), totalFeeSompi: (networkFeeSompi + appFeeSompi).toString(),
+      cellsCount: inputs.cellsCount, byteSize: inputs.byteSize,
+    };
   } catch (error) {
     next = {status: 'error', error, cellsCount: inputs.cellsCount, byteSize: inputs.byteSize};
   }
   if (seq !== state.estimateSeq) return;
   state.estimate = next;
-  paintMetrics(root);
+  paintMetrics(root, ctx);
   paintPublishPanel(root, ctx);
 }
 
@@ -599,14 +649,13 @@ function blobToDataUrl(blob) {
   });
 }
 
-async function encodeEmbeddedImage(file) {
-  const attempts = [{maxSide: 1000, quality: 0.78}, {maxSide: 780, quality: 0.7}, {maxSide: 600, quality: 0.62}, {maxSide: 440, quality: 0.55}];
+async function encodeEmbeddedImage(file, {maxLength = 30 * 1024, attempts = [{maxSide: 1000, quality: 0.78}, {maxSide: 780, quality: 0.7}, {maxSide: 600, quality: 0.62}, {maxSide: 440, quality: 0.55}]} = {}) {
   let dataUrl = '';
   for (const options of attempts) {
     const optimized = await optimizeImage(file, {...options, force: true});
     const mime = /^image\/(png|jpeg|webp|gif)$/.test(optimized.mime) ? optimized.mime : 'image/jpeg';
     dataUrl = await blobToDataUrl(new Blob([optimized.bytes], {type: mime}));
-    if (dataUrl.length <= 30 * 1024) return dataUrl;
+    if (dataUrl.length <= maxLength) return dataUrl;
   }
   return dataUrl;
 }
@@ -614,9 +663,14 @@ async function encodeEmbeddedImage(file) {
 async function loadTemplateImage(root, ctx, fieldKey, fileLike) {
   if (!fileLike) return;
   if (!/^image\//.test(fileLike.type || '')) { toast(t('errImageFieldTooBig')); return; }
+  const profile = fieldKey === 'photoDataUrl';
+  const limit = profile ? 12 * 1024 : 32 * 1024;
   try {
-    const dataUrl = await encodeEmbeddedImage(fileLike);
-    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 32 * 1024) throw Error('IMAGE_TOO_BIG');
+    const dataUrl = await encodeEmbeddedImage(fileLike, profile ? {
+      maxLength: 11 * 1024,
+      attempts: [{maxSide: 360, quality: 0.82}, {maxSide: 280, quality: 0.76}, {maxSide: 220, quality: 0.7}, {maxSide: 160, quality: 0.64}],
+    } : {});
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > limit) throw Error('IMAGE_TOO_BIG');
     currentValues()[fieldKey] = dataUrl;
     resetProgress();
     render(root, ctx);
@@ -636,12 +690,12 @@ function render(root, ctx) {
       </div>
       <aside class="studio-side">
         ${previewPanel()}
-        ${publishPanelShell()}
+        ${publishPanelShell(ctx)}
       </aside>
     </div>
   </div>`;
   paintPreview(root);
-  paintMetrics(root);
+  paintMetrics(root, ctx);
   paintPublishPanel(root, ctx);
   recomputeEstimate(root, ctx);
 }
@@ -660,15 +714,69 @@ function setTemplate(root, ctx, id) {
   render(root, ctx);
 }
 
+async function applyImageQuality(original, qualityId) {
+  const q = IMAGE_QUALITIES[qualityId];
+  if (!q || qualityId === 'original') return original;
+  const optimized = await optimizeImage({name: original.name, type: original.mime, size: original.bytes.length, arrayBuffer: async () => original.bytes.slice().buffer}, {maxSide: q.maxSide, quality: q.quality, force: true});
+  return {bytes: optimized.bytes, name: optimized.name, mime: optimized.mime, width: optimized.width, height: optimized.height, optimized: Boolean(optimized.optimized), originalBytes: original.bytes.length};
+}
+
+function albumOptimizeOptions(qualityId) {
+  const q = IMAGE_QUALITIES[qualityId] || IMAGE_QUALITIES.high;
+  return {maxSide: q.maxSide, quality: q.quality, force: true};
+}
+
+async function optimizeAlbumSource(source, qualityId) {
+  return optimizeImage({name: source.name, type: source.type, size: source.bytes.length, arrayBuffer: async () => source.bytes.slice().buffer}, albumOptimizeOptions(qualityId));
+}
+
+async function setImageQuality(root, ctx, qualityId) {
+  if (state.publishing || !IMAGE_QUALITIES[qualityId]) return;
+  state.imageQuality = qualityId;
+  if (state.mode === 'image' && state.file?.original) {
+    try {
+      const original = state.file.original;
+      const output = await applyImageQuality(original, qualityId);
+      const prepared = await cell.prepareFile(output.name, output.mime, output.bytes);
+      if (state.file.url) { try { URL.revokeObjectURL(state.file.url); } catch {} }
+      state.file = {...state.file, bytes: output.bytes, width: output.width, height: output.height, name: prepared.name, mime: prepared.mime, prepared, url: URL.createObjectURL(new Blob([output.bytes], {type: prepared.mime}))};
+    } catch (error) { toast(friendlyError(error)); }
+  }
+  resetProgress();
+  render(root, ctx);
+}
+
+async function setAlbumQuality(root, ctx, qualityId) {
+  if (state.publishing || !['high', 'medium', 'small'].includes(qualityId) || state.album.quality === qualityId) return;
+  state.album.quality = qualityId;
+  for (const photo of state.album.photos) {
+    if (!photo.source) continue;
+    try {
+      const optimized = await optimizeAlbumSource(photo.source, qualityId);
+      if (optimized.bytes.length > cell.MAX_FILE_BYTES) continue;
+      if (photo.url) { try { URL.revokeObjectURL(photo.url); } catch {} }
+      photo.name = optimized.name; photo.mime = optimized.mime; photo.bytes = optimized.bytes;
+      photo.width = optimized.width; photo.height = optimized.height;
+      photo.originalBytes = photo.source.bytes.length; photo.optimized = Boolean(optimized.optimized);
+      photo.url = URL.createObjectURL(new Blob([optimized.bytes], {type: optimized.mime}));
+    } catch {}
+  }
+  resetProgress();
+  render(root, ctx);
+}
+
 async function loadFile(root, ctx, fileLike) {
   if (!fileLike) return;
   if (fileLike.size > cell.MAX_FILE_BYTES) { toast(t('errFileTooBig')); return; }
   try {
     const bytes = new Uint8Array(await fileLike.arrayBuffer());
     const name = fileLike.name || 'ficheiro';
-    const prepared = await cell.prepareFile(name, fileLike.type || guessMime(name), bytes);
+    const mime = fileLike.type || guessMime(name);
+    const original = {bytes, name, mime};
+    const output = state.mode === 'image' ? await applyImageQuality(original, state.imageQuality) : original;
+    const prepared = await cell.prepareFile(output.name, output.mime || 'application/octet-stream', output.bytes);
     if (state.file?.url) { try { URL.revokeObjectURL(state.file.url); } catch {} }
-    state.file = {bytes, name: prepared.name, mime: prepared.mime, prepared, url: URL.createObjectURL(new Blob([bytes], {type: prepared.mime}))};
+    state.file = {original, bytes: output.bytes, name: prepared.name, mime: prepared.mime, prepared, url: URL.createObjectURL(new Blob([output.bytes], {type: prepared.mime}))};
     resetProgress();
     render(root, ctx);
   } catch (error) {
@@ -704,12 +812,13 @@ async function loadAlbumFiles(root, ctx, fileList) {
     if (album.photos.length >= cell.MAX_ALBUM_PHOTOS) { skipped++; continue; }
     if (file.size > 30 * 1024 * 1024) { skipped++; continue; }
     try {
-      const optimized = await optimizeImage(file);
+      const source = {name: file.name || 'foto.jpg', type: file.type || '', bytes: new Uint8Array(await file.arrayBuffer())};
+      const optimized = await optimizeAlbumSource(source, album.quality);
       if (optimized.bytes.length > cell.MAX_FILE_BYTES) { skipped++; continue; }
       const url = URL.createObjectURL(new Blob([optimized.bytes], {type: optimized.mime}));
       album.photos.push({
-        id: ++photoSeq, name: optimized.name, mime: optimized.mime, bytes: optimized.bytes,
-        width: optimized.width, height: optimized.height, originalBytes: optimized.originalBytes || optimized.bytes.length,
+        id: ++photoSeq, source, name: optimized.name, mime: optimized.mime, bytes: optimized.bytes,
+        width: optimized.width, height: optimized.height, originalBytes: source.bytes.length,
         optimized: Boolean(optimized.optimized), url, caption: '',
       });
     } catch { skipped++; }
@@ -785,7 +894,7 @@ async function publishCurrent(root, ctx) {
       paintPublishPanel(root, ctx);
     });
     const link = `${location.origin}/c/${outcome.rootTxid}`;
-    state.result = {kind: meta.kind, txid: outcome.rootTxid, link, txs: outcome.txs, totalFeeSompi: outcome.totalFeeSompi, totalMs: outcome.totalMs, cells: outcome.cells, title: meta.title};
+    state.result = {kind: meta.kind, txid: outcome.rootTxid, link, txs: outcome.txs, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs, cells: outcome.cells, title: meta.title};
     addLocalCell({txid: outcome.rootTxid, kind: meta.kind, title: meta.title, mime: meta.mime, size: meta.size, cells: outcome.cells, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
     ctx.refreshNavCount?.();
     if (!outcome.registered) toast(t('errCatalog'), {duration: 4200});
@@ -808,10 +917,13 @@ export function mount(root, ctx) {
   root.onclick = async (event) => {
     const button = event.target.closest('button, a[data-link]');
     if (!button || !root.contains(button)) return;
+    if (await handlePlanClick(button, root, ctx, () => { if (!state.publishing) render(root, ctx); })) return;
+    if (button.dataset.imageQuality) return setImageQuality(root, ctx, button.dataset.imageQuality);
+    if (button.dataset.albumQuality) return setAlbumQuality(root, ctx, button.dataset.albumQuality);
     if (button.dataset.mode) return setMode(root, ctx, button.dataset.mode);
     if (button.dataset.template) return setTemplate(root, ctx, button.dataset.template);
     if (button.dataset.openWallet !== undefined) return ctx.openWalletDialog();
-    for (const prop of ['palette', 'look', 'type', 'texture', 'shape']) {
+    for (const prop of ['palette', 'look', 'type', 'texture', 'textureTarget', 'shape']) {
       if (!button.dataset[prop]) continue;
       if (state.mode === 'album') {
         if (prop !== 'palette' && prop !== 'look') return;

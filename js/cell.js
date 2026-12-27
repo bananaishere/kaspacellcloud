@@ -401,35 +401,41 @@ export function measureTransaction(sdk, tx, networkId = NETWORK) {
   }
 }
 
-// Builds a self-transfer whose only output is the change. The payload carries the cell bytes; the fee is the payment to the network.
-export function buildCellPlan({sdk, address, snapshot: snap, payloadBytes, networkId = NETWORK, expiresAt = Date.now() + 180000}) {
+// Builds a transaction whose payload carries the cell bytes (or a payment reference).
+// Outputs: change back to the sender, plus an optional KaspaCell fee output (0.70 KAS on the first
+// transaction of a publication, or 19.90 KAS for the monthly plan). The network fee goes to miners.
+export function buildCellPlan({sdk, address, snapshot: snap, payloadBytes, networkId = NETWORK, expiresAt = Date.now() + 180000, appFeeSompi = 0n, feeAddress = ''}) {
   assert(Array.isArray(payloadBytes) || payloadBytes instanceof Uint8Array, 'INVALID_PAYLOAD', 'Dados da célula inválidos.');
   const bytes = payloadBytes instanceof Uint8Array ? payloadBytes : Uint8Array.from(payloadBytes);
   assert(bytes.length > 0, 'INVALID_PAYLOAD', 'Dados da célula vazios.');
   assert(snap?.networkId === networkId, 'WRONG_NETWORK', 'Rede errada.');
   const own = accountScript(sdk, address, networkId);
   assert(snap.address === address, 'ADDRESS_MISMATCH', 'O endereço mudou.');
+  const appFee = BigInt(appFeeSompi || 0);
+  assert(appFee >= 0n, 'INVALID_FEE', 'Fee inválida.');
+  if (appFee > 0n) accountScript(sdk, feeAddress, networkId);
   const feeRate = BigInt(Math.max(100, Number(snap.feeRate) || 100));
   const payloadHex = bytesToHex(bytes);
   const candidates = snap.utxos.filter((u) => u.scriptPublicKey?.script === own.script && u.isCoinbase === false).sort((a, b) => (BigInt(b.amount) > BigInt(a.amount) ? 1 : -1));
   assert(candidates.length > 0, 'NO_FUNDS', 'A carteira não tem KAS de teste confirmados.');
   const selected = [];
   let inputTotal = 0n;
+  const buildOutputs = (changeSompi) => appFee > 0n ? [{address: feeAddress, amount: appFee}, {address, amount: changeSompi}] : [{address, amount: changeSompi}];
   for (const candidate of candidates) {
     selected.push({...candidate, amount: BigInt(candidate.amount), blockDaaScore: BigInt(candidate.blockDaaScore), address});
     inputTotal += BigInt(candidate.amount);
-    if (inputTotal > 100000n) {
+    if (inputTotal > appFee + 100000n) {
       const fee = 1000n;
       let tx;
       try {
-        tx = sdk.createTransaction(selected, [{address, amount: inputTotal - fee}], 0n, payloadHex, 1);
+        tx = sdk.createTransaction(selected, buildOutputs(inputTotal - appFee - fee), 0n, payloadHex, 1);
         const measured = measureTransaction(sdk, tx, networkId);
         const required = measured.mass * feeRate > measured.minimumFee ? measured.mass * feeRate : measured.minimumFee;
-        if (inputTotal > required + 1000n) {
+        if (inputTotal > required + appFee + 1000n) {
           let feeSompi = required;
           for (let round = 0; round < 6; round++) {
             tx.free();
-            tx = sdk.createTransaction(selected, [{address, amount: inputTotal - feeSompi}], 0n, payloadHex, 1);
+            tx = sdk.createTransaction(selected, buildOutputs(inputTotal - appFee - feeSompi), 0n, payloadHex, 1);
             const check = measureTransaction(sdk, tx, networkId);
             const needed = check.mass * feeRate > check.minimumFee ? check.mass * feeRate : check.minimumFee;
             if (feeSompi >= needed) {
@@ -438,7 +444,9 @@ export function buildCellPlan({sdk, address, snapshot: snap, payloadBytes, netwo
               const unsignedJson = tx.serializeToSafeJSON();
               return {
                 version: 1, mode: 'CELL_TESTNET_DRAFT', networkId, address, transactionId: tx.id,
-                payloadBytes: bytes.length, payloadHex, feeSompi: feeSompi.toString(), changeSompi: (inputTotal - feeSompi).toString(),
+                payloadBytes: bytes.length, payloadHex, feeSompi: feeSompi.toString(),
+                appFeeSompi: appFee.toString(), feeAddress: appFee > 0n ? feeAddress : '',
+                changeSompi: (inputTotal - appFee - feeSompi).toString(),
                 mass: check.mass.toString(), inputs: selected.length, unsignedJson,
                 signInputs: tx.inputs.map((_, index) => ({index, sighashType: 1})), expiresAt,
               };
@@ -455,7 +463,7 @@ export function buildCellPlan({sdk, address, snapshot: snap, payloadBytes, netwo
     }
     if (selected.length >= 32) break;
   }
-  throw new CellError('NO_FUNDS', 'Saldo insuficiente para pagar a taxa desta célula.');
+  throw new CellError('NO_FUNDS', 'Saldo insuficiente para pagar a taxa e a fee desta célula.');
 }
 
 // Estimates the fee without publishing: same builder, zeroed payload. payloadBytes may be the payload or its length.

@@ -58,20 +58,30 @@ function seal(ok, title, text) {
   return `<div class="seal${ok ? '' : ' bad'}"><div class="seal-mark" aria-hidden="true">${ok ? '✓' : '✕'}</div><div><h2>${esc(title)}</h2><p>${esc(text)}</p></div></div>`;
 }
 function explorerLink(txid) { return `<a class="link" href="${EXPLORER}${esc(txid)}" target="_blank" rel="noopener">${t('viewerExplorerLink')}</a>`; }
-function shell(content) {
+function shell(content, {mode = 'viewer'} = {}) {
   return `<div class="explorer-shell">
     <header class="explorer-top">
       <a class="explorer-brand" href="/" data-link aria-label="Kaspa CellCloud"><span class="explorer-logo"><img src="/brand/cellcloud-nova-sidebar.png" alt="Kaspa CellCloud"></span></a>
       <div class="explorer-title-copy"><span class="explorer-kicker">${esc(t('explorerKicker'))}</span><h1>${esc(t('explorerTitle'))}</h1></div>
       <div class="explorer-tools">
         <span class="status-badge">Testnet-10</span>
-        <a class="secondary small-btn" href="/abrir" data-link>${esc(t('explorerBack'))}</a>
+        ${mode === 'viewer' ? `<a class="secondary small-btn" href="/abrir" data-link>${esc(t('explorerBack'))}</a>` : ''}
         <a class="primary small-btn" href="/criar" data-link>${icon('icon-plus')} ${esc(t('viewerBackCreate'))}</a>
         <button class="icon-button explorer-theme" type="button" data-explorer-theme aria-label="${esc(t('themeToggle'))}">${icon('sun')}</button>
       </div>
     </header>
     <div class="cells-page">${content}</div>
   </div>`;
+}
+
+function bindExplorerChrome(root, ctx) {
+  root.onclick = (event) => {
+    const button = event.target.closest?.('[data-explorer-theme]');
+    if (!button || !root.contains(button)) return;
+    ctx.toggleTheme?.();
+    const use = button.querySelector('use');
+    if (use) use.setAttribute('href', document.documentElement.dataset.theme === 'dark' ? '#sun' : '#moon');
+  };
 }
 
 function loadingHTML(txid) {
@@ -398,13 +408,7 @@ function bindShareGate(root, ctx, txid, node, state, parsed) {
 export async function mountViewer(root, ctx, txid) {
   const token = ++activeToken;
   revokeUrls();
-  root.onclick = (event) => {
-    const button = event.target.closest?.('[data-explorer-theme]');
-    if (!button || !root.contains(button)) return;
-    ctx.toggleTheme?.();
-    const use = button.querySelector('use');
-    if (use) use.setAttribute('href', document.documentElement.dataset.theme === 'dark' ? '#sun' : '#moon');
-  };
+  bindExplorerChrome(root, ctx);
   root.innerHTML = loadingHTML(txid);
   try {
     const node = await loadNode(ctx, txid);
@@ -455,9 +459,9 @@ function bindRetry(root, ctx, txid) {
 export function mountOpen(root, ctx) {
   activeToken++;
   revokeUrls();
+  bindExplorerChrome(root, ctx);
   const recent = loadRecentOpen().slice(0, 6);
-  root.innerHTML = `<div class="cells-page">
-    <div class="page-intro"><div><span class="eyebrow">${t('openEyebrow')}</span><h1>${t('openTitle')}</h1><p>${t('openIntro')}</p></div></div>
+  root.innerHTML = shell(`<p class="explorer-intro">${esc(t('openIntro'))}</p>
     <div class="surface open-surface">
       <form class="open-form" id="open-form" autocomplete="off">
         <input id="open-input" type="text" placeholder="${esc(t('openPlaceholder'))}" aria-label="${esc(t('openTitle'))}" spellcheck="false">
@@ -469,8 +473,7 @@ export function mountOpen(root, ctx) {
         ${EXAMPLES.map((item) => `<li><a href="/c/${item.txid}" data-link>${icon(item.icon)}<span>${t(item.labelKey)}</span><em>${t(item.metaKey)}</em></a></li>`).join('')}
       </ul>
       ${recent.length ? `<h3 style="margin:24px 0 0;font-size:12px;font-weight:500">${t('openRecent')}</h3>${recent.map((item) => `<ul class="examples-list"><li><a href="/c/${esc(item.txid)}" data-link>${icon(item.kind === 'page' ? 'icon-note' : 'icon-file')}<span>${esc(item.title || shortTx(item.txid))}</span><em>${esc(shortTx(item.txid))}</em></a></li></ul>`).join('')}` : ''}
-    </div>
-  </div>`;
+    </div>`, {mode: 'open'});
   const form = root.querySelector('#open-form');
   const error = root.querySelector('#open-error');
   form.addEventListener('submit', (event) => {

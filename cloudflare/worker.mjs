@@ -1,10 +1,16 @@
-// Cloudflare Worker: static app + /api/* catalog and archive backed by D1 (binding CELLS_DB).
+// Cloudflare Worker: static app + /api/* catalog, archive and monthly subscription backed by D1 (CELLS_DB).
 // Same API contract as server.mjs + server/catalog.mjs, so the browser code does not change.
-const OWNER = /^kaspatest:[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{40,80}$/;
+import {
+  OWNER_RE, PER_PUBLICATION_SOMPI, MONTHLY_SOMPI, MONTHLY_DAYS, TREASURY_ADDRESS,
+  parseSubscriptionPayload, hexToBytes, subscriptionState,
+} from '../js/pricing.js';
+
+const OWNER = OWNER_RE;
 const HEX64 = /^[a-f0-9]{64}$/;
 const KINDS = new Set(['page', 'file', 'album', 'share', 'vault']);
 const APP_ROUTES = new Set(['/', '/criar', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
 const API_BASE = 'https://api-tn10.kaspa.org';
+const DAY_MS = 86400000;
 
 class HttpError extends Error {
   constructor(code, message, status = 400) { super(message || code); this.code = code; this.status = status; }
@@ -34,10 +40,10 @@ function validateRecord(record) {
   };
 }
 
-async function verifyOwner(rootTxid, owner) {
+async function fetchTx(txid) {
   let response;
   try {
-    response = await fetch(`${API_BASE}/transactions/${rootTxid}`, {headers: {Accept: 'application/json'}});
+    response = await fetch(`${API_BASE}/transactions/${txid}`, {headers: {Accept: 'application/json'}});
   } catch {
     throw new HttpError('API_UNAVAILABLE', 'A API pública da Kaspa não respondeu.', 503);
   }
@@ -46,8 +52,29 @@ async function verifyOwner(rootTxid, owner) {
   const payload = await response.json().catch(() => null);
   const tx = payload?.value ?? payload;
   if (tx?.is_accepted !== true) throw new HttpError('NOT_ACCEPTED', 'A transação ainda não foi aceite pela rede.', 409);
+  return tx;
+}
+
+function outputTo(tx, address, minimumSompi = 0n) {
   const outputs = Array.isArray(tx?.outputs) ? tx.outputs : [];
-  if (!outputs.some((output) => output.script_public_key_address === owner)) throw new HttpError('OWNER_MISMATCH', 'A transação não pertence ao endereço indicado.', 403);
+  const minimum = BigInt(minimumSompi);
+  return outputs.some((output) => output.script_public_key_address === address && BigInt(output.amount ?? 0) >= minimum);
+}
+
+async function verifyOwner(rootTxid, owner) {
+  const tx = await fetchTx(rootTxid);
+  if (!outputTo(tx, owner, 0n)) throw new HttpError('OWNER_MISMATCH', 'A transação não pertence ao endereço indicado.', 403);
+  return tx;
+}
+
+async function activeSubscription(db, owner) {
+  const row = await db.prepare('SELECT expires_at FROM subscriptions WHERE owner = ?').bind(owner).first();
+  return row && Number(row.expires_at) > Date.now() ? row : null;
+}
+
+async function subscriptionPayload(db, owner) {
+  const row = await db.prepare('SELECT expires_at, last_txid FROM subscriptions WHERE owner = ?').bind(owner).first();
+  return subscriptionState(owner, row ? {expiresAt: Number(row.expires_at), lastTxid: row.last_txid} : null, Date.now());
 }
 
 async function handleApi(request, env, url) {
@@ -70,11 +97,55 @@ async function handleApi(request, env, url) {
   if (url.pathname === '/api/cells' && method === 'POST') {
     let record;
     try { record = validateRecord(await request.json()); } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError('INVALID_JSON', 'JSON inválido.'); }
-    await verifyOwner(record.txid, record.owner);
+    const rootTx = await verifyOwner(record.txid, record.owner);
+    if (!(await activeSubscription(db, record.owner))) {
+      const firstTxid = record.txs[0].txid;
+      const firstTx = firstTxid === record.txid ? rootTx : await fetchTx(firstTxid);
+      if (!outputTo(firstTx, TREASURY_ADDRESS, PER_PUBLICATION_SOMPI)) {
+        throw new HttpError('FEE_REQUIRED', 'A primeira transação desta publicação tem de incluir a fee da KaspaCell (0,70 KAS) ou um plano mensal ativo.', 402);
+      }
+    }
     const statements = record.txs.map((tx) => db.prepare('INSERT INTO txs (txid, json, created_at) VALUES (?, ?, ?) ON CONFLICT(txid) DO UPDATE SET json = excluded.json').bind(tx.txid, tx.json, record.createdAt));
     statements.push(db.prepare('INSERT INTO cells (txid, owner, kind, title, mime, size, cells, fee_sompi, created_at, archived) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(txid) DO UPDATE SET owner = excluded.owner, kind = excluded.kind, title = excluded.title, mime = excluded.mime, size = excluded.size, cells = excluded.cells, fee_sompi = excluded.fee_sompi, created_at = excluded.created_at, archived = 1').bind(record.txid, record.owner, record.kind, record.title, record.mime, record.size, record.cells, record.feeSompi, record.createdAt));
     await db.batch(statements);
     return json({cell: {txid: record.txid, owner: record.owner, kind: record.kind, title: record.title, mime: record.mime, size: record.size, cells: record.cells, feeSompi: record.feeSompi, createdAt: record.createdAt, archived: true}}, 201);
+  }
+
+  if (url.pathname === '/api/subscription' && method === 'GET') {
+    const owner = url.searchParams.get('owner') || '';
+    if (!OWNER.test(owner)) throw new HttpError('INVALID_OWNER', 'Endereço inválido.');
+    return json(await subscriptionPayload(db, owner));
+  }
+
+  if (url.pathname === '/api/subscription' && method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch { throw new HttpError('INVALID_JSON', 'JSON inválido.'); }
+    const owner = body?.owner;
+    const txid = body?.txid;
+    if (typeof owner !== 'string' || !OWNER.test(owner)) throw new HttpError('INVALID_OWNER', 'Endereço inválido.');
+    if (typeof txid !== 'string' || !HEX64.test(txid)) throw new HttpError('INVALID_TXID', 'txid inválido.');
+    const tx = await fetchTx(txid);
+    if (!outputTo(tx, owner, 0n)) throw new HttpError('OWNER_MISMATCH', 'O pagamento do plano não pertence ao endereço indicado.', 403);
+    if (!outputTo(tx, TREASURY_ADDRESS, MONTHLY_SOMPI)) throw new HttpError('INVALID_PAYMENT', 'O pagamento do plano mensal não chegou à tesouraria da KaspaCell.', 402);
+    const payloadBytes = hexToBytes(tx.payload);
+    const payload = payloadBytes ? parseSubscriptionPayload(payloadBytes) : null;
+    if (!payload || payload.owner !== owner || payload.kind !== 'monthly' || payload.days !== MONTHLY_DAYS || BigInt(payload.priceSompi) < MONTHLY_SOMPI) {
+      throw new HttpError('INVALID_PAYMENT', 'O pagamento não corresponde ao plano mensal da KaspaCell.', 400);
+    }
+    const used = await db.prepare('SELECT owner FROM payments WHERE txid = ?').bind(txid).first();
+    if (used) {
+      if (used.owner !== owner) throw new HttpError('PAYMENT_ALREADY_USED', 'Este pagamento já foi usado por outro endereço.', 409);
+      return json(await subscriptionPayload(db, owner));
+    }
+    const current = await db.prepare('SELECT expires_at FROM subscriptions WHERE owner = ?').bind(owner).first();
+    const base = Math.max(Date.now(), Number(current?.expires_at || 0));
+    const expiresAt = base + MONTHLY_DAYS * DAY_MS;
+    const now = Date.now();
+    await db.batch([
+      db.prepare('INSERT INTO payments (txid, owner, kind, amount_sompi, days, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(txid) DO NOTHING').bind(txid, owner, 'monthly', MONTHLY_SOMPI.toString(), MONTHLY_DAYS, now),
+      db.prepare('INSERT INTO subscriptions (owner, expires_at, last_txid, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(owner) DO UPDATE SET expires_at = excluded.expires_at, last_txid = excluded.last_txid, updated_at = excluded.updated_at').bind(owner, expiresAt, txid, now),
+    ]);
+    return json(await subscriptionPayload(db, owner));
   }
 
   if (url.pathname.startsWith('/api/archive/') && method === 'GET') {
