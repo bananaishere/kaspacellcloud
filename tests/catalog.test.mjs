@@ -59,6 +59,7 @@ test('catalog rejects publications without the KaspaCell fee unless the wallet h
     const txs = {
       [txid('e')]: {outputs: [out(OWNER, 5)]}, // no fee output
       [txid('f')]: {outputs: [out(OWNER, 90000000000n), out(TREASURY_ADDRESS, MONTHLY_SOMPI)], payload: hex(payload)},
+      [txid('8')]: {outputs: [out(OWNER, 90000000000n), out(TREASURY_ADDRESS, MONTHLY_SOMPI)], payload: hex(encodeSubscriptionPayload({owner: OWNER, nonce: 'beef5678'}))},
       [txid('7')]: {outputs: [out(OTHER, 5)]},
     };
     const catalog = createCatalog({dataDir: dir, apiBase: 'https://api.test', fetchImpl: mockApi(txs), now: () => now});
@@ -74,6 +75,9 @@ test('catalog rejects publications without the KaspaCell fee unless the wallet h
     // Replaying the same payment for the same owner is idempotent and does not add days.
     const replay = await catalog.activateSubscription({owner: OWNER, txid: txid('f')});
     assert.equal(replay.expiresAt, activated.expiresAt);
+    // Renewing before expiry stacks another 30 days from the current expiry.
+    const renewed = await catalog.activateSubscription({owner: OWNER, txid: txid('8')});
+    assert.equal(renewed.expiresAt, activated.expiresAt + MONTHLY_DAYS * 86400000);
 
     const entry = await catalog.register(record);
     assert.equal(entry.txid, txid('e'));

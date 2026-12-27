@@ -20,24 +20,31 @@ function randomNonce() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function publishSteps(ctx, steps, meta, onStep = () => {}) {
+export async function publishSteps(ctx, steps, meta, onStep = () => {}, {resume = null} = {}) {
   const wallet = ctx.state.wallet;
   if (!wallet) throw new cell.CellError('NO_WALLET', 'Liga primeiro a carteira.');
   const sdk = await ctx.getSdk();
   const rpc = await ctx.ensureRpc();
   let snapshot = await ctx.refreshSnapshot();
-  const results = [];
-  const txs = [];
+  // Resume support: transactions already accepted for this exact publication are reused (by index)
+  // and never charged the KaspaCell fee twice, even if the monthly plan changed in between.
+  const prior = Array.isArray(resume?.results) ? resume.results.slice(0, steps.length) : [];
+  const results = prior.map((item) => ({...item}));
+  const txs = Array.isArray(resume?.txs) ? resume.txs.slice(0, results.length).map((item) => ({...item})) : [];
+  const appFeeAlreadyPaid = Boolean(resume?.appFeeAlreadyPaid) || results.some((item) => BigInt(item.appFeeSompi || 0) > 0n);
   const appFeeSompi = appFeeFor(ctx);
   let currentStep = null;
   const startedAt = Date.now();
+  for (let index = 0; index < results.length; index++) {
+    onStep(steps[index].id, 'done', {txid: results[index].txid, feeSompi: results[index].feeSompi, appFeeSompi: results[index].appFeeSompi || '0'});
+  }
   try {
-    for (let index = 0; index < steps.length; index++) {
+    for (let index = results.length; index < steps.length; index++) {
       const step = steps[index];
       currentStep = step;
       onStep(step.id, 'sign', {});
       const payload = await step.payload(results.map((item) => item.txid));
-      const stepAppFee = index === 0 ? appFeeSompi : 0n;
+      const stepAppFee = index === 0 && !appFeeAlreadyPaid ? appFeeSompi : 0n;
       const plan = cell.buildCellPlan({
         sdk, address: wallet.address, snapshot, payloadBytes: payload,
         ...(stepAppFee > 0n ? {appFeeSompi: stepAppFee, feeAddress: TREASURY_ADDRESS} : {}),
@@ -71,6 +78,9 @@ export async function publishSteps(ctx, steps, meta, onStep = () => {}) {
     }
   } catch (error) {
     if (currentStep) onStep(currentStep.id, 'error', {error});
+    if (error && typeof error === 'object') {
+      error.partial = {results: results.map((item) => ({...item})), txs: txs.map((item) => ({...item})), appFeeAlreadyPaid: appFeeAlreadyPaid || results.some((item) => BigInt(item.appFeeSompi || 0) > 0n)};
+    }
     throw error;
   }
 

@@ -37,7 +37,7 @@ const state = {
   metaByTxid: {}, hydrating: false, hydrateToken: 0,
   filter: 'all', albumFilter: null,
   estimate: {status: 'empty'}, estimateTimer: 0, estimateSeq: 0,
-  publishing: false, steps: null, stepStates: {}, result: null, busyItem: null,
+  publishing: false, steps: null, stepStates: {}, result: null, resume: null, busyItem: null,
 };
 
 export function resetVault() {
@@ -48,7 +48,7 @@ export function resetVault() {
   state.receiptFile = null; state.shareAlbum = null; state.shareDraft = {title: '', description: '', password: '', confirm: ''};
   state.pendingFile = null; state.pendingAlbum = '';
   state.metaByTxid = {}; state.hydrating = false; state.filter = 'all'; state.albumFilter = null;
-  state.estimate = {status: 'empty'}; state.publishing = false; state.steps = null; state.stepStates = {}; state.result = null; state.busyItem = null;
+  state.estimate = {status: 'empty'}; state.publishing = false; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null; state.busyItem = null;
 }
 
 function vaultErrorText(error) {
@@ -283,7 +283,7 @@ function lock(root, ctx) {
   state.key = null; state.unlocked = false; state.mode = 'idle'; state.pendingFile = null; state.pendingAlbum = '';
   state.noteDraft = {title: '', text: ''}; state.expenseDraft = blankExpense(); state.bookmarkDraft = {title: '', url: '', note: ''};
   state.receiptFile = null; state.shareAlbum = null; state.shareDraft = {title: '', description: '', password: '', confirm: ''};
-  state.steps = null; state.stepStates = {}; state.result = null; state.estimate = {status: 'empty'}; state.passwordError = null;
+  state.steps = null; state.stepStates = {}; state.result = null; state.resume = null; state.estimate = {status: 'empty'}; state.passwordError = null;
   state.metaByTxid = {}; state.hydrating = false; state.filter = 'all'; state.albumFilter = null;
   render(root, ctx);
 }
@@ -504,11 +504,13 @@ async function publishVaultItem(root, ctx, kind) {
   state.stepStates = {};
   paintCompose(root, ctx);
   const metaSize = receiptEntry ? receiptEntry.data.length : 0;
+  const resume = state.resume;
   try {
     const outcome = await publishSteps(ctx, steps, {kind: 'vault', title: '', mime: 'application/x-kaspacell-vault', size: metaSize}, (id, stepState, info = {}) => {
       state.stepStates[id] = {state: stepState, txid: info.txid, feeSompi: info.feeSompi};
       paintCompose(root, ctx);
-    });
+    }, {resume});
+    state.resume = null;
     state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs};
     state.metaByTxid[outcome.rootTxid] = metaOf(finalEntry);
     addLocalVault({txid: outcome.rootTxid, owner: outcome.owner, kind: 'vault', cells: outcome.cells, size: metaSize, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
@@ -523,6 +525,7 @@ async function publishVaultItem(root, ctx, kind) {
     if (!outcome.registered) toast(t('errCatalog'), {duration: 4200});
     refreshEntries(root, ctx);
   } catch (error) {
+    state.resume = error?.partial || null;
     state.result = {error};
   } finally {
     state.publishing = false;
@@ -582,10 +585,12 @@ async function publishShareAlbum(root, ctx) {
     state.steps = steps.map((step) => ({id: step.id, label: step.label}));
     state.stepStates = {};
     paintCompose(root, ctx);
+    const resume = state.resume;
     const outcome = await publishSteps(ctx, steps, {kind: 'share', title, mime: 'application/x-kaspacell-share', size: albumBytes}, (id, stepState, info = {}) => {
       state.stepStates[id] = {state: stepState, txid: info.txid, feeSompi: info.feeSompi};
       paintCompose(root, ctx);
-    });
+    }, {resume});
+    state.resume = null;
     state.result = {txid: outcome.rootTxid, cells: outcome.cells, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs, shareLink: location.origin + '/c/' + outcome.rootTxid};
     addLocalCell({txid: outcome.rootTxid, kind: 'share', title, mime: 'application/x-kaspacell-share', size: albumBytes, cells: outcome.cells, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
     state.mode = 'idle';
@@ -594,6 +599,7 @@ async function publishShareAlbum(root, ctx) {
     if (!outcome.registered) toast(t('errCatalog'), {duration: 4200});
     ctx.refreshNavCount?.();
   } catch (error) {
+    state.resume = error?.partial || null;
     state.result = {error};
   } finally {
     state.publishing = false;
@@ -744,7 +750,10 @@ function stepsHTML(ctx) {
     return `<li data-state="${esc(info.state)}"><span class="st-icon">${iconHTML}</span><span class="st-main">${esc(step.label)}</span><span class="st-meta">${esc(meta)}</span></li>`;
   }).join('')}</ol>`;
   let extra = '';
-  if (state.result?.error) extra = `<div class="result-box error"><div class="result-head"><span class="st-icon">✕</span><strong>${t('publishErrorTitle')}</strong></div><p>${esc(vaultErrorText(state.result.error))}</p></div>`;
+  if (state.result?.error) {
+    const canResume = Boolean(state.resume?.results?.length);
+    extra = `<div class="result-box error"><div class="result-head"><span class="st-icon">✕</span><strong>${t('publishErrorTitle')}</strong></div><p>${esc(vaultErrorText(state.result.error))}</p>${canResume ? `<div class="btn-row"><button type="button" class="secondary small-btn" id="vault-resume-publish">${t('resumePublishBtn')}</button><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div><p class="tiny">${t('resumePublishNote')}</p>` : `<div class="btn-row"><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>`}</div>`;
+  }
   else if (state.result?.shareLink) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('shareResultTitle')}</strong></div><p>${t('shareResultNote')}</p><div class="link-row"><input id="vault-share-link" type="text" readonly value="${esc(state.result.shareLink)}" aria-label="${esc(t('shareLinkLabel'))}"><button type="button" class="primary small-btn" id="vault-copy-share">${t('copyLink')}</button><a class="secondary small-btn" href="/c/${esc(state.result.txid)}" data-link>${t('openCell')}</a></div><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p>${resultFeeNote(state.result)}<div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
   else if (state.result) extra = `<div class="result-box"><div class="result-head"><span class="st-icon">✓</span><strong>${t('publishResultVault')}</strong></div><p>${t('publishResultVaultNote')}</p><p>${t('publishMeta', {n: state.result.cells, fee: `<b>${cell.sompiToKas(state.result.totalFeeSompi)} KAS</b>`, seconds: (state.result.totalMs / 1000).toFixed(1)})} <code>${esc(state.result.txid)}</code></p>${resultFeeNote(state.result)}<div class="btn-row"><button type="button" class="secondary small-btn" id="vault-new-item">${t('vaultNewItem')}</button></div></div>`;
   return `<div class="surface vault-create-panel" data-compose-key="${esc(composeKey(ctx))}">${list}${extra}</div>`;
@@ -962,25 +971,26 @@ export function mount(root, ctx) {
     if (target.id === 'vault-connect') return ctx.openWalletDialog();
     if (target.id === 'vault-lock') return lock(root, ctx);
     const clearReceipt = () => { if (state.receiptFile?.url) { try { URL.revokeObjectURL(state.receiptFile.url); } catch {} } state.receiptFile = null; };
-    const startMode = (mode) => { clearReceipt(); state.shareAlbum = null; state.mode = mode; state.steps = null; state.stepStates = {}; state.result = null; render(root, ctx); };
+    const startMode = (mode) => { clearReceipt(); state.shareAlbum = null; state.mode = mode; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null; render(root, ctx); };
     if (target.id === 'vault-new-note') return startMode('note');
     if (target.id === 'vault-new-expense') return startMode('expense');
     if (target.id === 'vault-new-bookmark') return startMode('bookmark');
     if (target.id === 'vault-add-file') { return root.querySelector('#vault-file-input')?.click(); }
     if (target.id === 'vault-add-receipt') { return root.querySelector('#vault-receipt-input')?.click(); }
     if (target.dataset.receiptRemove !== undefined) { clearReceipt(); return render(root, ctx); }
-    if (target.dataset.vaultCancel !== undefined) { clearReceipt(); state.shareAlbum = null; state.mode = 'idle'; state.pendingFile = null; state.steps = null; state.stepStates = {}; state.result = null; return render(root, ctx); }
+    if (target.dataset.vaultCancel !== undefined) { clearReceipt(); state.shareAlbum = null; state.mode = 'idle'; state.pendingFile = null; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null; return render(root, ctx); }
     if (target.id === 'vault-save-note') return publishVaultItem(root, ctx, 'note');
     if (target.id === 'vault-save-expense') return publishVaultItem(root, ctx, 'expense');
     if (target.id === 'vault-save-bookmark') return publishVaultItem(root, ctx, 'bookmark');
     if (target.id === 'vault-save-file') return publishVaultItem(root, ctx, 'file');
-    if (target.id === 'vault-new-item') { state.mode = 'idle'; state.steps = null; state.stepStates = {}; state.result = null; return render(root, ctx); }
+    if (target.id === 'vault-new-item') { state.mode = 'idle'; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null; return render(root, ctx); }
+    if (target.id === 'vault-resume-publish') { if (state.mode === 'share') return publishShareAlbum(root, ctx); return publishVaultItem(root, ctx, state.mode); }
     if (target.dataset.vaultFilter) { state.filter = target.dataset.vaultFilter; state.albumFilter = null; paintDynamic(root, ctx); return; }
     if (target.dataset.vaultAlbum) { state.filter = 'file'; state.albumFilter = target.dataset.vaultAlbum; paintDynamic(root, ctx); return; }
     if (target.id === 'vault-share-album') {
       if (!state.albumFilter) return;
       clearReceipt();
-      state.mode = 'share'; state.steps = null; state.stepStates = {}; state.result = null;
+      state.mode = 'share'; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null;
       state.shareAlbum = state.albumFilter;
       state.shareDraft = {title: state.albumFilter, description: '', password: '', confirm: ''};
       return render(root, ctx);
@@ -1014,7 +1024,7 @@ export function mount(root, ctx) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         state.pendingFile = {name: file.name || 'ficheiro', mime: file.type || 'application/octet-stream', bytes, url: URL.createObjectURL(new Blob([bytes], {type: file.type || 'application/octet-stream'}))};
-        state.mode = 'file'; state.steps = null; state.stepStates = {}; state.result = null;
+        state.mode = 'file'; state.steps = null; state.stepStates = {}; state.result = null; state.resume = null;
         render(root, ctx);
       } catch { toast(t('vaultError')); }
     }
