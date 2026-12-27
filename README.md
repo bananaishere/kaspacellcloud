@@ -10,7 +10,7 @@ Células na Kaspa: páginas e ficheiros guardados em transações Kaspa, com um 
 
 ```powershell
 node server.mjs        # http://localhost:5188
-npm test               # 30 testes (células, cofre, templates, catálogo, servidor)
+npm test               # 36 testes (células, cofre, templates, catálogo, servidor, preços)
 npm run build          # copia o app estático para dist/
 ```
 
@@ -19,12 +19,14 @@ Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já
 ## O que tem
 
 - **Landing page** em `/` — o hero original com a animação do símbolo Kaspa e dos anéis (CSS `cell-orbit` / `kaspa-float`), tema escuro/claro, PT/EN e botão “Entrar na app”. O logótipo na app e no explorador volta sempre a `/`.
+- **Preços (Testnet-10, tKAS de teste)** — por publicação: **0,70 KAS** de fee da KaspaCell, uma só vez, na 1.ª transação (output extra na mesma transação; as restantes transações pagam apenas a rede); ou **plano mensal promocional de 19,90 KAS / 30 dias** ligado à carteira que o pagou, sem renovação automática. O seletor de plano aparece no Criar e no Cofre; a carteira mostra sempre a fee antes de assinar. Mensal pré-pago; não há débito automático.
 - **Criar** (`/criar`)
   - **Página** com **13 modelos prontos**, sem editor de código: Cartão de contacto (com QR opcional), Menu / Loja (lista interativa com total), Ligações (link-in-bio), Convite / Evento (data, contagem decrescente, mapa, RSVP), Nota / Anúncio, Código QR, **Página simples** (título, mensagem, imagem opcional reduzida para caber numa célula e QR), **Produto** (preço, características e botão), **Currículo**, **Perguntas frequentes**, **Lista de tarefas** (interativa), **Receita** e **Portfólio**.
-  - **Estilo sem código**: 6 cores, estilo Papel / Claro / Escuro / **Papel antigo**, letra (modelo, sem serifa, clássica, redonda, mono), fundo (liso, gradiente, pontos, linhas), cantos redondos/retos e cor personalizada.
-  - **Álbum público** — galeria de fotos com link: várias fotos com legenda, capa, cor/estilo; as fotos são reduzidas no browser (~1600 px, JPEG) antes de publicar; o visualizador mostra a galeria, lightbox e descarregar foto.
-  - Pré-visualização ao vivo em modo telemóvel ou desktop; contador de tamanho (48 KB) e estimativa da taxa em KAS.
-  - **Imagem** e **PDF / Ficheiro** (até 5,76 MB) divididos em células de 45 KB + manifesto; exemplos prontos para testar.
+  - **Estilo sem código**: 6 cores, estilo Papel / Claro / Escuro / **Papel antigo**, letra (modelo, sem serifa, clássica, redonda, mono), fundo (liso, gradiente, pontos, linhas) aplicado à **página, ao cartão ou a ambos**, cantos redondos/retos e cor personalizada.
+  - **Foto de perfil** opcional nos modelos Cartão de contacto, Currículo e Portfólio (substitui as iniciais; reduzida para ~10 KB no browser).
+  - **Álbum público** — galeria de fotos com link: várias fotos com legenda, capa, cor/estilo; qualidade das fotos escolhível (Alta 1600 px, Média 1200 px, Pequena 900 px) com estimativa de assinaturas; o visualizador mostra a galeria, lightbox e descarregar foto.
+  - Pré-visualização ao vivo em modo telemóvel ou desktop; contador de tamanho (48 KB) e estimativa de taxa de rede + fee da app.
+  - **Imagem** e **PDF / Ficheiro** (até 5,76 MB) divididos em células de 45 KB + manifesto; no modo Imagem podes escolher **Original / Alta (1600 px) / Média (1200 px) / Pequena (900 px)** — cada célula é uma transação/assinatura na carteira, por isso reduzir a imagem diminui bastante as assinaturas (ex.: 15 células → 2 células no exemplo de 628 KB). Exemplos prontos para testar.
   - Publicação passo a passo (assinar → enviar → aceite), resultado com **link**, **QR do link**, copiar, abrir no explorador, descarregar cópia `.kcell.json`.
 - **As minhas células** — biblioteca pelo endereço da carteira (catálogo) + cópia local do browser; pesquisa, filtros (páginas, imagens, álbuns, ficheiros), abrir, copiar link, descarregar cópia (reconstrói a partir do arquivo, incluindo álbuns), remover da lista.
 - **Cofre** — itens privados cifrados no browser (AES-256-GCM; chave PBKDF2-SHA256 com 310 000 iterações e salt derivado do endereço), publicados como células cifradas (tipo 4/5), sem links de partilha:
@@ -32,7 +34,8 @@ Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já
   - **Recibo na despesa**: anexa uma foto do recibo (reduzida no browser, cifrada e ligada à despesa); abre-se no diálogo da despesa com descarregar.
   - **Partilhar álbum com palavra-passe**: re-cifra as fotos de um álbum do Cofre com uma palavra-passe de partilha e publica um link `/c/<txid>` que pede a palavra-passe; sem ela só há ciphertext. Revogar = deixar de partilhar a palavra-passe (ou criar nova partilha). O álbum partilhado aparece em “As minhas células”.
   - Bloqueia/desbloqueia; a lista hidrata os metadados localmente após desbloquear; segue o endereço em qualquer dispositivo. Aviso claro: palavra-passe perdida = acesso perdido.
-- **Abrir** (`/abrir`) e **explorador público** `/c/<txid>` — página própria, sem sidebar/topbar da app, com o logótipo a voltar à landing; lê o arquivo (verificado contra o txid) ou a API pública, confere cada SHA-256 e só depois mostra: página em iframe `sandbox`, imagem, PDF, ficheiro; células do Cofre aparecem como “Célula privada do Cofre”. Todos os links publicados usam `/c/<txid>` e abrem aqui.
+- **Explorador** (`/abrir`) e **explorador público** `/c/<txid>` — a mesma página própria, sem sidebar/topbar da app, com cabeçalho “Explorador” e o logótipo a voltar à landing; lê o arquivo (verificado contra o txid) ou a API pública, confere cada SHA-256 e só depois mostra: página em iframe `sandbox`, imagem, PDF, ficheiro; células do Cofre aparecem como “Célula privada do Cofre”. Todos os links publicados usam `/c/<txid>` e abrem aqui.
+- **Rodapé** em todas as páginas (app, landing e explorador), no fim de cada página, com crédito “by RamalhoDigital” → <https://ramalhodigital.ramalholab.workers.dev/> e ligações para Como funciona, Privacidade, Segurança e Termos.
 - **Como funciona** — custos, limites, arquivo, cofre, álbuns partilhados, carteiras e FAQ.
 - **Documentação legal e de segurança** — páginas próprias em `/privacidade`, `/seguranca` e `/termos` (PT/EN, ligadas no rodapé): política de privacidade, segurança/cifragem e termos de utilização e responsabilidade. São textos de piloto (Testnet-10) e devem ser revistos por um advogado antes da mainnet.
 - Carteiras: **KasWare, Kastle e Kaspire** (Testnet-10), só para assinar; a app valida a assinatura e submete por wRPC público (`vector-10.kaspa.green`, `photon-10.kaspa.red`, `electron-10.kaspa.blue`).
@@ -43,13 +46,14 @@ Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já
 index.html, app.js, app.css      shell (sidebar/topbar/rotas/landing/explorador), carteira, tema, idioma
 js/cell.js                       formato KCL1, construção de transações, RPC, API pública, verificação
 js/landing.js                    landing page em / com o hero animado original
-js/templates.js                  modelos e geradores de páginas (13 modelos, 4 estilos + tipografia/fundos)
-js/editor.js                     página Criar (modelos, álbum público, preview, estimativa, publicação)
-js/images.js                     redução de fotos no browser (álbum público)
+js/templates.js                  modelos e geradores de páginas (13 modelos, 4 estilos, fundos, foto de perfil)
+js/editor.js                     página Criar (modelos, álbum público, qualidade de imagem, preview, estimativa, publicação)
+js/images.js                     redução de fotos no browser (álbum público, imagem, foto de perfil)
 js/library.js                    As minhas células
 js/vault.js, js/vault-crypto.js  Cofre (notas, despesas, marcadores, ficheiros/álbuns)
-js/viewer.js, js/guide.js        /c/<txid>, /abrir e Como funciona
-js/publish.js, js/backup.js      motor de publicação e cópias offline
+js/viewer.js, js/guide.js        Explorador (/abrir, /c/<txid>) e Como funciona
+js/publish.js, js/backup.js      motor de publicação (fee na 1.ª transação, plano mensal) e cópias offline
+js/pricing.js, js/plan-ui.js     preços/constantes, payload do plano, seletor de plano (Criar + Cofre)
 js/wallet.js, js/i18n.js, js/ui.js, js/qr.js, js/api.js, js/local.js
 server.mjs, server/catalog.mjs   servidor local + catálogo/arquivo (ficheiros em .local/cells-server)
 cloudflare/worker.mjs, cells.sql Worker + D1 para produção (mesma API)
@@ -72,7 +76,16 @@ Payload = `4b 43 4c 31` + tipo + corpo.
 | 6 álbum | JSON `{v,kind:"album",title,description,palette,look,photos:[{txid,caption,width?,height?}]}` | álbum público (fotos = manifestos tipo 2) |
 | 7 álbum partilhado | JSON `{v,kind:"share",kdf:"PBKDF2-SHA256",iterations,salt,meta:<hex iv+ciphertext>}` | link protegido por palavra-passe; fotos = células tipo 4/5 cifradas com a chave da partilha |
 
-Cada célula é uma autotransferência com um único output (o troco); a taxa é a da rede (massa × feeRate; ~0,046 KAS por 45 KB na taxa mínima, ~0,01–0,02 KAS por uma página típica). O link é o txid da página ou do manifesto.
+Cada célula é uma transação com troco para o remetente; sem plano mensal ativo, a **1.ª transação** de cada publicação leva um segundo output com a fee da KaspaCell para a tesouraria. A taxa de rede é a da rede (massa × feeRate; ~0,046 KAS por 45 KB na taxa mínima, ~0,01–0,05 KAS por uma página típica; cada célula = 1 transação = 1 assinatura na carteira). O link é o txid da página ou do manifesto.
+
+## Preços e planos (Testnet-10)
+
+- **Por publicação**: fee da KaspaCell de **0,70 KAS** (70 000 000 sompi), cobrada **uma única vez na 1.ª transação** da publicação como output extra para a tesouraria; as transações seguintes (álbuns, ficheiros, cofre) pagam apenas a taxa de rede. Se uma imagem for reduzida para menos células, há também menos transações e menos assinaturas.
+- **Mensal (promoção de lançamento)**: **19,90 KAS** (1 990 000 000 sompi) por **30 dias** pré-pagos, ligado ao endereço da carteira que pagou. Sem renovação automática (carteiras Kaspa não permitem débito automático); renovar antes do fim soma mais 30 dias a partir da expiração atual. Compensa a partir de ~29 publicações/mês; quem publica menos paga por publicação.
+- **Tesouraria TN10** (em `js/pricing.js`): `kaspatest:qrjaeuueqrv4tle97pt2l0f3lpvz0sk6hx00h505g2xhdjr9l7e67y9a2qc30` (chave guardada apenas em `.local/treasury-key.json`, ignorada pelo git; substituir por um endereço próprio antes da mainnet).
+- **Fluxo**: o seletor em Criar/Cofre mostra o plano; o resumo mostra `Rede Kaspa + Fee KaspaCell = Total`. Ao ativar o mensal, a carteira assina uma transação com 19,90 KAS para a tesouraria e payload `KCP1|monthly|<owner>|30|1990000000|<nonce>`; o servidor confirma na API pública (aceite, output à tesouraria ≥ 19,90 KAS, output para o owner, payload) e regista a validade. `GET /api/subscription?owner=...` devolve o estado; `POST /api/subscription {owner, txid}` ativa (idempotente por txid).
+- **Validação no registo**: `POST /api/cells` exige que a 1.ª transação tenha um output à tesouraria ≥ 0,70 KAS, salvo se o owner tiver plano mensal ativo; caso contrário responde `402 FEE_REQUIRED`. O registo é só do catálogo/arquivo; as transações na blockchain continuam sem permissão.
+- **Armazenamento**: D1 `subscriptions(owner, expires_at, last_txid, updated_at)` e `payments(txid, owner, kind, amount_sompi, days, created_at)` em `cloudflare/cells.sql`; localmente `.local/cells-server/subscriptions.json`.
 
 ## Catálogo e arquivo (porque os links não desaparecem)
 
@@ -80,7 +93,7 @@ Os nós normais da Kaspa apagam histórico (~30 h); a API pública também só d
 
 - O conteúdo fica **na blockchain**.
 - O serviço leve guarda (a) **catálogo por endereço** (título, tipo, tamanho, txid) para “As minhas células”/Cofre e (b) uma **cópia assinada das transações** publicadas pela app. O visualizador confirma a cópia contra o txid (WASM), por isso o arquivo não pode forjar conteúdo.
-- API (`/api/health`, `GET/POST /api/cells`, `GET /api/archive/<txid>`): local em `server.mjs` (`.local/cells-server`), produção em `cloudflare/worker.mjs` + D1 (`cloudflare/cells.sql`). Ver `wrangler.example.jsonc`.
+- API (`/api/health`, `GET/POST /api/cells`, `GET /api/archive/<txid>`, `GET/POST /api/subscription`): local em `server.mjs` (`.local/cells-server`), produção em `cloudflare/worker.mjs` + D1 (`cloudflare/cells.sql`). Ver `wrangler.example.jsonc`.
 
 Deploy atual: `wrangler.jsonc` aponta para a D1 `cellcloud-cells` (`2e8b625e-373e-4aa0-893a-6df61704b0fc`) e para `./dist`. Para atualizar produção:
 
@@ -94,15 +107,18 @@ Esquema: `cloudflare/cells.sql` (aplicado com `npx wrangler d1 execute cellcloud
 
 ## Validação (27 dez 2026)
 
-- `npm test`: 30/30.
+- `npm test`: 36/36.
 - E2E de browser em Testnet-10 (Playwright + provider tipo Kaspire a assinar com chave local; relatório em `docs/validation-2026-12-27.json`): página de template publicada (`estimate 0,00678 KAS`), catálogo + arquivo, visualizador verificado pelo arquivo, biblioteca com cópia `.kcell.json`, imagem de 92 KB em 4 transações, cofre: nota e ficheiro cifrados (payload `4b434c3104…`, sem texto simples no arquivo), link público do cofre bloqueado, desbloqueio com palavra-passe errada e certa, e segundo “dispositivo” (novo browser, mesma carteira) a ver as células e a abrir o cofre.
 - E2E parte 2 (`docs/validation-2026-12-27-e2e2.json`): álbum público com 2 fotos (uma reduzida de 628 KB → 74 KB), 8 transações, galeria verificada + lightbox; cofre com 2 despesas (EUR 12,50 e USD 7,00 — totais e CSV), marcador, ficheiro com álbum; filtros, diálogos, arquivo só com ciphertext, reload + desbloqueio + hidratação.
 - E2E parte 3 (`docs/validation-2026-12-27-e2e3.json`): despesa com foto de recibo (2 células, 0,030258 KAS; recibo abre no diálogo; arquivo sem texto simples; recibo não aparece como item separado); álbum partilhado com palavra-passe (6 células, 0,22426 KAS; arquivo tipo 7 sem “Viagem”/nomes; link pede palavra-passe — errada → erro, certa → galeria com 2 fotos verificadas + lightbox); biblioteca mostra só o álbum partilhado.
 - E2E parte 4 — landing, 13 modelos e explorador (`docs/validation-2026-12-27-landing.json`): hero animado (`cell-orbit` / `kaspa-float`), tema e idioma na landing, `Criar` em `/criar` com 13 modelos e zero editores de código, “Página simples” com imagem embutida (23,6 KB), estilo Papel antigo + letra clássica + QR, publicação real em 1 transação (0,049954 KAS; catálogo + arquivo), abertura em `/c/<txid>` no explorador autónomo (sem sidebar/topbar, “Célula verificada”, iframe com o título e a imagem), logótipo → `/` e biblioteca a mostrar a célula; 0 erros de consola. Verificação mobile 390×844 sem overflow horizontal.
+- E2E pagamentos (`docs/validation-2026-12-27-payments.json`): página publicada sem plano → resumo `Rede 0.014285 + Fee KaspaCell 0.70 = 0.714285 KAS`, 1 transação com 2 outputs (70 000 000 sompi para a tesouraria + troco); ativação do mensal → transação de 19.90 KAS para a tesouraria com payload `KCP1|monthly|…|30|1990000000`, plano ativo 30 dias (`26/01/2027`); página seguinte sem output para a tesouraria (só troco, 0.0078122 KAS de rede) e aceite no catálogo; nota do Cofre publicada com plano ativo sem fee; “segundo dispositivo” com a mesma carteira mostra o plano ativo sem pagar outra vez; 0 erros de consola.
+- Verificação de funcionalidades (`docs/validation-2026-12-27-features.json`): `/abrir` como Explorador autónomo (`explorer-mode`, cabeçalho e logótipo → `/`); rodapé visível em `/`, `/criar`, `/cofre`, `/privacidade`, `/abrir` e `/c/<txid>` com crédito `by RamalhoDigital`; foto de perfil no cartão (iniciais `AS` → imagem embutida de 10 451 B); fundo aplicado só ao cartão; qualidade de imagem num PNG de 628 KB: Original 15 células/16 transações → Alta 2 células/3 transações → Pequena 2 células/3 transações (51,8 KB); popup da carteira ligada sem scroll horizontal (458 px = 458 px).
 - Publicação real com carteiras KasWare/Kastle/Kaspire já tinha sido validada no spike (`archive/legacy/spike/evidence/`); a mesma camada de assinatura é usada aqui.
 
 - **Produção (`https://kaspacell.cloud`, 27 dez 2026)**: `api/health` ok, Worker + D1 `cellcloud-cells` (2 tabelas), SPA/legal/asset routes 200, WASM 11,4 MB servido com `application/wasm`. Smoke real: página “Teste de produção” publicada e registada (`c049b74b…`, 0,002968 KAS, 639 B; catálogo + arquivo verificados contra o txid; `/c/<txid>` 200) — `docs/validation-2026-12-27-production.json`.
 - **Produção — landing, 13 modelos e explorador (27 dez 2026, versão `49b198aa-629f-4b9d-b5e5-895f5dcecc07`)**: `/` serve a landing com hero animado (`cell-orbit` / `kaspa-float`, imagem Kaspa carregada), tema e idioma funcionais; `/criar` com 4 modos, 13 modelos e zero editores de código; “Página simples” com imagem embutida (22 263 B) e estilo Papel antigo; `/c/c049b74b…` abre no explorador autónomo (sidebar/topbar escondidos, cabeçalho “Explorador”, “Célula verificada”, origem arquivo), logótipo → `/`; `/privacidade`, `/seguranca`, `/termos`, `/abrir` e `/como-funciona` 200; 0 erros de consola — `docs/validation-2026-12-27-landing-production.json`.
+- **Produção — pagamentos, Explorador, rodapé e melhorias (27 dez 2026, versão `c87dcd89-99a4-4627-89b5-9830563748e2`, D1 com 4 tabelas)**: smoke real `docs/validation-2026-12-27-payments-production.json` — página com fee de 0,70 KAS (output de 70 000 000 sompi para a tesouraria, `201`), tentativa de registo sem fee rejeitada com `402 FEE_REQUIRED` (transação antiga `c049b74b…` sem output à tesouraria), ativação do plano mensal com 19,90 KAS (`a72149da…`, payload `KCP1|monthly|…|30|1990000000`, `200`, ativo até 26/01/2027), publicação seguinte sem output para a tesouraria e aceite no catálogo (`647aa0a1…`, `201`). Browser em produção: `/abrir` é o Explorador autónomo (cabeçalho e logótipo → `/`, rodapé visível no fundo do viewport), rodapé com `by RamalhoDigital` em `/`, `/criar`, `/privacidade`, `/seguranca`, `/termos` e `/c/<txid>`; plano mensal ativo aparece ao ligar a carteira; popup da carteira sem scroll horizontal (458 px = 458 px); foto de perfil embutida no cartão; fundo aplicado ao cartão; qualidade de imagem Alta 2 células/3 transações (72,2 KB) vs Pequena 1 célula/2 transações (26,3 KB) no `cartaz.jpg`; 0 erros de consola.
 
 ## Documentação legal
 

@@ -1,4 +1,4 @@
-// Client for the small KaspaCell catalog/archive API (same origin, /api/*).
+// Client for the small KaspaCell catalog/archive + subscription API (same origin, /api/*).
 async function request(url, options = {}) {
   const response = await fetch(url, {headers: {Accept: 'application/json', ...(options.body ? {'Content-Type': 'application/json'} : {})}, ...options});
   let payload = null;
@@ -24,5 +24,11 @@ export const catalog = {
   },
   async archived(txid) {
     try { return await request('/api/archive/' + encodeURIComponent(txid)); } catch (error) { if (error.status === 404) return null; throw error; }
+  },
+  async subscription(owner) {
+    return request('/api/subscription?owner=' + encodeURIComponent(owner));
+  },
+  async activateSubscription({owner, txid}) {
+    return request('/api/subscription', {method: 'POST', body: JSON.stringify({owner, txid})});
   },
 };

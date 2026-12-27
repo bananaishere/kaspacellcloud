@@ -62,12 +62,28 @@ function styleExtras(values) {
   if (values.type === 'classic') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif!important}');
   if (values.type === 'round') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:"Trebuchet MS","Avenir Next",Verdana,system-ui,sans-serif!important;letter-spacing:-.02em}');
   if (values.type === 'mono') parts.push('h1,h2,h3,.total strong,.detail-amount,.date b{font-family:ui-monospace,"Cascadia Code",Consolas,monospace!important;letter-spacing:-.04em}');
-  if (values.look === 'vintage' && (!values.texture || values.texture === 'plain')) parts.push('body{background-color:#e8dcc0;background-image:radial-gradient(1100px 720px at 50% 30%,rgba(255,251,238,.65),transparent 70%),radial-gradient(900px 620px at 0% 100%,rgba(122,90,42,.22),transparent 62%),radial-gradient(700px 500px at 100% 0%,rgba(122,90,42,.14),transparent 60%),repeating-linear-gradient(0deg,rgba(92,70,38,.04) 0 1px,transparent 1px 4px)}.card{box-shadow:0 24px 60px -34px rgba(74,54,24,.6),0 0 0 1px rgba(120,90,42,.08) inset}');
+  const target = values.textureTarget === 'card' || values.textureTarget === 'both' ? values.textureTarget : 'page';
+  const surfaces = [];
+  if (target === 'page' || target === 'both') surfaces.push(['body', 'var(--bg)']);
+  if (target === 'card' || target === 'both') surfaces.push(['.card', 'var(--card)']);
+  const texture = values.texture || 'plain';
+  for (const [selector, base] of surfaces) {
+    if (values.look === 'vintage' && (texture === 'plain' || texture === 'paper')) {
+      parts.push(`${selector}{background-color:${base};background-image:radial-gradient(900px 600px at 50% 25%,rgba(255,251,238,.55),transparent 70%),radial-gradient(700px 500px at 0% 100%,rgba(122,90,42,.18),transparent 62%),radial-gradient(600px 420px at 100% 0%,rgba(122,90,42,.12),transparent 60%),repeating-linear-gradient(0deg,rgba(92,70,38,.045) 0 1px,transparent 1px 5px)}`);
+      if (selector === '.card') parts.push('.card{box-shadow:0 24px 60px -34px rgba(74,54,24,.6),0 0 0 1px rgba(120,90,42,.08) inset}');
+    }
+    if (texture === 'gradient') parts.push(`${selector}{background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),radial-gradient(800px 480px at 108% 112%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 58%),${base}}`);
+    if (texture === 'dots') parts.push(`${selector}{background-color:${base};background-image:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.2px);background-size:18px 18px}`);
+    if (texture === 'lines') parts.push(`${selector}{background-color:${base};background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink) 7%,transparent) 0 1px,transparent 1px 22px)}`);
+  }
   if (values.shape === 'square') parts.push('.card,.mark,.avatar,.step,.qr,.qr img,.date,button,a,input,.pill,.tag{border-radius:5px!important}');
-  if (values.texture === 'gradient') parts.push('body{background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),radial-gradient(800px 480px at 108% 112%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 58%),var(--bg)}');
-  if (values.texture === 'dots') parts.push('body{background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.2px);background-size:18px 18px}');
-  if (values.texture === 'lines') parts.push('body{background-color:var(--bg);background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink) 7%,transparent) 0 1px,transparent 1px 22px)}');
   return parts.join('\n');
+}
+
+function safeImageDataUrl(value, maxLength = 64 * 1024) {
+  const text = typeof value === 'string' ? value : '';
+  if (!text || text.length > maxLength) return '';
+  return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(text) ? text : '';
 }
 
 function h(value) {
@@ -150,6 +166,7 @@ function renderCard(v) {
   const phone = clean(v.phone, 40);
   const email = clean(v.email, 90);
   const website = clean(v.website, 200);
+  const photo = safeImageDataUrl(v.photoDataUrl, 16 * 1024);
   const showQr = String(v.showQr ?? '1') !== '' && String(v.showQr ?? '1') !== '0' && String(v.showQr ?? '1') !== 'false';
   const rows = [];
   const phoneUrl = safeUrl(phone, {mail: false});
@@ -164,7 +181,8 @@ function renderCard(v) {
   }
   const css = `
 .card{width:min(100%,420px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px 26px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
-.avatar{width:64px;height:64px;border-radius:20px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 22px/1 ui-serif,Georgia,serif;margin-bottom:16px}
+.avatar{width:64px;height:64px;border-radius:20px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 22px/1 ui-serif,Georgia,serif;margin-bottom:16px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 h1{font:700 30px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 4px;letter-spacing:-.01em}
 .role{color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.02em;margin:0 0 10px}
 .bio{margin:0 0 20px;color:var(--muted);font-size:14px}
@@ -180,7 +198,7 @@ h1{font:700 30px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 4px;let
 .foot{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 @media(max-width:420px){.card{padding:24px 19px 18px}h1{font-size:26px}}`;
   const body = `<main class="card">
-  <div class="avatar" aria-hidden="true">${h(initials(name))}</div>
+  <div class="avatar"${photo ? '' : ' aria-hidden="true"'}>${photo ? `<img src="${photo}" alt="">` : h(initials(name))}</div>
   <h1>${h(name)}</h1>
   ${role ? `<p class="role">${h(role)}</p>` : ''}
   ${bio ? `<p class="bio">${h(bio)}</p>` : ''}
@@ -426,7 +444,7 @@ function renderSimple(v) {
   const title = clean(v.title, 90) || 'Sem título';
   const message = String(v.message ?? '').slice(0, 3000);
   const paragraphs = message.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('\n    ');
-  const image = typeof v.imageDataUrl === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v.imageDataUrl) ? v.imageDataUrl : '';
+  const image = safeImageDataUrl(v.imageDataUrl, 48 * 1024);
   const qrText = clean(v.qrText, 300);
   let qr = '';
   if (qrText) {
@@ -505,6 +523,7 @@ function renderResume(v) {
   const role = clean(v.role, 70);
   const summary = clean(v.summary, 400);
   const contact = clean(v.contact, 160);
+  const photo = safeImageDataUrl(v.photoDataUrl, 16 * 1024);
   const lines = (text) => String(text ?? '').split(/\n+/).map((line) => clean(line, 160)).filter(Boolean).slice(0, 12);
   const experience = lines(v.experience);
   const education = lines(v.education);
@@ -512,7 +531,8 @@ function renderResume(v) {
   const css = `
 .card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 32px 24px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
 .head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.avatar{width:54px;height:54px;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none}
+.avatar{width:54px;height:54px;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 h1{font:700 28px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 2px;letter-spacing:-.01em}
 .role{color:var(--accent);font-size:12.5px;font-weight:600;margin:0}
 .summary{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 12px}
@@ -524,7 +544,7 @@ h2{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac
 .foot{margin:20px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 @media(max-width:480px){.card{padding:24px 18px 16px}h1{font-size:24px}}`;
   const body = `<main class="card">
-  <div class="head"><div class="avatar" aria-hidden="true">${h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
+  <div class="head"><div class="avatar"${photo ? '' : ' aria-hidden="true"'}>${photo ? `<img src="${photo}" alt="">` : h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
   ${summary ? `<p class="summary">${h(summary).replace(/\n/g, '<br>')}</p>` : ''}
   ${contact ? `<p class="contact">${h(contact)}</p>` : ''}
   ${experience.length ? `<h2>Experiência</h2>${experience.map((line) => `<div class="line">${h(line)}</div>`).join('')}` : ''}
@@ -655,11 +675,13 @@ function renderPortfolio(v) {
   const name = clean(v.name, 60) || 'O teu nome';
   const role = clean(v.role, 70);
   const intro = clean(v.intro, 320);
+  const photo = safeImageDataUrl(v.photoDataUrl, 16 * 1024);
   const projects = (Array.isArray(v.projects) ? v.projects : []).map((item) => ({title: clean(item?.title, 70), desc: clean(item?.desc, 160), url: safeUrl(item?.url, {mail: false, tel: false})})).filter((item) => item.title || item.desc).slice(0, 12);
   const css = `
 .card{width:min(100%,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 30px 22px;box-shadow:0 22px 60px -34px rgba(20,30,26,.45)}
 .top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.avatar{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 ui-serif,Georgia,serif;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 h1{font:700 28px/1.1 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 2px;letter-spacing:-.01em}
 .role{color:var(--accent);font-size:12.5px;font-weight:600;margin:0}
 .intro{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 18px}
@@ -672,7 +694,7 @@ a.project:hover{border-color:var(--accent);transform:translateY(-1px)}
 .foot{margin:20px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 @media(max-width:480px){.card{padding:24px 18px 16px}h1{font-size:24px}}`;
   const body = `<main class="card">
-  <div class="top"><div class="avatar" aria-hidden="true">${h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
+  <div class="top"><div class="avatar"${photo ? '' : ' aria-hidden="true"'}>${photo ? `<img src="${photo}" alt="">` : h(initials(name))}</div><div><h1>${h(name)}</h1>${role ? `<p class="role">${h(role)}</p>` : ''}</div></div>
   ${intro ? `<p class="intro">${h(intro).replace(/\n/g, '<br>')}</p>` : ''}
   <div class="projects">
     ${projects.map((project) => project.url
@@ -696,6 +718,7 @@ const labels = {
   venue: msg('Local', 'Venue'), address: msg('Morada', 'Address'), description: msg('Descrição', 'Description'), mapUrl: msg('Link do mapa (opcional)', 'Map link (optional)'), rsvpUrl: msg('Link de confirmação ou email (opcional)', 'RSVP link or email (optional)'),
   text: msg('Texto', 'Text'), message: msg('Mensagem', 'Message'), author: msg('Assinatura', 'Signature'), caption: msg('Legenda', 'Caption'), qrText: msg('Link ou texto do QR', 'QR link or text'), showLink: msg('Mostrar link por baixo do QR', 'Show link under the QR'),
   itemName: msg('Nome', 'Name'), itemDesc: msg('Descrição', 'Description'), itemPrice: msg('Preço (KAS)', 'Price (KAS)'), linkLabel: msg('Texto', 'Label'), linkUrl: msg('Link', 'Link'),
+  photo: msg('Foto de perfil (opcional)', 'Profile photo (optional)'),
   image: msg('Imagem (opcional)', 'Image (optional)'), imagePick: msg('Escolher imagem', 'Choose image'), imageChange: msg('Trocar imagem', 'Change image'), imageRemove: msg('Remover', 'Remove'), imageHint: msg('JPG, PNG ou WebP. A imagem é reduzida para caber numa célula.', 'JPG, PNG or WebP. The image is resized to fit in one cell.'),
   summary: msg('Resumo', 'Summary'), contact: msg('Contacto', 'Contact'), experience: msg('Experiência (uma linha por item)', 'Experience (one item per line)'), education: msg('Formação (uma linha por item)', 'Education (one item per line)'), skills: msg('Competências (separadas por vírgulas)', 'Skills (comma separated)'),
   features: msg('Características (uma por linha)', 'Features (one per line)'), ctaLabel: msg('Texto do botão', 'Button label'), ctaUrl: msg('Link do botão', 'Button link'), currency: msg('Moeda', 'Currency'), price: msg('Preço', 'Price'),
@@ -707,10 +730,11 @@ export { labels as FIELD_LABELS };
 export const TEMPLATES = [
   {
     id: 'card', icon: 'icon-card', labelKey: 'tplCard', descKey: 'tplCardDesc', render: renderCard, stylable: true,
-    defaults: {name: 'Ana Silva', role: 'Designer de produto', bio: 'Desenho marcas e produtos digitais simples e úteis.', phone: '+351 912 345 678', email: 'ana@exemplo.pt', website: 'https://exemplo.pt', showQr: '1', palette: 'teal', look: 'cream'},
+    defaults: {name: 'Ana Silva', role: 'Designer de produto', bio: 'Desenho marcas e produtos digitais simples e úteis.', photoDataUrl: '', phone: '+351 912 345 678', email: 'ana@exemplo.pt', website: 'https://exemplo.pt', showQr: '1', palette: 'teal', look: 'cream'},
     fields: [
       {key: 'name', type: 'text', label: labels.name, max: 60},
       {key: 'role', type: 'text', label: labels.role, max: 70},
+      {key: 'photoDataUrl', type: 'image', label: labels.photo},
       {key: 'bio', type: 'textarea', label: labels.bio, max: 220, full: true, rows: 2},
       {key: 'phone', type: 'tel', label: labels.phone, max: 40},
       {key: 'email', type: 'email', label: labels.email, max: 90},
@@ -802,10 +826,11 @@ export const TEMPLATES = [
   },
   {
     id: 'resume', icon: 'icon-note', labelKey: 'tplResume', descKey: 'tplResumeDesc', render: renderResume, stylable: true,
-    defaults: {name: 'Ana Silva', role: 'Designer de produto', summary: 'Desenho produtos digitais claros e úteis, do primeiro esboço ao lançamento.', contact: 'ana@exemplo.pt · +351 912 345 678 · Lisboa', experience: '2022–agora · Designer de produto, Estúdio Norte\n2019–2022 · Designer de interfaces, Oficina Digital', education: '2019 · Licenciatura em Design, Faculdade de Belas-Artes', skills: 'Design de produto, Sistemas de design, Prototipagem, Investigação', palette: 'blue', look: 'light', type: 'default', texture: 'plain', shape: 'round'},
+    defaults: {name: 'Ana Silva', role: 'Designer de produto', photoDataUrl: '', summary: 'Desenho produtos digitais claros e úteis, do primeiro esboço ao lançamento.', contact: 'ana@exemplo.pt · +351 912 345 678 · Lisboa', experience: '2022–agora · Designer de produto, Estúdio Norte\n2019–2022 · Designer de interfaces, Oficina Digital', education: '2019 · Licenciatura em Design, Faculdade de Belas-Artes', skills: 'Design de produto, Sistemas de design, Prototipagem, Investigação', palette: 'blue', look: 'light', type: 'default', texture: 'plain', shape: 'round'},
     fields: [
       {key: 'name', type: 'text', label: labels.name, max: 60},
       {key: 'role', type: 'text', label: labels.role, max: 70},
+      {key: 'photoDataUrl', type: 'image', label: labels.photo},
       {key: 'summary', type: 'textarea', label: labels.summary, max: 400, full: true, rows: 2},
       {key: 'contact', type: 'text', label: labels.contact, max: 160, full: true},
       {key: 'experience', type: 'textarea', label: labels.experience, max: 800, full: true, rows: 3},
@@ -845,10 +870,11 @@ export const TEMPLATES = [
   },
   {
     id: 'portfolio', icon: 'icon-image', labelKey: 'tplPortfolio', descKey: 'tplPortfolioDesc', render: renderPortfolio, stylable: true,
-    defaults: {name: 'Ana Silva', role: 'Designer & ilustradora', intro: 'Trabalhos recentes de identidade visual, ilustração e design de produto.', projects: [{title: 'Marca Aurora', desc: 'Identidade visual para uma marca de chá', url: 'https://exemplo.pt/aurora'}, {title: 'App Rota', desc: 'Design de produto e sistema de design', url: ''}, {title: 'Cartazes 2026', desc: 'Série de cartazes para concertos', url: ''}], palette: 'ink', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
+    defaults: {name: 'Ana Silva', role: 'Designer & ilustradora', photoDataUrl: '', intro: 'Trabalhos recentes de identidade visual, ilustração e design de produto.', projects: [{title: 'Marca Aurora', desc: 'Identidade visual para uma marca de chá', url: 'https://exemplo.pt/aurora'}, {title: 'App Rota', desc: 'Design de produto e sistema de design', url: ''}, {title: 'Cartazes 2026', desc: 'Série de cartazes para concertos', url: ''}], palette: 'ink', look: 'cream', type: 'default', texture: 'plain', shape: 'round'},
     fields: [
       {key: 'name', type: 'text', label: labels.name, max: 60},
       {key: 'role', type: 'text', label: labels.role, max: 70},
+      {key: 'photoDataUrl', type: 'image', label: labels.photo},
       {key: 'intro', type: 'textarea', label: labels.intro, max: 320, full: true, rows: 2},
       {key: 'projects', type: 'items', label: labels.items, max: 12, addLabel: msg('Adicionar projeto', 'Add project'), columns: [{key: 'title', label: labels.projectTitle, max: 70}, {key: 'desc', label: labels.projectDesc, max: 160}, {key: 'url', label: labels.projectUrl, max: 300}]},
     ],

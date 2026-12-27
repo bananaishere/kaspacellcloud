@@ -68,6 +68,16 @@ async function handleApi(request, response, url) {
     const cell = await catalog.register(record);
     return sendJson(response, 201, {cell});
   }
+  if (url.pathname === '/api/subscription' && method === 'GET') {
+    const owner = url.searchParams.get('owner') || '';
+    const subscription = await catalog.subscription(owner);
+    return sendJson(response, 200, subscription);
+  }
+  if (url.pathname === '/api/subscription' && method === 'POST') {
+    const body = await readJsonBody(request, 64 * 1024);
+    const subscription = await catalog.activateSubscription(body);
+    return sendJson(response, 200, subscription);
+  }
   if (url.pathname.startsWith('/api/archive/') && method === 'GET') {
     const txid = url.pathname.slice('/api/archive/'.length);
     const found = await catalog.archive(txid);

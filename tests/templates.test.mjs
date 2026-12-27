@@ -49,6 +49,28 @@ test('new template library covers product, resume, FAQ, checklist, recipe and po
   assert.ok(portfolio.includes('Projeto') && portfolio.includes('href="https://exemplo.pt"'));
 });
 
+test('backgrounds can be applied to the page, the card, or both', () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+  const pageOnly = renderTemplate('note', {title: 'A', text: 'B', texture: 'dots'});
+  assert.ok(pageOnly.includes('body{background-color:var(--bg);background-image:radial-gradient'));
+  assert.ok(!pageOnly.includes('.card{background-color:var(--card);background-image:radial-gradient'));
+  const cardOnly = renderTemplate('note', {title: 'A', text: 'B', texture: 'dots', textureTarget: 'card'});
+  assert.ok(cardOnly.includes('.card{background-color:var(--card);background-image:radial-gradient'));
+  assert.ok(!cardOnly.includes('body{background-color:var(--bg);background-image:radial-gradient'));
+  const both = renderTemplate('note', {title: 'A', text: 'B', texture: 'lines', textureTarget: 'both'});
+  assert.ok(both.includes('body{background-color:var(--bg);background-image:repeating-linear-gradient'));
+  assert.ok(both.includes('.card{background-color:var(--card);background-image:repeating-linear-gradient'));
+  const vintageCard = renderTemplate('note', {title: 'A', text: 'B', look: 'vintage', textureTarget: 'card'});
+  assert.ok(vintageCard.includes('.card{background-color:var(--card);background-image:radial-gradient'));
+  assert.ok(!vintageCard.includes('body{background-color:var(--bg);background-image:radial-gradient'));
+  for (const id of ['card', 'resume', 'portfolio']) {
+    const html = renderTemplate(id, {name: 'Ana Silva', photoDataUrl: photo});
+    assert.ok(html.includes(`<div class="avatar"><img src="${photo}" alt=""></div>`), id + ' avatar photo');
+    assert.ok(!renderTemplate(id, {name: 'Ana Silva', photoDataUrl: 'javascript:alert(1)'}).includes('<img src="javascript:'));
+    assert.ok(renderTemplate(id, {name: 'Ana Silva', photoDataUrl: ''}).includes('AS'));
+  }
+});
+
 test('styles add fonts, textures, paper look and custom accent', () => {
   const vintage = renderTemplate('note', {title: 'A', text: 'B', look: 'vintage', type: 'classic'});
   assert.ok(vintage.includes('--bg:#e8dcc0'));

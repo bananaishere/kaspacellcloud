@@ -293,7 +293,7 @@ html[data-theme="dark"] .vault-unlocked-bar { border-radius: 4px 16px 4px 16px; 
 .vault-dialog .dialog-body iframe { width: 100%; height: min(70vh, 640px); border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 
 /* wallet dialog */
-.wallet-dialog { width: min(460px, calc(100vw - 28px)); max-width: 460px; padding: 26px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--radius); box-shadow: 0 30px 100px rgba(0, 0, 0, .5); }
+.wallet-dialog { width: min(460px, calc(100vw - 28px)); max-width: 460px; padding: 26px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--radius); box-shadow: 0 30px 100px rgba(0, 0, 0, .5); overflow-x: hidden; }
 html[data-theme="dark"] .wallet-dialog { border-radius: 4px 20px 4px 20px; }
 html[data-theme="light"] .wallet-dialog { border-radius: 4px 20px 4px 20px; }
 .wallet-dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -307,7 +307,7 @@ html[data-theme="dark"] .wallet-option { border-radius: 4px 14px 4px 14px; }
 .wallet-option .w-symbol { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface2); color: var(--teal); font-weight: 700; font-size: 15px; flex: none; border-radius: var(--radius); }
 .wallet-option .w-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .wallet-option .w-text strong { font-size: 12px; font-weight: 600; }
-.wallet-option .w-text small { font-size: 9.5px; color: var(--muted); }
+.wallet-option .w-text small { font-size: 9.5px; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; word-break: break-word; }
 .wallet-option .w-tag { font-size: 8.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .wallet-option.is-connected { border-color: var(--teal); }
 .wallet-option .w-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(111, 199, 186, .12); flex: none; }
@@ -501,6 +501,52 @@ html[data-theme="light"] .share-lock-card .share-error { color: #9b3b26; }
   .cells-app .mode-card { padding: 12px; }
 }
 
+/* pricing plan chooser (Criar + Cofre) */
+.plan-box { margin-bottom: 14px; padding: 13px 14px; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 10px; }
+html[data-theme="dark"] .plan-box { border-radius: 4px 12px 4px 12px; }
+.plan-box.is-active { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 9%, var(--canvas)); }
+.plan-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plan-head strong { font-size: 11px; font-weight: 600; }
+.plan-promo { font-size: 8.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent); padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+.plan-options { display: grid; gap: 7px; }
+.plan-option { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 10px 11px; border-radius: 10px; transition: border-color .15s, background .15s; }
+.plan-option:hover { border-color: var(--teal); }
+.plan-option.is-selected { border-color: var(--teal); background: var(--surface2); box-shadow: inset 0 0 0 1px var(--teal); }
+.plan-radio { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; display: grid; place-items: center; }
+.plan-option.is-selected .plan-radio { border-color: var(--teal); }
+.plan-option.is-selected .plan-radio:after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.plan-option-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.plan-option-main strong { font-size: 10.5px; font-weight: 600; }
+.plan-option-main small { font-size: 9px; line-height: 1.5; color: var(--muted); }
+.plan-option > b { font-size: 10.5px; color: var(--teal); white-space: nowrap; font-weight: 600; }
+.plan-box > .tiny, .plan-activate .tiny { margin: 0; }
+.plan-activate { display: grid; gap: 8px; }
+.plan-activate .primary { width: 100%; }
+.plan-wallet-note { color: var(--teal) !important; }
+.plan-active-row { display: flex; align-items: center; gap: 10px; }
+.plan-check { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: var(--strong); }
+.plan-check svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.plan-active-copy { display: grid; gap: 2px; min-width: 0; }
+.plan-active-copy strong { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.plan-active-copy span { font-size: 9.5px; color: var(--muted); }
+.plan-badge { font-size: 8.5px; letter-spacing: .7px; text-transform: uppercase; background: var(--teal); color: var(--strong); padding: 2px 6px; border-radius: 999px; font-weight: 700; }
+.plan-box.compact .plan-option { padding: 8px 10px; }
+.publish-summary .fee-total { padding-top: 6px; border-top: 1px solid var(--line); color: var(--ink); }
+.publish-summary .fee-total b { color: var(--teal); }
+
+/* footer: always present at the end of every page (app, landing and explorer) */
+body.cells-app main { display: flex; flex-direction: column; min-height: 100vh; }
+body.cells-app main > .page.active { flex: 1 0 auto; }
+.main-footer { flex-wrap: wrap; align-items: center; row-gap: 8px; }
+.main-footer .footer-credit { color: var(--muted); }
+.main-footer .footer-credit a { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+.main-footer .footer-links { display: inline-flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; }
+
+/* image quality selector (fewer cells / wallet signatures) */
+.quality-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.quality-box .tiny { margin: 0; line-height: 1.7; }
+.quality-pills button { padding: 7px 9px; }
+
 /* landing page at "/" (same animated hero art as the original concept) */
 body.landing-mode .landing-chrome { display: block; position: sticky; top: 0; z-index: 40; }
 body.landing-mode main { margin: 0 auto; padding: 38px 5vw 25px; max-width: 1500px; }
@@ -531,10 +577,11 @@ body.landing-mode .main-footer { margin-top: 45px; }
 }
 
 /* standalone explorer at /c/<txid>: no app sidebar/topbar; logo returns to the landing page */
-body.explorer-mode .sidebar, body.explorer-mode .topbar, body.explorer-mode > .pilot-strip, body.explorer-mode .main-footer { display: none !important; }
+body.explorer-mode .sidebar, body.explorer-mode .topbar, body.explorer-mode > .pilot-strip { display: none !important; }
 body.explorer-mode main { margin: 0; padding: 0; max-width: none; }
+body.explorer-mode .main-footer { width: 100%; max-width: 1500px; margin: 0 auto; padding: 20px 28px 26px; }
 body.explorer-mode .page.active { animation: none; }
-.explorer-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.explorer-shell { min-height: 0; display: flex; flex-direction: column; flex: 1 0 auto; }
 .explorer-top { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; padding: 16px 28px; border-bottom: 1px solid var(--line); background: var(--header); backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 25; }
 .explorer-brand { display: flex; align-items: center; gap: 10px; flex: none; }
 .explorer-logo { display: block; }
@@ -547,6 +594,7 @@ html[data-theme="light"] .explorer-logo { background: #0b1c20; border: 1px solid
 .explorer-tools .small-btn, .explorer-tools .status-badge { text-decoration: none; }
 .explorer-tools .explorer-theme { width: 36px; height: 36px; flex: none; }
 .explorer-shell .cells-page { width: 100%; max-width: 1500px; margin: 0 auto; padding: 24px 28px 48px; }
+.explorer-intro { margin: 0 0 18px; color: var(--muted); font-size: 11.5px; line-height: 1.85; max-width: 680px; }
 .explorer-shell .viewer-stage { border-radius: 4px 20px 4px 20px; }
 @media (max-width: 720px) {
   .explorer-top { padding: 12px 16px; gap: 10px; }

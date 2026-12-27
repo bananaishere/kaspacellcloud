@@ -31,7 +31,7 @@ const PAGES = {
 };
 
 const state = {
-  page: 'create', txid: null, wallet: null, snapshot: null, rpc: null, sdk: null,
+  page: 'create', txid: null, wallet: null, snapshot: null, subscription: null, rpc: null, sdk: null,
   connecting: null, walletError: null, routeKey: null,
 };
 let sdkPromise = null;
@@ -136,7 +136,7 @@ function route({keepScroll = false} = {}) {
   state.txid = routeInfo.txid;
   state.routeKey = key;
   document.body.classList.toggle('landing-mode', routeInfo.page === 'landing');
-  document.body.classList.toggle('explorer-mode', routeInfo.page === 'viewer');
+  document.body.classList.toggle('explorer-mode', routeInfo.page === 'viewer' || routeInfo.page === 'open');
   renderShell(routeInfo, routeInfo.page);
   mountCurrentPage();
   if (changed && !keepScroll) window.scrollTo({top: 0, behavior: 'instant'});
@@ -147,7 +147,7 @@ function remountCurrentPage() {
   const current = parseLocation();
   state.page = current.page; state.txid = current.txid;
   document.body.classList.toggle('landing-mode', current.page === 'landing');
-  document.body.classList.toggle('explorer-mode', current.page === 'viewer');
+  document.body.classList.toggle('explorer-mode', current.page === 'viewer' || current.page === 'open');
   renderShell(current, current.page);
   mountCurrentPage();
 }
@@ -231,7 +231,7 @@ function walletDialogHTML() {
         <div class="account-main"><strong>${esc(wallet.name)}</strong><code>${esc(wallet.address)}</code><div class="small" style="margin-top:3px"><b style="color:var(--teal)">${esc(balance)}</b></div></div>
       </div>
       <div class="wallet-options">
-        <button type="button" class="wallet-option" data-disconnect-wallet><span class="w-symbol">${icon('icon-external')}</span><span class="w-text"><strong>${esc(t('disconnect'))}</strong><small>${esc(wallet.address)}</small></span></button>
+        <button type="button" class="wallet-option" data-disconnect-wallet><span class="w-symbol">${icon('icon-external')}</span><span class="w-text"><strong>${esc(t('disconnect'))}</strong><small>${esc(shortAddress(wallet.address, 10, 6))}</small></span></button>
       </div>
       <p class="dialog-feedback">${state.walletError ? esc(state.walletError) : ''}</p>
       <p class="dialog-footer">${t('walletFooter')}</p>`;
@@ -279,7 +279,7 @@ function handleWalletInvalidated() {
 
 function clearWallet(message = null) {
   try { state.wallet?.disconnect(); } catch {}
-  state.wallet = null; state.snapshot = null; state.walletError = message; state.connecting = null;
+  state.wallet = null; state.snapshot = null; state.subscription = null; state.walletError = message; state.connecting = null;
   vault.resetVault();
   library.resetLibraryState();
   updateTopbar();
@@ -300,11 +300,12 @@ async function connect(id) {
     connected = await connectWallet(wallet, {onInvalidate: handleWalletInvalidated});
     if (state.connecting !== id) { connected.disconnect(); return; }
     state.wallet = connected;
-    state.connecting = null; state.walletError = null; state.snapshot = null;
+    state.connecting = null; state.walletError = null; state.snapshot = null; state.subscription = null;
     vault.resetVault(); library.resetLibraryState();
     updateTopbar();
     renderWalletDialog();
     closeWalletDialog();
+    await refreshSubscription().catch(() => {});
     remountCurrentPage();
     toast(t('walletConnectedToast'));
     ctx.refreshBalance().catch(() => {});
@@ -326,8 +327,18 @@ function disconnectWallet() {
 // ---------------------------------------------------------------------------
 // Shared context passed to pages
 // ---------------------------------------------------------------------------
+async function refreshSubscription() {
+  if (!state.wallet) { state.subscription = null; return null; }
+  try {
+    state.subscription = await catalog.subscription(state.wallet.address);
+  } catch {
+    state.subscription = null;
+  }
+  return state.subscription;
+}
+
 const ctx = {
-  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, navigate, openWalletDialog, toggleTheme,
+  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, refreshSubscription, remountCurrentPage, navigate, openWalletDialog, toggleTheme,
   async refreshBalance() {
     if (!state.wallet) return;
     try {

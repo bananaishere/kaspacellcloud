@@ -19,3 +19,20 @@ CREATE TABLE IF NOT EXISTS txs (
   json TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Monthly plan (prepaid 30 days, bound to the wallet address) and payment audit trail.
+CREATE TABLE IF NOT EXISTS subscriptions (
+  owner TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  last_txid TEXT,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  txid TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  amount_sompi TEXT NOT NULL,
+  days INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);

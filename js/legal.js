@@ -23,6 +23,7 @@ export const LEGAL = {
           'Para “As minhas células” e o Cofre funcionarem noutro dispositivo e para os links antigos continuarem a abrir, guardamos:',
         ], bullets: [
           'Catálogo: <b>endereço Kaspa público</b>, txid, tipo (página, ficheiro, álbum, álbum partilhado ou cofre), título (vazio para itens do Cofre), tipo de ficheiro (fixo para o Cofre), tamanho, número de células, taxa e data.',
+          'Subscrições e pagamentos: endereço público, txid do pagamento, valor, tipo de pagamento (publicação ou plano mensal), data e validade do plano. Servem apenas para validar a fee da KaspaCell e ativar o plano mensal; não guardamos dados de cartão nem chaves.',
           'Arquivo: cópia assinada das transações publicadas pela app, tal como estão na blockchain.',
           'Itens do Cofre: apenas ciphertext e metadados mínimos. Títulos, notas, despesas, recibos, marcadores, nomes e fotos ficam cifrados no teu browser antes de serem enviados; não conseguimos lê-los.',
         ]},
@@ -61,6 +62,7 @@ export const LEGAL = {
           'So that “My cells” and the Vault work on another device, and old links keep opening, we store:',
         ], bullets: [
           'Catalog: <b>public Kaspa address</b>, txid, type (page, file, album, shared album or vault), title (empty for Vault items), file type (fixed for the Vault), size, number of cells, fee and date.',
+          'Subscriptions and payments: public address, payment txid, amount, payment type (publication or monthly plan), date and plan expiry. Used only to validate the KaspaCell fee and activate the monthly plan; we store no card details or keys.',
           'Archive: a signed copy of the transactions published through the app, exactly as they are on-chain.',
           'Vault items: ciphertext only plus minimal metadata. Titles, notes, expenses, receipts, bookmarks, names and photos are encrypted in your browser before being sent; we cannot read them.',
         ]},
@@ -100,7 +102,7 @@ export const LEGAL = {
           'O visualizador verifica tudo antes de mostrar: cada payload lido do arquivo é confirmado contra o txid original (WASM da Kaspa); ficheiros e álbuns têm SHA-256 por célula e do ficheiro/álbum completo. Uma cópia de arquivo alterada deixa de bater certo com o txid. Células sem cópia de arquivo dependem da API pública (recente) ou de um nó de arquivo da Kaspa.',
         ]},
         {heading: 'Carteira e transações', paragraphs: [
-          'A app nunca pede a seed nem a chave privada. A carteira (KasWare, Kastle ou Kaspire, em Testnet-10) só assina a transação; validamos que o payload não foi alterado e submetemos a transação assinada por um nó público wRPC. A KaspaCell não guarda fundos nem cobra comissões: pagas apenas a taxa de rede.',
+          'A app nunca pede a seed nem a chave privada. A carteira (KasWare, Kastle ou Kaspire, em Testnet-10) só assina a transação; validamos que o payload não foi alterado e submetemos a transação assinada por um nó público wRPC. A KaspaCell não guarda fundos nem chaves: as fees da app são pagas diretamente pela carteira para um endereço público da tesouraria (0,70 KAS por publicação na 1.ª transação, ou 19,90 KAS por 30 dias de plano mensal), além da taxa de rede.',
         ]},
         {heading: 'Isolamento de conteúdo', paragraphs: [
           'Páginas criadas por utilizadores correm dentro de um <code>iframe sandbox</code> sem acesso à origem da app, à carteira ou aos dados do Cofre. A pré-visualização no editor usa o mesmo isolamento. O código das páginas nunca corre no contexto da aplicação.',
@@ -134,7 +136,7 @@ export const LEGAL = {
           'The viewer checks everything before rendering: every payload read from the archive is verified against the original txid (Kaspa WASM); files and albums carry per-cell and whole-file SHA-256. A tampered archive copy no longer matches the txid. Cells without an archive copy depend on the public API (recent data) or a Kaspa archive node.',
         ]},
         {heading: 'Wallet and transactions', paragraphs: [
-          'The app never asks for your seed or private key. Your wallet (KasWare, Kastle or Kaspire on Testnet-10) only signs the transaction; we verify that the payload was not changed and submit the signed transaction through a public wRPC node. KaspaCell holds no funds and takes no commission: you only pay the network fee.',
+          'The app never asks for your seed or private key. Your wallet (KasWare, Kastle or Kaspire on Testnet-10) only signs the transaction; we verify that the payload was not changed and submit the signed transaction through a public wRPC node. KaspaCell holds no funds or keys: app fees are paid directly by your wallet to a public treasury address (0.70 KAS per publication on the 1st transaction, or 19.90 KAS for 30 days of the monthly plan), in addition to the network fee.',
         ]},
         {heading: 'Content isolation', paragraphs: [
           'User-created pages run inside a sandboxed <code>iframe</code> without access to the app origin, the wallet or Vault data. The editor preview uses the same isolation. Page code never runs in the application context.',
@@ -169,7 +171,7 @@ export const LEGAL = {
           'És o único responsável pelo conteúdo que publicas ou guardas. É proibido publicar conteúdo ilegal, ameaçador, fraudulento, malicioso, que viole direitos de terceiros (incluindo propriedade intelectual) ou dados pessoais de terceiros sem base legal. Não uses o Cofre para guardar segredos críticos nesta fase. Podes denunciar conteúdo abusivo através do GitHub.',
         ]},
         {heading: 'Testnet, taxas e ausência de custódia', paragraphs: [
-          'A app funciona apenas na Testnet-10; os tKAS não têm valor real. As taxas de rede são pagas diretamente à rede Kaspa pela tua carteira; a KaspaCell não recebe nem guarda fundos, não cobra comissões e não é intermediária de pagamentos. As transações são irreversíveis. As ferramentas de despesas e recibos são um registo pessoal: não constituem contabilidade oficial nem aconselhamento financeiro, fiscal ou jurídico.',
+          'A app funciona apenas na Testnet-10; os tKAS não têm valor real. As taxas de rede são pagas diretamente à rede Kaspa pela tua carteira. A KaspaCell cobra uma fee de 0,70 tKAS por publicação (uma só vez, na 1.ª transação) ou um plano mensal pré-pago de 19,90 tKAS por 30 dias, ligado à carteira que o pagou e sem renovação automática. As fees são pagas pela carteira para um endereço público da tesouraria, não são reembolsáveis e não há custódia de fundos nem de chaves; a KaspaCell não é intermediária de pagamentos. As transações são irreversíveis. As ferramentas de despesas e recibos são um registo pessoal: não constituem contabilidade oficial nem aconselhamento financeiro, fiscal ou jurídico.',
         ]},
         {heading: 'Blockchain, arquivo e disponibilidade', paragraphs: [
           'O conteúdo publicado fica na blockchain Kaspa e não pode ser apagado. Os nós normais apenas guardam histórico recente; para os links continuarem a abrir, a KaspaCell mantém uma cópia de arquivo das células publicadas pela app, disponibilizada como melhor esforço e sem garantia de permanência. Qualquer pessoa pode guardar cópias, usar um nó de arquivo ou auto-hospedar a app.',
@@ -196,7 +198,7 @@ export const LEGAL = {
           'You are solely responsible for what you publish or store. You may not publish illegal, threatening, fraudulent or malicious content, content infringing third-party rights (including intellectual property), or third parties’ personal data without a legal basis. Do not use the Vault for critical secrets at this stage. Abusive content can be reported through GitHub.',
         ]},
         {heading: 'Testnet, fees and no custody', paragraphs: [
-          'The app works only on Testnet-10; tKAS has no real value. Network fees are paid directly to the Kaspa network by your wallet; KaspaCell receives and holds no funds, charges no commission and is not a payment intermediary. Transactions are irreversible. Expense and receipt tools are a personal record: they are not official accounting or financial, tax or legal advice.',
+          'The app works only on Testnet-10; tKAS has no real value. Network fees are paid directly to the Kaspa network by your wallet. KaspaCell charges a 0.70 tKAS fee per publication (once, on the 1st transaction) or a prepaid monthly plan of 19.90 tKAS for 30 days, bound to the wallet that paid it and with no automatic renewal. Fees are paid by your wallet to a public treasury address, are non-refundable, and there is no custody of funds or keys; KaspaCell is not a payment intermediary. Transactions are irreversible. Expense and receipt tools are a personal record: they are not official accounting or financial, tax or legal advice.',
         ]},
         {heading: 'Blockchain, archive and availability', paragraphs: [
           'Published content lives on the Kaspa blockchain and cannot be erased. Regular nodes keep only recent history; for links to keep opening, KaspaCell keeps an archive copy of cells published through the app, provided on a best-effort basis with no permanence guarantee. Anyone can keep copies, use an archive node or self-host the app.',
