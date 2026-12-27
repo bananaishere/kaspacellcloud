@@ -47,6 +47,10 @@ export function planBoxHTML(ctx, {compact = false} = {}) {
         </div>
       </div>
       <p class="tiny">${t('planActiveNote', {address: `<code>${esc(ctx.state.wallet?.address || '')}</code>`})}</p>
+      <div class="plan-renew-row">
+        <button type="button" class="secondary small-btn" data-activate-monthly ${activating ? 'disabled' : ''}>${activating ? '<span class="spinner"></span> ' + t('planActivating') : icon('wallet') + ' ' + t('planRenewBtn', {days: MONTHLY_DAYS, price: monthly})}</button>
+        <span class="tiny">${t('planRenewNote', {days: MONTHLY_DAYS})}</span>
+      </div>
     </div>`;
   }
   const monthlySelected = selectedPlan === 'monthly';

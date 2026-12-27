@@ -32,6 +32,7 @@ const state = {
   steps: null,
   stepStates: {},
   result: null,
+  resume: null,
   estimate: {status: 'empty'},
   timer: 0,
   estimateSeq: 0,
@@ -82,6 +83,7 @@ function resetProgress() {
   state.steps = null;
   state.stepStates = {};
   state.result = null;
+  state.resume = null;
 }
 
 function guessMime(name) {
@@ -371,7 +373,7 @@ function summaryHTML(ctx) {
     const album = state.album;
     txCount = album.photos.length ? albumTotalTxs(album) : 0;
     if (!album.photos.length) rows.push(`<span><b>${t('albumNeedPhotos')}</b></span>`);
-    else rows.push(`<span><b>${t('publishSummaryAlbum', {n: album.photos.length, tx: txCount})}</b> · ${bytesSize(est.byteSize || 0)}</span>`);
+    else rows.push(`<span><b>${t(album.photos.length === 1 ? 'publishSummaryAlbumOne' : 'publishSummaryAlbum', {n: album.photos.length, tx: txCount})}</b> · ${bytesSize(est.byteSize || 0)}</span>`);
     if (!String(album.title || '').trim()) rows.push(`<span class="fee-line">${t('albumNeedTitle')}</span>`);
   } else if (state.file) {
     const n = state.file.prepared.chunks.length;
@@ -446,9 +448,10 @@ function publishBodyHTML(ctx) {
     if (state.result?.error) extra = `<div class="result-box error"><div class="result-head"><span class="st-icon">✕</span><strong>${t('publishErrorTitle')}</strong></div><p>${esc(friendlyError(state.result.error))}</p></div>`;
     else if (state.result) extra = resultHTML(state.result);
     let button = '';
+    const resuming = Boolean(state.result?.error && state.resume?.results?.length);
     if (!state.result || state.result.error) {
       const ready = Boolean(ctx.state.wallet && state.estimate.status === 'ready' && contentReady() && !planPending(ctx) && !state.publishing);
-      button = `<button type="button" class="primary wide" id="publish-button" ${ready ? '' : 'disabled'}>${state.publishing ? `<span class="spinner"></span> ${t('publishWorking')}` : `${icon('upload')} ${t('publishBtn')}`}</button>`;
+      button = `<button type="button" class="primary wide" id="publish-button" ${ready ? '' : 'disabled'}>${state.publishing ? `<span class="spinner"></span> ${t('publishWorking')}` : `${icon('upload')} ${resuming ? t('resumePublishBtn') : t('publishBtn')}`}</button>${resuming ? `<p class="tiny" style="margin-top:8px">${t('resumePublishNote')}</p>` : ''}`;
     }
     return list + extra + button;
   }
@@ -928,17 +931,20 @@ async function publishCurrent(root, ctx) {
   state.stepStates = {};
   state.result = null;
   paintPublishPanel(root, ctx);
+  const resume = state.resume;
   try {
     const outcome = await publishSteps(ctx, steps, meta, (id, stepState, info = {}) => {
       state.stepStates[id] = {state: stepState, txid: info.txid, feeSompi: info.feeSompi};
       paintPublishPanel(root, ctx);
-    });
+    }, {resume});
+    state.resume = null;
     const link = `${location.origin}/c/${outcome.rootTxid}`;
     state.result = {kind: meta.kind, txid: outcome.rootTxid, link, txs: outcome.txs, totalFeeSompi: outcome.totalFeeSompi, networkFeeSompi: outcome.networkFeeSompi, appFeeSompi: outcome.appFeeSompi, totalMs: outcome.totalMs, cells: outcome.cells, title: meta.title};
     addLocalCell({txid: outcome.rootTxid, kind: meta.kind, title: meta.title, mime: meta.mime, size: meta.size, cells: outcome.cells, feeSompi: outcome.totalFeeSompi, createdAt: outcome.createdAt});
     ctx.refreshNavCount?.();
     if (!outcome.registered) toast(t('errCatalog'), {duration: 4200});
   } catch (error) {
+    state.resume = error?.partial || null;
     state.result = {error};
   } finally {
     state.publishing = false;

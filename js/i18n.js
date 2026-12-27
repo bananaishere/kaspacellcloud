@@ -506,6 +506,7 @@ const DICT = {
   albumGalleryCountOne: ['1 foto', '1 photo'],
   publishResultAlbum: ['Álbum publicado na Kaspa', 'Album published to Kaspa'],
   publishSummaryAlbum: ['{n} fotos · {tx} transações', '{n} photos · {tx} transactions'],
+  publishSummaryAlbumOne: ['1 foto · {tx} transações', '1 photo · {tx} transactions'],
   previewAlbumNote: ['Galeria pública · qualquer pessoa com o link vê', 'Public gallery · anyone with the link can view'],
   kindAlbum: ['Álbum', 'Album'],
   filterAlbums: ['Álbuns', 'Albums'],
@@ -645,6 +646,10 @@ const DICT = {
   planActivatedToast: ['Plano mensal ativo até {date}.', 'Monthly plan active until {date}.'],
   planActivateError: ['Não foi possível ativar o plano mensal.', 'Could not activate the monthly plan.'],
   planPendingPublish: ['Escolheste o plano mensal. Ativa-o primeiro (19,90 KAS) ou muda para “Por publicação”.', 'You picked the monthly plan. Activate it first (19.90 KAS) or switch back to “Per publication”.'],
+  planRenewBtn: ['Renovar +{days} dias · {price} KAS', 'Renew +{days} days · {price} KAS'],
+  planRenewNote: ['Soma {days} dias à data de expiração atual.', 'Adds {days} days to the current expiry date.'],
+  resumePublishBtn: ['Retomar publicação', 'Resume publication'],
+  resumePublishNote: ['As transações já aceites são aproveitadas e a fee da KaspaCell não é cobrada outra vez.', 'Already accepted transactions are reused and the KaspaCell fee is not charged again.'],
   publishSummaryFileOne: ['1 célula + 1 manifesto · {tx} transações', '1 cell + 1 manifest · {tx} transactions'],
 };
 
