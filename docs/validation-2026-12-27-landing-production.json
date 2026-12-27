@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-27T19:05:00.000Z",
+  "url": "https://kaspacell.cloud",
+  "worker": "kaspacellcloud",
+  "versionId": "49b198aa-629f-4b9d-b5e5-895f5dcecc07",
+  "d1": "cellcloud-cells",
+  "routes": {
+    "/": 200,
+    "/criar": 200,
+    "/c/c049b74b8e4fdd07ebacddcfde29b95f890950f4826bd4341310b03f711e6f2a": 200,
+    "/js/landing.js": 200,
+    "/app.css": 200,
+    "/brand/cellcloud-nova-symbol-flat.png": 200,
+    "/privacidade": 200,
+    "/termos": 200,
+    "/seguranca": 200,
+    "/abrir": 200,
+    "/como-funciona": 200
+  },
+  "browser": {
+    "home": {
+      "title": "Início · Kaspa CellCloud",
+      "bodyClass": "cells-app landing-mode",
+      "h1": "Publica uma célula. / Partilha um link.",
+      "orbitAnimation": "cell-orbit",
+      "cubeAnimation": "kaspa-float",
+      "heroImageLoaded": true,
+      "sidebarHidden": true,
+      "landingChromeVisible": true,
+      "languageToggle": "Publish a cell. / Share a link."
+    },
+    "create": {
+      "path": "/criar",
+      "modes": 4,
+      "templates": 13,
+      "codeEditors": 0,
+      "templateNames": ["Cartão de contacto", "Menu / Loja", "Ligações", "Convite / Evento", "Nota / Anúncio", "Código QR", "Página simples", "Produto", "Currículo", "Perguntas frequentes", "Lista de tarefas", "Receita", "Portfólio"],
+      "simpleTemplate": {"imageEmbedded": true, "previewBytes": 22263, "vintagePaperApplied": true}
+    },
+    "explorer": {
+      "txid": "c049b74b8e4fdd07ebacddcfde29b95f890950f4826bd4341310b03f711e6f2a",
+      "bodyClass": "cells-app explorer-mode",
+      "sidebarVisible": false,
+      "topbarVisible": false,
+      "explorerHeaderVisible": true,
+      "seal": "Célula verificada",
+      "title": "Explorador",
+      "source": "Ver no explorador TN10 ↗",
+      "logoClickPath": "/"
+    },
+    "legalAndInfo": {
+      "/privacidade": "Política de privacidade",
+      "/seguranca": "Segurança",
+      "/termos": "Termos de utilização e responsabilidade",
+      "/abrir": "Abrir uma célula",
+      "/como-funciona": "Simples por desenho."
+    },
+    "consoleErrors": []
+  },
+  "localE2E": {
+    "report": "docs/validation-2026-12-27-landing.json",
+    "publishedTxid": "c8e6bf155848159c1c9196f674b1afc6c385706d4084c276cd31f54ad7ff4e29",
+    "estimate": "Página HTML · 1 transação | 23.6 KB | Taxa total estimada: 0.049954 KAS",
+    "explorerHeading": "E2E Página simples",
+    "libraryShowsCell": true,
+    "consoleErrors": []
+  },
+  "mobile": {"viewport": "390x844", "landingOverflow": false, "createOverflow": false, "explorerOverflow": false, "errors": []}
+}

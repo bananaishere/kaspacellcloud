@@ -10,6 +10,7 @@ import * as vault from './js/vault.js';
 import * as viewer from './js/viewer.js';
 import {mountGuide} from './js/guide.js';
 import {mountLegal} from './js/legal.js';
+import {mountLanding} from './js/landing.js';
 
 const KNOWN_WALLETS = [
   {id: 'kasware', name: 'KasWare', symbol: 'K'},
@@ -17,7 +18,8 @@ const KNOWN_WALLETS = [
   {id: 'kaspire', name: 'Kaspire', symbol: '✦'},
 ];
 const PAGES = {
-  create: {path: '/', titleKey: 'pageCreate', icon: 'icon-plus', nav: 'create', view: 'page-create'},
+  landing: {path: '/', titleKey: 'pageHome', icon: 'home', nav: null, view: 'page-landing'},
+  create: {path: '/criar', titleKey: 'pageCreate', icon: 'icon-plus', nav: 'create', view: 'page-create'},
   cells: {path: '/celulas', titleKey: 'pageCells', icon: 'grid', nav: 'cells', view: 'page-cells'},
   vault: {path: '/cofre', titleKey: 'pageVault', icon: 'vault-icon', nav: 'vault', view: 'page-vault'},
   open: {path: '/abrir', titleKey: 'pageOpen', icon: 'icon-link', nav: 'open', view: 'page-open'},
@@ -84,9 +86,9 @@ function parseLocation() {
   path = path.replace(/\/+$/, '') || '/';
   const viewerMatch = /^\/c\/([a-f0-9]{64})$/i.exec(path);
   if (viewerMatch) return {page: 'viewer', txid: viewerMatch[1].toLowerCase(), path};
-  if (path === '/' || path === '/index.html') return {page: 'create', txid: null, path: '/'};
+  if (path === '/' || path === '/index.html') return {page: 'landing', txid: null, path};
   const entry = Object.entries(PAGES).find(([, meta]) => meta.path === path);
-  return entry ? {page: entry[0], txid: null, path} : {page: 'create', txid: null, path: '/'};
+  return entry ? {page: entry[0], txid: null, path} : {page: 'landing', txid: null, path: '/'};
 }
 
 function navigate(path, {replace = false} = {}) {
@@ -116,7 +118,8 @@ function mountCurrentPage() {
   for (const section of document.querySelectorAll('main > .page')) section.classList.toggle('active', section.id === meta.view);
   const root = document.getElementById(meta.view);
   if (!root) return;
-  if (state.page === 'create') editor.mount(root, ctx);
+  if (state.page === 'landing') mountLanding(root, ctx);
+  else if (state.page === 'create') editor.mount(root, ctx);
   else if (state.page === 'cells') library.mount(root, ctx);
   else if (state.page === 'vault') vault.mount(root, ctx);
   else if (state.page === 'open') viewer.mountOpen(root, ctx);
@@ -132,6 +135,8 @@ function route({keepScroll = false} = {}) {
   state.page = routeInfo.page;
   state.txid = routeInfo.txid;
   state.routeKey = key;
+  document.body.classList.toggle('landing-mode', routeInfo.page === 'landing');
+  document.body.classList.toggle('explorer-mode', routeInfo.page === 'viewer');
   renderShell(routeInfo, routeInfo.page);
   mountCurrentPage();
   if (changed && !keepScroll) window.scrollTo({top: 0, behavior: 'instant'});
@@ -141,6 +146,8 @@ function route({keepScroll = false} = {}) {
 function remountCurrentPage() {
   const current = parseLocation();
   state.page = current.page; state.txid = current.txid;
+  document.body.classList.toggle('landing-mode', current.page === 'landing');
+  document.body.classList.toggle('explorer-mode', current.page === 'viewer');
   renderShell(current, current.page);
   mountCurrentPage();
 }
@@ -151,8 +158,10 @@ function remountCurrentPage() {
 function applyTheme(theme) {
   const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
-  const use = document.getElementById('theme-icon');
-  if (use) use.setAttribute('href', next === 'dark' ? '#sun' : '#moon');
+  for (const id of ['theme-icon', 'landing-theme-icon']) {
+    const use = document.getElementById(id);
+    if (use) use.setAttribute('href', next === 'dark' ? '#sun' : '#moon');
+  }
   try { localStorage.setItem('kaspacell-theme', next); } catch {}
 }
 
@@ -162,8 +171,18 @@ function initTheme() {
   applyTheme(stored || 'dark');
 }
 
+function syncLandingChrome() {
+  const languageButton = document.getElementById('landing-language');
+  if (languageButton) languageButton.textContent = getLanguage() === 'pt' ? 'EN' : 'PT';
+}
+
+function toggleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}
+
 function applyLanguageToShell() {
   applyStaticTranslations();
+  syncLandingChrome();
   const select = document.getElementById('language');
   if (select) select.value = getLanguage();
   renderTopbar();
@@ -308,7 +327,7 @@ function disconnectWallet() {
 // Shared context passed to pages
 // ---------------------------------------------------------------------------
 const ctx = {
-  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, navigate, openWalletDialog,
+  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, navigate, openWalletDialog, toggleTheme,
   async refreshBalance() {
     if (!state.wallet) return;
     try {
@@ -354,8 +373,13 @@ function bindShellEvents() {
     remountCurrentPage();
     ctx.refreshNavCount?.();
   });
-  document.getElementById('theme-button')?.addEventListener('click', () => {
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  document.getElementById('theme-button')?.addEventListener('click', toggleTheme);
+  document.getElementById('landing-theme')?.addEventListener('click', toggleTheme);
+  document.getElementById('landing-language')?.addEventListener('click', () => {
+    setLanguage(getLanguage() === 'pt' ? 'en' : 'pt');
+    applyLanguageToShell();
+    remountCurrentPage();
+    ctx.refreshNavCount?.();
   });
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-link]');
@@ -378,6 +402,7 @@ async function init() {
   initTheme();
   document.getElementById('language').value = getLanguage();
   applyStaticTranslations();
+  syncLandingChrome();
   updateTopbar();
   bindShellEvents();
   getSdk().catch(() => {});

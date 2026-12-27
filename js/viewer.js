@@ -58,10 +58,20 @@ function seal(ok, title, text) {
   return `<div class="seal${ok ? '' : ' bad'}"><div class="seal-mark" aria-hidden="true">${ok ? '✓' : '✕'}</div><div><h2>${esc(title)}</h2><p>${esc(text)}</p></div></div>`;
 }
 function explorerLink(txid) { return `<a class="link" href="${EXPLORER}${esc(txid)}" target="_blank" rel="noopener">${t('viewerExplorerLink')}</a>`; }
-function backLink() { return `<a class="back-link link" href="/" data-link>${t('viewerBack')}</a>`; }
-
 function shell(content) {
-  return `<div class="cells-page"><div class="viewer-top"><a class="link" href="/" data-link>${t('viewerBack')}</a><a class="secondary small-btn" href="/" data-link>${icon('icon-plus')} ${t('viewerBackCreate')}</a></div>${content}</div>`;
+  return `<div class="explorer-shell">
+    <header class="explorer-top">
+      <a class="explorer-brand" href="/" data-link aria-label="Kaspa CellCloud"><span class="explorer-logo"><img src="/brand/cellcloud-nova-sidebar.png" alt="Kaspa CellCloud"></span></a>
+      <div class="explorer-title-copy"><span class="explorer-kicker">${esc(t('explorerKicker'))}</span><h1>${esc(t('explorerTitle'))}</h1></div>
+      <div class="explorer-tools">
+        <span class="status-badge">Testnet-10</span>
+        <a class="secondary small-btn" href="/abrir" data-link>${esc(t('explorerBack'))}</a>
+        <a class="primary small-btn" href="/criar" data-link>${icon('icon-plus')} ${esc(t('viewerBackCreate'))}</a>
+        <button class="icon-button explorer-theme" type="button" data-explorer-theme aria-label="${esc(t('themeToggle'))}">${icon('sun')}</button>
+      </div>
+    </header>
+    <div class="cells-page">${content}</div>
+  </div>`;
 }
 
 function loadingHTML(txid) {
@@ -78,7 +88,7 @@ function errorHTML(txid, code, message) {
       <h2>${esc(t(titleKey))}</h2>
       <p>${esc(message)}</p>
       <p><code>${esc(txid)}</code></p>
-      <div class="btn-row"><button type="button" class="secondary small-btn" data-retry="${esc(txid)}">${t('viewerRetry')}</button><a class="secondary small-btn" href="/" data-link>${t('viewerBackCreate')}</a></div>
+      <div class="btn-row"><button type="button" class="secondary small-btn" data-retry="${esc(txid)}">${t('viewerRetry')}</button><a class="secondary small-btn" href="/criar" data-link>${t('viewerBackCreate')}</a></div>
     </div></div>
     <aside class="viewer-side"><section class="surface seal-card">${seal(false, t('viewerErrorTitle'), t('viewerNotFoundTitle'))}</section></aside>
   </div>`);
@@ -388,6 +398,13 @@ function bindShareGate(root, ctx, txid, node, state, parsed) {
 export async function mountViewer(root, ctx, txid) {
   const token = ++activeToken;
   revokeUrls();
+  root.onclick = (event) => {
+    const button = event.target.closest?.('[data-explorer-theme]');
+    if (!button || !root.contains(button)) return;
+    ctx.toggleTheme?.();
+    const use = button.querySelector('use');
+    if (use) use.setAttribute('href', document.documentElement.dataset.theme === 'dark' ? '#sun' : '#moon');
+  };
   root.innerHTML = loadingHTML(txid);
   try {
     const node = await loadNode(ctx, txid);

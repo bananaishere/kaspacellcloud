@@ -10,7 +10,7 @@ Células na Kaspa: páginas e ficheiros guardados em transações Kaspa, com um 
 
 ```powershell
 node server.mjs        # http://localhost:5188
-npm test               # 21 testes (células, cofre, templates, catálogo, servidor)
+npm test               # 30 testes (células, cofre, templates, catálogo, servidor)
 npm run build          # copia o app estático para dist/
 ```
 
@@ -18,19 +18,21 @@ Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já
 
 ## O que tem
 
-- **Criar**
-  - **Página** com 7 modelos: Cartão de contacto (com QR opcional), Menu / Loja (lista interativa com total), Ligações (link-in-bio), Convite / Evento (data, contagem decrescente, mapa, RSVP), Nota / Anúncio, Código QR, HTML livre.
+- **Landing page** em `/` — o hero original com a animação do símbolo Kaspa e dos anéis (CSS `cell-orbit` / `kaspa-float`), tema escuro/claro, PT/EN e botão “Entrar na app”. O logótipo na app e no explorador volta sempre a `/`.
+- **Criar** (`/criar`)
+  - **Página** com **13 modelos prontos**, sem editor de código: Cartão de contacto (com QR opcional), Menu / Loja (lista interativa com total), Ligações (link-in-bio), Convite / Evento (data, contagem decrescente, mapa, RSVP), Nota / Anúncio, Código QR, **Página simples** (título, mensagem, imagem opcional reduzida para caber numa célula e QR), **Produto** (preço, características e botão), **Currículo**, **Perguntas frequentes**, **Lista de tarefas** (interativa), **Receita** e **Portfólio**.
+  - **Estilo sem código**: 6 cores, estilo Papel / Claro / Escuro / **Papel antigo**, letra (modelo, sem serifa, clássica, redonda, mono), fundo (liso, gradiente, pontos, linhas), cantos redondos/retos e cor personalizada.
   - **Álbum público** — galeria de fotos com link: várias fotos com legenda, capa, cor/estilo; as fotos são reduzidas no browser (~1600 px, JPEG) antes de publicar; o visualizador mostra a galeria, lightbox e descarregar foto.
-  - Escolhas de **cor** (6 paletas) e **estilo** (Papel, Claro, Escuro); pré-visualização ao vivo em modo telemóvel ou desktop; editor do HTML gerado; contador de tamanho (48 KB) e estimativa da taxa em KAS.
+  - Pré-visualização ao vivo em modo telemóvel ou desktop; contador de tamanho (48 KB) e estimativa da taxa em KAS.
   - **Imagem** e **PDF / Ficheiro** (até 5,76 MB) divididos em células de 45 KB + manifesto; exemplos prontos para testar.
-  - Publicação passo a passo (assinar → enviar → aceite), resultado com **link**, **QR do link**, copiar, abrir, descarregar cópia `.kcell.json`.
+  - Publicação passo a passo (assinar → enviar → aceite), resultado com **link**, **QR do link**, copiar, abrir no explorador, descarregar cópia `.kcell.json`.
 - **As minhas células** — biblioteca pelo endereço da carteira (catálogo) + cópia local do browser; pesquisa, filtros (páginas, imagens, álbuns, ficheiros), abrir, copiar link, descarregar cópia (reconstrói a partir do arquivo, incluindo álbuns), remover da lista.
 - **Cofre** — itens privados cifrados no browser (AES-256-GCM; chave PBKDF2-SHA256 com 310 000 iterações e salt derivado do endereço), publicados como células cifradas (tipo 4/5), sem links de partilha:
   - **Notas**, **Marcadores** (link + título + nota), **Despesas** (valor, moeda, data, local, categoria, nota; totais por moeda e exportação CSV) e **Ficheiros** com **álbuns** (etiqueta opcional; filtros por álbum).
   - **Recibo na despesa**: anexa uma foto do recibo (reduzida no browser, cifrada e ligada à despesa); abre-se no diálogo da despesa com descarregar.
   - **Partilhar álbum com palavra-passe**: re-cifra as fotos de um álbum do Cofre com uma palavra-passe de partilha e publica um link `/c/<txid>` que pede a palavra-passe; sem ela só há ciphertext. Revogar = deixar de partilhar a palavra-passe (ou criar nova partilha). O álbum partilhado aparece em “As minhas células”.
   - Bloqueia/desbloqueia; a lista hidrata os metadados localmente após desbloquear; segue o endereço em qualquer dispositivo. Aviso claro: palavra-passe perdida = acesso perdido.
-- **Abrir** (`/abrir`) e visualizador público `/c/<txid>` — lê o arquivo (verificado contra o txid) ou a API pública, confere cada SHA-256 e só depois mostra: página em iframe `sandbox`, imagem, PDF, ficheiro; células do Cofre aparecem como “Célula privada do Cofre”.
+- **Abrir** (`/abrir`) e **explorador público** `/c/<txid>` — página própria, sem sidebar/topbar da app, com o logótipo a voltar à landing; lê o arquivo (verificado contra o txid) ou a API pública, confere cada SHA-256 e só depois mostra: página em iframe `sandbox`, imagem, PDF, ficheiro; células do Cofre aparecem como “Célula privada do Cofre”. Todos os links publicados usam `/c/<txid>` e abrem aqui.
 - **Como funciona** — custos, limites, arquivo, cofre, álbuns partilhados, carteiras e FAQ.
 - **Documentação legal e de segurança** — páginas próprias em `/privacidade`, `/seguranca` e `/termos` (PT/EN, ligadas no rodapé): política de privacidade, segurança/cifragem e termos de utilização e responsabilidade. São textos de piloto (Testnet-10) e devem ser revistos por um advogado antes da mainnet.
 - Carteiras: **KasWare, Kastle e Kaspire** (Testnet-10), só para assinar; a app valida a assinatura e submete por wRPC público (`vector-10.kaspa.green`, `photon-10.kaspa.red`, `electron-10.kaspa.blue`).
@@ -38,9 +40,10 @@ Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já
 ## Ficheiros
 
 ```
-index.html, app.js, app.css      shell (sidebar/topbar/rotas), carteira, tema, idioma
+index.html, app.js, app.css      shell (sidebar/topbar/rotas/landing/explorador), carteira, tema, idioma
 js/cell.js                       formato KCL1, construção de transações, RPC, API pública, verificação
-js/templates.js                  modelos e geradores de páginas
+js/landing.js                    landing page em / com o hero animado original
+js/templates.js                  modelos e geradores de páginas (13 modelos, 4 estilos + tipografia/fundos)
 js/editor.js                     página Criar (modelos, álbum público, preview, estimativa, publicação)
 js/images.js                     redução de fotos no browser (álbum público)
 js/library.js                    As minhas células
@@ -91,13 +94,15 @@ Esquema: `cloudflare/cells.sql` (aplicado com `npx wrangler d1 execute cellcloud
 
 ## Validação (27 dez 2026)
 
-- `npm test`: 27/27.
+- `npm test`: 30/30.
 - E2E de browser em Testnet-10 (Playwright + provider tipo Kaspire a assinar com chave local; relatório em `docs/validation-2026-12-27.json`): página de template publicada (`estimate 0,00678 KAS`), catálogo + arquivo, visualizador verificado pelo arquivo, biblioteca com cópia `.kcell.json`, imagem de 92 KB em 4 transações, cofre: nota e ficheiro cifrados (payload `4b434c3104…`, sem texto simples no arquivo), link público do cofre bloqueado, desbloqueio com palavra-passe errada e certa, e segundo “dispositivo” (novo browser, mesma carteira) a ver as células e a abrir o cofre.
 - E2E parte 2 (`docs/validation-2026-12-27-e2e2.json`): álbum público com 2 fotos (uma reduzida de 628 KB → 74 KB), 8 transações, galeria verificada + lightbox; cofre com 2 despesas (EUR 12,50 e USD 7,00 — totais e CSV), marcador, ficheiro com álbum; filtros, diálogos, arquivo só com ciphertext, reload + desbloqueio + hidratação.
 - E2E parte 3 (`docs/validation-2026-12-27-e2e3.json`): despesa com foto de recibo (2 células, 0,030258 KAS; recibo abre no diálogo; arquivo sem texto simples; recibo não aparece como item separado); álbum partilhado com palavra-passe (6 células, 0,22426 KAS; arquivo tipo 7 sem “Viagem”/nomes; link pede palavra-passe — errada → erro, certa → galeria com 2 fotos verificadas + lightbox); biblioteca mostra só o álbum partilhado.
+- E2E parte 4 — landing, 13 modelos e explorador (`docs/validation-2026-12-27-landing.json`): hero animado (`cell-orbit` / `kaspa-float`), tema e idioma na landing, `Criar` em `/criar` com 13 modelos e zero editores de código, “Página simples” com imagem embutida (23,6 KB), estilo Papel antigo + letra clássica + QR, publicação real em 1 transação (0,049954 KAS; catálogo + arquivo), abertura em `/c/<txid>` no explorador autónomo (sem sidebar/topbar, “Célula verificada”, iframe com o título e a imagem), logótipo → `/` e biblioteca a mostrar a célula; 0 erros de consola. Verificação mobile 390×844 sem overflow horizontal.
 - Publicação real com carteiras KasWare/Kastle/Kaspire já tinha sido validada no spike (`archive/legacy/spike/evidence/`); a mesma camada de assinatura é usada aqui.
 
-- **Produção (`https://kaspacell.cloud`, 27 dez 2026)**: `api/health` ok, Worker + D1 `cellcloud-cells` (2 tabelas), SPA/legal/asset routes 200, WASM 11,4 MB servido com `application/wasm`. Smoke real: página “Teste de produção” publicada e registada (`c049b74b…`, 0,002968 KAS, 639 B; catálogo + arquivo verificados contra o txid; `/c/<txid>` 200) — `docs/validation-2026-12-27-production.json`. Browser: home com 4 modos, 7 modelos, `/privacidade`, `/seguranca`, `/termos` (PT/EN), 3 exemplos e visualizador “Célula verificada” (o 404 de `/api/archive` nesse exemplo é esperado: célula anterior ao deploy, lida pela API pública).
+- **Produção (`https://kaspacell.cloud`, 27 dez 2026)**: `api/health` ok, Worker + D1 `cellcloud-cells` (2 tabelas), SPA/legal/asset routes 200, WASM 11,4 MB servido com `application/wasm`. Smoke real: página “Teste de produção” publicada e registada (`c049b74b…`, 0,002968 KAS, 639 B; catálogo + arquivo verificados contra o txid; `/c/<txid>` 200) — `docs/validation-2026-12-27-production.json`.
+- **Produção — landing, 13 modelos e explorador (27 dez 2026, versão `49b198aa-629f-4b9d-b5e5-895f5dcecc07`)**: `/` serve a landing com hero animado (`cell-orbit` / `kaspa-float`, imagem Kaspa carregada), tema e idioma funcionais; `/criar` com 4 modos, 13 modelos e zero editores de código; “Página simples” com imagem embutida (22 263 B) e estilo Papel antigo; `/c/c049b74b…` abre no explorador autónomo (sidebar/topbar escondidos, cabeçalho “Explorador”, “Célula verificada”, origem arquivo), logótipo → `/`; `/privacidade`, `/seguranca`, `/termos`, `/abrir` e `/como-funciona` 200; 0 erros de consola — `docs/validation-2026-12-27-landing-production.json`.
 
 ## Documentação legal
 

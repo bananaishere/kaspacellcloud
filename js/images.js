@@ -1,6 +1,6 @@
 // Browser-side photo optimisation for albums: resize to maxSide and re-encode as JPEG so each photo
 // stays small (fewer cells, lower fee). Falls back to the original bytes when optimisation is not useful.
-export async function optimizeImage(fileLike, {maxSide = 1600, quality = 0.82} = {}) {
+export async function optimizeImage(fileLike, {maxSide = 1600, quality = 0.82, force = false} = {}) {
   const originalBytes = new Uint8Array(await fileLike.arrayBuffer());
   const name = fileLike.name || 'foto.jpg';
   const type = (fileLike.type || '').toLowerCase();
@@ -13,7 +13,7 @@ export async function optimizeImage(fileLike, {maxSide = 1600, quality = 0.82} =
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
-    if (scale === 1 && originalBytes.length <= 180 * 1024 && /jpeg|png/.test(type)) {
+    if (!force && scale === 1 && originalBytes.length <= 180 * 1024 && /jpeg|png/.test(type)) {
       return {...passthrough, width: bitmap.width, height: bitmap.height};
     }
     const canvas = document.createElement('canvas');

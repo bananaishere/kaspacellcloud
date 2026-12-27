@@ -3,7 +3,7 @@
 const OWNER = /^kaspatest:[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{40,80}$/;
 const HEX64 = /^[a-f0-9]{64}$/;
 const KINDS = new Set(['page', 'file', 'album', 'share', 'vault']);
-const APP_ROUTES = new Set(['/', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
+const APP_ROUTES = new Set(['/', '/criar', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
 const API_BASE = 'https://api-tn10.kaspa.org';
 
 class HttpError extends Error {

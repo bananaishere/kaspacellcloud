@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-12-27T18:47:03.698Z",
+  "address": "kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm",
+  "checks": {
+    "balance": "996.099932 KAS",
+    "estimate": "Página HTML · 1 transação | 23.6 KB | Taxa total estimada: 0.049954 KAS",
+    "explorer": {
+      "seal": "Célula verificada",
+      "heading": "E2E Página simples",
+      "source": "Ver no explorador TN10 ↗"
+    },
+    "logoReturnsToLanding": true,
+    "libraryText": "KASPA CELLCLOUD / AS TUAS CÉLULAS As tuas células, num só lugar. Liga a carteira para veres tudo o que publicaste com este endereço — em qualquer dispositivo — e volta a partilhar quando quiseres. Criar K Kaspire · Ligada · Testnet-10 kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm 1 célula Todas Páginas Imagens Álbuns Ficheiros E2E Página simples Página · 23.6 KB · 1 célula · agora mesmo · catálogo c8e6bf155848159c1c9196f674b1afc6c385706d4084c276cd31f54ad7ff4e29 Abrir Copiar link Cópia Remover"
+  },
+  "consoleErrors": [],
+  "page": {
+    "txid": "c8e6bf155848159c1c9196f674b1afc6c385706d4084c276cd31f54ad7ff4e29",
+    "link": "http://127.0.0.1:5291/c/c8e6bf155848159c1c9196f674b1afc6c385706d4084c276cd31f54ad7ff4e29",
+    "estimate": "Página HTML · 1 transação | 23.6 KB | Taxa total estimada: 0.049954 KAS"
+  },
+  "ok": true
+}
