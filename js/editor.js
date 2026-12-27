@@ -9,7 +9,7 @@ import {downloadCopyFromTxs} from './backup.js';
 import {addLocalCell} from './local.js';
 import {optimizeImage} from './images.js';
 import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, sompiToKas, formatKasFixed, isSubscriptionActive} from './pricing.js';
-import {planBoxHTML, handlePlanClick} from './plan-ui.js';
+import {planBoxHTML, handlePlanClick, getPlanSelection} from './plan-ui.js';
 
 let photoSeq = 0;
 const IMAGE_QUALITIES = {
@@ -341,7 +341,7 @@ function summaryHTML(ctx) {
     if (!String(album.title || '').trim()) rows.push(`<span class="fee-line">${t('albumNeedTitle')}</span>`);
   } else if (state.file) {
     const n = state.file.prepared.chunks.length;
-    rows.push(`<span><b>${t('publishSummaryFile', {n, tx: n + 1})}</b> · ${bytesSize(state.file.prepared.size)}</span>`);
+    rows.push(`<span><b>${t(n === 1 ? 'publishSummaryFileOne' : 'publishSummaryFile', {n, tx: n + 1})}</b> · ${bytesSize(state.file.prepared.size)}</span>`);
     txCount = n + 1;
   } else {
     rows.push(`<span><b>${t('errNoFile')}</b></span>`);
@@ -379,6 +379,10 @@ function contentReady() {
   return true;
 }
 
+function planPending(ctx) {
+  return getPlanSelection() === 'monthly' && !isSubscriptionActive(ctx?.state?.subscription);
+}
+
 function resultHTML(result) {
   const isVault = result.kind === 'vault';
   const titleKey = isVault ? 'publishResultVault' : result.kind === 'page' ? 'publishResultPage' : result.kind === 'album' ? 'publishResultAlbum' : 'publishResultFile';
@@ -409,14 +413,15 @@ function publishBodyHTML(ctx) {
     else if (state.result) extra = resultHTML(state.result);
     let button = '';
     if (!state.result || state.result.error) {
-      const ready = Boolean(ctx.state.wallet && state.estimate.status === 'ready' && contentReady() && !state.publishing);
+      const ready = Boolean(ctx.state.wallet && state.estimate.status === 'ready' && contentReady() && !planPending(ctx) && !state.publishing);
       button = `<button type="button" class="primary wide" id="publish-button" ${ready ? '' : 'disabled'}>${state.publishing ? `<span class="spinner"></span> ${t('publishWorking')}` : `${icon('upload')} ${t('publishBtn')}`}</button>`;
     }
     return list + extra + button;
   }
-  const ready = Boolean(ctx.state.wallet && state.estimate.status === 'ready' && contentReady());
+  const ready = Boolean(ctx.state.wallet && state.estimate.status === 'ready' && contentReady() && !planPending(ctx));
   const txHint = state.mode === 'page' ? 1 : state.mode === 'album' ? albumTotalTxs() : (state.file ? state.file.prepared.chunks.length + 1 : 1);
   return `<div class="publish-summary" id="publish-summary">${summaryHTML(ctx)}</div>
+    ${planPending(ctx) ? `<p class="plan-pending-note">${t('planPendingPublish')}</p>` : ''}
     <button type="button" class="primary wide" id="publish-button" ${ready ? '' : 'disabled'}>${icon('upload')} ${t('publishBtn')}</button>
     <p class="tiny" style="margin-top:10px">${t('publishSummarySign', {tx: txHint})}</p>`;
 }
@@ -831,6 +836,7 @@ async function loadAlbumFiles(root, ctx, fileList) {
 async function publishCurrent(root, ctx) {
   if (state.publishing) return;
   if (!ctx.state.wallet) { ctx.openWalletDialog(); return; }
+  if (planPending(ctx)) { toast(t('planPendingPublish'), {duration: 5200}); return; }
   const createdAt = Date.now();
   let steps, meta;
   if (state.mode === 'album') {

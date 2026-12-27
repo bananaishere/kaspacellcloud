@@ -9,7 +9,7 @@ import {publishSteps} from './publish.js';
 import {downloadBlob, loadLocalVault, addLocalVault, addLocalCell} from './local.js';
 import {optimizeImage} from './images.js';
 import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, formatKasFixed, isSubscriptionActive} from './pricing.js';
-import {planBoxHTML, handlePlanClick, planUIKey} from './plan-ui.js';
+import {planBoxHTML, handlePlanClick, planUIKey, getPlanSelection} from './plan-ui.js';
 
 const CATEGORY_KEYS = {food: 'catFood', home: 'catHome', transport: 'catTransport', health: 'catHealth', leisure: 'catLeisure', work: 'catWork', shopping: 'catShopping', other: 'catOther'};
 const CURRENCY_SUGGESTIONS = ['EUR', 'USD', 'GBP', 'BRL', 'KAS', 'BTC', 'USDT'];
@@ -339,6 +339,10 @@ function draftIssue() {
   return '';
 }
 
+function planPending(ctx) {
+  return getPlanSelection() === 'monthly' && !isSubscriptionActive(ctx?.state?.subscription);
+}
+
 function draftReady() {
   if (state.mode === 'note') return Boolean(String(state.noteDraft.text || '').trim());
   if (state.mode === 'expense') return parseAmount(state.expenseDraft.amount) > 0;
@@ -443,6 +447,7 @@ async function publishVaultItem(root, ctx, kind) {
   if (state.publishing) return;
   if (!state.unlocked || !state.key) { toast(t('vaultNoKey')); return; }
   if (!ctx.state.wallet) { ctx.openWalletDialog(); return; }
+  if (planPending(ctx)) { toast(t('planPendingPublish'), {duration: 5200}); return; }
   const createdAt = Date.now();
   let entryData;
   let receiptEntry = null;
@@ -530,6 +535,7 @@ async function publishShareAlbum(root, ctx) {
   if (state.publishing) return;
   if (!state.unlocked || !state.key) { toast(t('vaultNoKey')); return; }
   if (!ctx.state.wallet) { ctx.openWalletDialog(); return; }
+  if (planPending(ctx)) { toast(t('planPendingPublish'), {duration: 5200}); return; }
   const album = state.shareAlbum;
   const files = shareImageFiles();
   if (!files.length) { toast(shareAlbumHasFiles() ? t('shareNoImages') : t('shareNoFiles')); return; }
@@ -790,7 +796,7 @@ function composeHTML(ctx) {
   if (state.steps) return stepsHTML(ctx);
   if (state.mode === 'idle') return '';
   const key = composeKey(ctx);
-  const planBlock = `${planBoxHTML(ctx, {compact: true})}<p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>`;
+  const planBlock = `${planBoxHTML(ctx, {compact: true})}${planPending(ctx) ? `<p class="plan-pending-note">${t('planPendingPublish')}</p>` : ''}<p class="tiny" style="margin-top:12px" id="vault-estimate">${esc(est)}</p>`;
   if (state.mode === 'note') {
     return `<div class="surface vault-create-panel" data-compose-key="${esc(key)}">
       <div class="surface-title-row"><h3>${t('vaultAddNote')}</h3><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>
@@ -799,7 +805,7 @@ function composeHTML(ctx) {
         <label class="field full"><span class="field-label">${t('vaultNoteText')}</span><textarea id="vault-note-text" rows="6" maxlength="60000">${esc(state.noteDraft.text)}</textarea></label>
       </div>
       ${planBlock}
-      <button type="button" class="primary wide" id="vault-save-note" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveNote')}</button>
+      <button type="button" class="primary wide" id="vault-save-note" ${draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveNote')}</button>
     </div>`;
   }
   if (state.mode === 'expense') {
@@ -808,7 +814,7 @@ function composeHTML(ctx) {
       ${expenseFormHTML()}
       ${receiptBlockHTML()}
       ${planBlock}
-      <button type="button" class="primary wide" id="vault-save-expense" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveExpense')}</button>
+      <button type="button" class="primary wide" id="vault-save-expense" ${draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveExpense')}</button>
     </div>`;
   }
   if (state.mode === 'share') {
@@ -818,7 +824,7 @@ function composeHTML(ctx) {
       ${shareFormHTML()}
       <p class="public-warning">${t('shareWarning')}</p>
       ${planBlock}
-      <button type="button" class="primary wide" id="vault-save-share" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('icon-share')} ${t('shareSaveBtn')}</button>
+      <button type="button" class="primary wide" id="vault-save-share" ${draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing ? '' : 'disabled'}>${icon('icon-share')} ${t('shareSaveBtn')}</button>
     </div>`;
   }
   if (state.mode === 'bookmark') {
@@ -826,7 +832,7 @@ function composeHTML(ctx) {
       <div class="surface-title-row"><h3>${t('vaultAddBookmark')}</h3><button type="button" class="text-btn" data-vault-cancel>${t('vaultCancel')}</button></div>
       ${bookmarkFormHTML()}
       ${planBlock}
-      <button type="button" class="primary wide" id="vault-save-bookmark" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveBookmark')}</button>
+      <button type="button" class="primary wide" id="vault-save-bookmark" ${draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveBookmark')}</button>
     </div>`;
   }
   const file = state.pendingFile;
@@ -837,7 +843,7 @@ function composeHTML(ctx) {
     <label class="field full" style="margin-top:12px"><span class="field-label">${t('fAlbumOptional')}</span><input id="vault-file-album" type="text" list="vault-albums" maxlength="40" autocomplete="off" placeholder="${esc(t('fAlbumPlaceholder'))}" value="${esc(state.pendingAlbum)}"></label>
     <datalist id="vault-albums">${albums.map((album) => `<option value="${esc(album)}"></option>`).join('')}</datalist>
     ${planBlock}
-    <button type="button" class="primary wide" id="vault-save-file" ${draftReady() && state.estimate.status === 'ready' && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveFile')}</button>
+    <button type="button" class="primary wide" id="vault-save-file" ${draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing ? '' : 'disabled'}>${icon('vault-icon')} ${t('vaultSaveFile')}</button>
   </div>`;
 }
 
@@ -914,15 +920,15 @@ function paintCompose(root, ctx) {
   const estEl = root.querySelector('#vault-estimate');
   if (estEl) estEl.textContent = composeEstimateText();
   const noteButton = root.querySelector('#vault-save-note');
-  if (noteButton) noteButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !state.publishing);
+  if (noteButton) noteButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing);
   const expenseButton = root.querySelector('#vault-save-expense');
-  if (expenseButton) expenseButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !state.publishing);
+  if (expenseButton) expenseButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing);
   const bookmarkButton = root.querySelector('#vault-save-bookmark');
-  if (bookmarkButton) bookmarkButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !state.publishing);
+  if (bookmarkButton) bookmarkButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing);
   const fileButton = root.querySelector('#vault-save-file');
-  if (fileButton) fileButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !state.publishing);
+  if (fileButton) fileButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing);
   const shareButton = root.querySelector('#vault-save-share');
-  if (shareButton) shareButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !state.publishing);
+  if (shareButton) shareButton.disabled = !(draftReady() && state.estimate.status === 'ready' && !planPending(ctx) && !state.publishing);
 }
 
 // ---------------------------------------------------------------------------

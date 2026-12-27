@@ -629,6 +629,8 @@ const DICT = {
   planTestnetNote: ['Testnet-10 · tKAS de teste, sem valor real.', 'Testnet-10 · test tKAS, no real value.'],
   planActivatedToast: ['Plano mensal ativo até {date}.', 'Monthly plan active until {date}.'],
   planActivateError: ['Não foi possível ativar o plano mensal.', 'Could not activate the monthly plan.'],
+  planPendingPublish: ['Escolheste o plano mensal. Ativa-o primeiro (19,90 KAS) ou muda para “Por publicação”.', 'You picked the monthly plan. Activate it first (19.90 KAS) or switch back to “Per publication”.'],
+  publishSummaryFileOne: ['1 célula + 1 manifesto · {tx} transações', '1 cell + 1 manifest · {tx} transactions'],
 };
 
 let language = 'pt';
