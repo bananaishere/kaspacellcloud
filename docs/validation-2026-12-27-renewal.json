@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-12-27T21:47:28.086Z",
+  "seededExpiry": 1799272048018,
+  "checks": {
+    "renewLabel": "Renovar +30 dias · 19.90 KAS",
+    "after": {
+      "owner": "kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm",
+      "active": true,
+      "expiresAt": 1801864048018,
+      "plan": "monthly",
+      "lastTxid": "6adda3fc3ada1953b52880a2a475a9b12f16412f964925c679e0587485882a83",
+      "network": "testnet-10",
+      "currency": "tKAS",
+      "perPublicationSompi": "70000000",
+      "monthlySompi": "1990000000",
+      "monthlyDays": 30,
+      "monthlyPromo": true,
+      "treasury": "kaspatest:qrjaeuueqrv4tle97pt2l0f3lpvz0sk6hx00h505g2xhdjr9l7e67y9a2qc30"
+    },
+    "renewalTx": {
+      "outputs": 2,
+      "treasuryOutput": "1990000000",
+      "payload": {
+        "kind": "monthly",
+        "owner": "kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm",
+        "days": 30,
+        "priceSompi": "1990000000",
+        "nonce": "8dac922ad00f29d7"
+      }
+    },
+    "activeBox": "Plano mensal ativo | ATIVO | Sem fee da KaspaCell até 5/02/2027 | Ligado à carteira kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm. Todas as publicações feitas com esta carteira não pagam a fee de 0.70 KAS. | Renovar +30 dias · 19.90 KAS | Soma 30 dias à data de expiração atual."
+  },
+  "consoleErrors": [],
+  "ok": true
+}
