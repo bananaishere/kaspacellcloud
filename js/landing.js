@@ -1,8 +1,11 @@
 // Public landing page at "/" with the original animated hero art and the new product story.
 import {t} from './i18n.js';
 import {icon} from './ui.js';
+import {PER_PUBLICATION_SOMPI, MONTHLY_SOMPI, MONTHLY_DAYS, formatKasFixed} from './pricing.js';
 
 export function mountLanding(root) {
+  const per = formatKasFixed(PER_PUBLICATION_SOMPI, 2);
+  const monthly = formatKasFixed(MONTHLY_SOMPI, 2);
   root.innerHTML = `<div class="cells-page landing-page">
     <section class="hero">
       <div class="hero-copy">
@@ -46,6 +49,26 @@ export function mountLanding(root) {
       <article class="feature"><span class="feature-number">02 /</span>${icon('icon-album')}<h3>${t('landingFeature2Title')}</h3><p>${t('landingFeature2Body')}</p></article>
       <article class="feature"><span class="feature-number">03 /</span>${icon('vault-icon')}<h3>${t('landingFeature3Title')}</h3><p>${t('landingFeature3Body')}</p></article>
     </div>
+
+    <section class="landing-pricing" aria-labelledby="landing-pricing-title">
+      <div class="section-heading">
+        <div><div class="eyebrow">${t('landingPricingTag')}</div><h2 id="landing-pricing-title">${t('landingPricingTitle')}</h2></div>
+        <p>${t('landingPricingIntro')}</p>
+      </div>
+      <div class="pricing-grid">
+        <article class="surface pricing-card">
+          <span class="pricing-tag">${t('landingPricingPerTag')}</span>
+          <div class="pricing-amount"><b>${per}</b><span>KAS</span></div>
+          <p>${t('landingPricingPerBody', {fee: per})}</p>
+        </article>
+        <article class="surface pricing-card pricing-featured">
+          <div class="pricing-head"><span class="pricing-tag">${t('landingPricingMonthlyTag')}</span><span class="plan-promo">${t('planPromoBadge')}</span></div>
+          <div class="pricing-amount"><b>${monthly}</b><span>KAS / ${t('landingPricingMonth')}</span></div>
+          <p>${t('landingPricingMonthlyBody', {days: MONTHLY_DAYS})}</p>
+        </article>
+      </div>
+      <p class="tiny landing-pricing-note">${t('landingPricingNote')}</p>
+    </section>
 
     <section class="surface landing-cta">
       <div>

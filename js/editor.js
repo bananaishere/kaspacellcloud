@@ -21,6 +21,8 @@ const IMAGE_QUALITIES = {
 const state = {
   mode: 'page',
   templateId: 'card',
+  templatesExpanded: false,
+  styleExpanded: false,
   forms: {},
   device: 'phone',
   imageQuality: 'high',
@@ -92,7 +94,7 @@ function guessMime(name) {
 // Markup builders
 // ---------------------------------------------------------------------------
 function pageIntro() {
-  return `<div class="page-intro">
+  return `<div class="page-intro compact">
     <div>
       <span class="eyebrow">${t('createEyebrow')}</span>
       <h1>${t('createTitle')}</h1>
@@ -124,10 +126,30 @@ function modeCards() {
   return `<div class="mode-cards" role="group" aria-label="${esc(t('createEyebrow'))}">${modes.map((mode) => `<button type="button" class="mode-card" data-mode="${mode.id}" aria-pressed="${state.mode === mode.id}">${icon(mode.icon)}<span><b>${mode.label}</b><small>${mode.desc}</small></span></button>`).join('')}</div>`;
 }
 
+const FEATURED_TEMPLATE_IDS = ['card', 'simple', 'menu', 'links', 'event', 'qr'];
+
+function orderedTemplates() {
+  const featured = FEATURED_TEMPLATE_IDS.map((id) => templateById(id));
+  const rest = TEMPLATES.filter((template) => !FEATURED_TEMPLATE_IDS.includes(template.id));
+  return {featured, all: [...featured, ...rest]};
+}
+
 function templatePanel() {
-  return `<div class="surface">
-    <div class="step-label"><b>01</b><span>${t('stepTemplates')}</span></div>
-    <div class="template-grid">${TEMPLATES.map((template) => `<button type="button" class="template-card" data-template="${template.id}" aria-pressed="${state.templateId === template.id}"><span class="template-icon">${icon(template.icon)}</span><b>${t(template.labelKey)}</b><small>${t(template.descKey)}</small></button>`).join('')}</div>
+  const {featured, all} = orderedTemplates();
+  const selectedHidden = !featured.some((template) => template.id === state.templateId);
+  const visible = state.templatesExpanded ? all : (selectedHidden ? [...featured, templateById(state.templateId)] : featured);
+  const collapsed = !state.templatesExpanded;
+  const moreCount = all.length - visible.length;
+  return `<div class="surface template-panel">
+    <div class="surface-title-row template-head">
+      <div class="step-label"><b>01</b><span>${t('stepTemplates')}</span></div>
+      <span class="tiny">${t('templatesShown', {shown: visible.length, total: all.length})}</span>
+    </div>
+    <div class="template-grid">${visible.map((template) => `<button type="button" class="template-card" data-template="${template.id}" aria-pressed="${state.templateId === template.id}"><span class="template-icon">${icon(template.icon)}</span><b>${t(template.labelKey)}</b><small>${t(template.descKey)}</small></button>`).join('')}</div>
+    <div class="template-more-row">
+      <button type="button" class="secondary small-btn" data-toggle-templates aria-expanded="${!collapsed}">${collapsed ? t('templatesShowAll', {n: all.length}) : t('templatesShowLess')}</button>
+      ${collapsed && moreCount > 0 ? `<span class="tiny">${t('templatesMoreHint', {n: moreCount})}</span>` : ''}
+    </div>
   </div>`;
 }
 
@@ -204,6 +226,21 @@ function pillGroup(attr, labelKey, options, current) {
 function styleOptions(values, {full = false} = {}) {
   const accent = tokensFor(values).accent;
   const custom = /^#[0-9a-f]{6}$/i.test(String(values.customAccent || '')) ? values.customAccent : accent;
+  const extraCount = [
+    values.type && values.type !== 'default',
+    values.texture && values.texture !== 'plain',
+    values.textureTarget && values.textureTarget !== 'page',
+    values.shape === 'square',
+    Boolean(values.customAccent),
+  ].filter(Boolean).length;
+  const secondary = `${pillGroup('type', 'typeLabel', FONT_TYPES, values.type)}
+    ${pillGroup('texture', 'textureLabel', TEXTURES, values.texture)}
+    ${pillGroup('textureTarget', 'textureTargetLabel', TEXTURE_TARGETS, values.textureTarget || 'page')}
+    ${pillGroup('shape', 'shapeLabel', SHAPES, values.shape)}
+    <div class="option-group">
+      <span>${t('customColorLabel')}</span>
+      <div class="color-field"><input type="color" data-style-color="customAccent" value="${esc(custom)}" aria-label="${esc(t('customColorLabel'))}">${values.customAccent ? `<button type="button" class="text-btn" data-clear-accent>${t('styleReset')}</button>` : ''}</div>
+    </div>`;
   return `<div class="options-row">
     <div class="option-group">
       <span>${t('paletteLabel')}</span>
@@ -213,15 +250,12 @@ function styleOptions(values, {full = false} = {}) {
       <span>${t('lookLabel')}</span>
       <div class="look-pills">${LOOKS.map((look) => `<button type="button" data-look="${look.id}" aria-pressed="${values.look === look.id}">${esc(t(look.nameKey))}</button>`).join('')}</div>
     </div>
-    ${full ? pillGroup('type', 'typeLabel', FONT_TYPES, values.type) : ''}
-    ${full ? pillGroup('texture', 'textureLabel', TEXTURES, values.texture) : ''}
-    ${full ? pillGroup('textureTarget', 'textureTargetLabel', TEXTURE_TARGETS, values.textureTarget || 'page') : ''}
-    ${full ? pillGroup('shape', 'shapeLabel', SHAPES, values.shape) : ''}
-    ${full ? `<div class="option-group">
-      <span>${t('customColorLabel')}</span>
-      <div class="color-field"><input type="color" data-style-color="customAccent" value="${esc(custom)}" aria-label="${esc(t('customColorLabel'))}">${values.customAccent ? `<button type="button" class="text-btn" data-clear-accent>${t('styleReset')}</button>` : ''}</div>
+    ${full ? `<div class="option-group style-toggle-group">
+      <span>${t('styleMoreGroup')}</span>
+      <button type="button" class="secondary small-btn style-toggle" data-toggle-style aria-expanded="${state.styleExpanded}">${esc(t('styleMore'))}${extraCount ? ` · ${extraCount}` : ''} <span class="style-caret" aria-hidden="true">${state.styleExpanded ? '▴' : '▾'}</span></button>
     </div>` : ''}
-  </div>`;
+  </div>
+  ${full ? `<div class="style-more" id="style-more" ${state.styleExpanded ? '' : 'hidden'}><div class="options-row">${secondary}</div></div>` : ''}`;
 }
 
 function customizePanel() {
@@ -923,6 +957,8 @@ export function mount(root, ctx) {
   root.onclick = async (event) => {
     const button = event.target.closest('button, a[data-link]');
     if (!button || !root.contains(button)) return;
+    if (button.dataset.toggleTemplates !== undefined) { state.templatesExpanded = !state.templatesExpanded; return render(root, ctx); }
+    if (button.dataset.toggleStyle !== undefined) { state.styleExpanded = !state.styleExpanded; return render(root, ctx); }
     if (await handlePlanClick(button, root, ctx, () => { if (!state.publishing) render(root, ctx); })) return;
     if (button.dataset.imageQuality) return setImageQuality(root, ctx, button.dataset.imageQuality);
     if (button.dataset.albumQuality) return setAlbumQuality(root, ctx, button.dataset.albumQuality);

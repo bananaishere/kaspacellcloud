@@ -501,6 +501,27 @@ html[data-theme="light"] .share-lock-card .share-error { color: #9b3b26; }
   .cells-app .mode-card { padding: 12px; }
 }
 
+/* simpler Criar: compact intro, collapsible templates and extra style options */
+.page-intro.compact h1 { font-size: clamp(30px, 3.1vw, 44px); }
+.page-intro.compact p { max-width: 620px; margin-top: 10px; }
+.template-head { margin-bottom: 12px; }
+.template-head .step-label { margin-bottom: 0; }
+.template-more-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 12px; }
+.template-more-row .tiny { line-height: 1.6; }
+.style-toggle-group { min-width: 0; }
+.style-toggle { min-height: 36px; padding: 8px 11px; font-size: 10px; gap: 6px; }
+.style-toggle[aria-expanded="true"] { border-color: var(--teal); color: var(--teal); }
+.style-caret { font-size: 9px; line-height: 1; color: var(--muted); }
+.style-more { border-top: 1px dashed var(--line); margin-top: 14px; padding-top: 14px; }
+.style-more .options-row { border-top: 0; margin-top: 0; padding-top: 0; }
+.cells-app .field .check-line { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 11px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); min-height: 42px; }
+.cells-app .field .check-line input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; border: 1.5px solid var(--line); border-radius: 5px; background: var(--surface); display: grid; place-items: center; flex: none; cursor: pointer; width: 18px; }
+.cells-app .field .check-line input[type="checkbox"]:checked { background: var(--teal); border-color: var(--teal); }
+.cells-app .field .check-line input[type="checkbox"]:checked::after { content: "✓"; color: var(--strong); font-size: 12px; font-weight: 800; line-height: 1; }
+.cells-app .field .check-line input[type="checkbox"]:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.plan-box { padding: 12px 13px; gap: 8px; }
+.plan-option { padding: 9px 10px; }
+
 /* pricing plan chooser (Criar + Cofre) */
 .plan-box { margin-bottom: 14px; padding: 13px 14px; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 10px; }
 html[data-theme="dark"] .plan-box { border-radius: 4px 12px 4px 12px; }
@@ -558,6 +579,19 @@ body.landing-mode .main-footer { margin-top: 45px; }
 .landing-page .section-heading { margin-top: 10px; }
 .landing-page .feature h3 { margin-top: 10px; }
 .landing-page .feature > svg { margin: 22px 0 6px; width: 28px; height: 28px; }
+.landing-pricing { margin-top: 40px; }
+.landing-pricing .section-heading { margin-bottom: 18px; }
+.pricing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pricing-card { padding: 22px 24px; display: grid; gap: 10px; align-content: start; }
+.pricing-card.pricing-featured { border-color: var(--teal); }
+.pricing-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pricing-tag { font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+.pricing-amount { display: flex; align-items: baseline; gap: 8px; }
+.pricing-amount b { font-size: clamp(32px, 3.4vw, 44px); font-weight: 550; letter-spacing: -.04em; color: var(--teal); line-height: 1; }
+.pricing-amount span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.pricing-card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.85; }
+.landing-pricing-note { margin: 10px 0 0; }
+@media (max-width: 720px) { .pricing-grid { grid-template-columns: 1fr; } }
 .landing-cta { display: flex; align-items: center; justify-content: space-between; gap: 26px 40px; flex-wrap: wrap; margin-top: 30px; padding: 30px 34px; }
 .landing-cta h2 { margin: 10px 0 8px; font-size: clamp(24px, 2.6vw, 34px); font-weight: 500; letter-spacing: -.03em; line-height: 1.15; }
 .landing-cta p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.85; max-width: 640px; }

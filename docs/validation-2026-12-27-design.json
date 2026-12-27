@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-27T20:45:00.000Z",
+  "productionVersion": "2fa712d8-7ec8-4793-b914-126d34993959",
+  "createPageBeforeAfter": {
+    "before": {"pageHeight": 2205, "visibleTemplates": 13, "templateGridHeight": 508, "styleGroupsAlwaysVisible": 7, "sideColumnHeight": 1278},
+    "after": {"pageHeight": 1851, "visibleTemplates": 6, "templateGridHeight": 249, "styleMoreCollapsed": true, "styleMoreGroups": ["LETRA", "FUNDO", "APLICAR FUNDO EM", "CANTOS", "COR PERSONALIZADA"], "sideColumnHeight": 1230},
+    "templatesFeatured": ["Cartão de contacto", "Página simples", "Menu / Loja", "Ligações", "Convite / Evento", "Código QR"],
+    "templatesMoreButton": "Ver todos os 13 modelos",
+    "templatesExpanded": 13,
+    "collapseLabel": "Mostrar menos",
+    "checkboxSize": "18x18",
+    "checkboxStyled": true
+  },
+  "landingPricing": {
+    "visible": true,
+    "cards": 2,
+    "perPublication": "0.70 KAS",
+    "monthly": "19.90 KAS / mês (promoção de lançamento)"
+  },
+  "mobile": {"viewport": "390x844", "landingOverflow": false, "createOverflow": false, "visibleTemplates": 6, "footerVisible": true},
+  "consoleErrors": []
+}
