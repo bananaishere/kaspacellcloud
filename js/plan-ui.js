@@ -71,7 +71,6 @@ export function planBoxHTML(ctx, {compact = false} = {}) {
       <p class="tiny">${t('planMonthlyNote', {price: monthly, days: MONTHLY_DAYS, fee: per})}</p>
       ${ctx.state.wallet ? '' : `<p class="tiny plan-wallet-note">${t('planWalletNeeded')}</p>`}
       <button type="button" class="primary small-btn" data-activate-monthly ${activating ? 'disabled' : ''}>${activating ? '<span class="spinner"></span> ' + t('planActivating') : icon('wallet') + ' ' + t('planActivateBtn', {price: monthly})}</button>
-      <p class="tiny">${t('planTestnetNote')}</p>
     </div>` : `<p class="tiny">${t('planPerPubNote', {fee: per})}</p>`}
   </div>`;
 }
