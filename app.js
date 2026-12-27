@@ -1,0 +1,390 @@
+// KaspaCell Cloud — app shell: routing, wallet connection, theme/language, page mounting.
+import * as cell from './js/cell.js';
+import {detectWallets, connectWallet, walletErrorText, shortAddress} from './js/wallet.js';
+import {catalog} from './js/api.js';
+import {t, initLanguage, setLanguage, getLanguage, applyStaticTranslations} from './js/i18n.js';
+import {$, esc, icon, toast} from './js/ui.js';
+import * as editor from './js/editor.js';
+import * as library from './js/library.js';
+import * as vault from './js/vault.js';
+import * as viewer from './js/viewer.js';
+import {mountGuide} from './js/guide.js';
+import {mountLegal} from './js/legal.js';
+
+const KNOWN_WALLETS = [
+  {id: 'kasware', name: 'KasWare', symbol: 'K'},
+  {id: 'kastle', name: 'Kastle', symbol: '◆'},
+  {id: 'kaspire', name: 'Kaspire', symbol: '✦'},
+];
+const PAGES = {
+  create: {path: '/', titleKey: 'pageCreate', icon: 'icon-plus', nav: 'create', view: 'page-create'},
+  cells: {path: '/celulas', titleKey: 'pageCells', icon: 'grid', nav: 'cells', view: 'page-cells'},
+  vault: {path: '/cofre', titleKey: 'pageVault', icon: 'vault-icon', nav: 'vault', view: 'page-vault'},
+  open: {path: '/abrir', titleKey: 'pageOpen', icon: 'icon-link', nav: 'open', view: 'page-open'},
+  guide: {path: '/como-funciona', titleKey: 'pageGuide', icon: 'book', nav: 'guide', view: 'page-guide'},
+  viewer: {path: '/c/', titleKey: 'pageViewer', icon: 'icon-eye', nav: 'open', view: 'page-viewer'},
+  privacy: {path: '/privacidade', titleKey: 'pagePrivacy', icon: 'vault-icon', nav: null, view: 'page-legal'},
+  security: {path: '/seguranca', titleKey: 'pageSecurity', icon: 'icon-shield', nav: null, view: 'page-legal'},
+  terms: {path: '/termos', titleKey: 'pageTerms', icon: 'icon-note', nav: null, view: 'page-legal'},
+};
+
+const state = {
+  page: 'create', txid: null, wallet: null, snapshot: null, rpc: null, sdk: null,
+  connecting: null, walletError: null, routeKey: null,
+};
+let sdkPromise = null;
+
+// ---------------------------------------------------------------------------
+// SDK + RPC (public Kaspa nodes; no KaspaCell infrastructure in the read/write path)
+// ---------------------------------------------------------------------------
+async function getSdk() {
+  if (!sdkPromise) {
+    sdkPromise = (async () => {
+      const module = await import('/sdk/kaspa.js');
+      await module.default();
+      module.initConsolePanicHook?.();
+      state.sdk = module;
+      return module;
+    })().catch((error) => { sdkPromise = null; throw error; });
+  }
+  return sdkPromise;
+}
+
+async function ensureRpc() {
+  if (state.rpc) return state.rpc;
+  const sdk = await getSdk();
+  const {rpc} = await cell.connectRpc(sdk);
+  state.rpc = rpc;
+  return rpc;
+}
+
+async function resetRpc() {
+  const rpc = state.rpc;
+  state.rpc = null;
+  if (rpc) { try { await rpc.disconnect(); } catch {} }
+}
+
+async function refreshSnapshot() {
+  const sdk = await getSdk();
+  const rpc = await ensureRpc();
+  state.snapshot = await cell.snapshot(sdk, rpc, state.wallet.address);
+  updateBalanceDom();
+  return state.snapshot;
+}
+
+// ---------------------------------------------------------------------------
+// Routing
+// ---------------------------------------------------------------------------
+function parseLocation() {
+  let path = location.pathname;
+  const hash = location.hash || '';
+  const hashViewer = /^#\/c\/([a-f0-9]{64})$/i.exec(hash);
+  if (hashViewer) { path = '/c/' + hashViewer[1].toLowerCase(); history.replaceState(null, '', path); }
+  else if (hash === '#/' || hash === '#') { path = '/'; history.replaceState(null, '', path); }
+  path = path.replace(/\/+$/, '') || '/';
+  const viewerMatch = /^\/c\/([a-f0-9]{64})$/i.exec(path);
+  if (viewerMatch) return {page: 'viewer', txid: viewerMatch[1].toLowerCase(), path};
+  if (path === '/' || path === '/index.html') return {page: 'create', txid: null, path: '/'};
+  const entry = Object.entries(PAGES).find(([, meta]) => meta.path === path);
+  return entry ? {page: entry[0], txid: null, path} : {page: 'create', txid: null, path: '/'};
+}
+
+function navigate(path, {replace = false} = {}) {
+  if (replace) history.replaceState(null, '', path); else history.pushState(null, '', path);
+  route();
+}
+
+function closeSidebar() {
+  document.body.classList.remove('side-open');
+  const scrim = document.getElementById('sidebar-scrim');
+  if (scrim) scrim.hidden = true;
+}
+
+function renderShell(route, page) {
+  const meta = PAGES[page];
+  const titleText = t(meta.titleKey);
+  const breadcrumb = document.getElementById('breadcrumb');
+  if (breadcrumb) breadcrumb.textContent = titleText;
+  const use = document.getElementById('breadcrumb-use');
+  if (use) use.setAttribute('href', '#' + meta.icon);
+  for (const button of document.querySelectorAll('#navigation [data-page]')) button.classList.toggle('active', Boolean(meta.nav) && button.dataset.page === meta.nav);
+  document.title = `${titleText} · Kaspa CellCloud`;
+}
+
+function mountCurrentPage() {
+  const meta = PAGES[state.page];
+  for (const section of document.querySelectorAll('main > .page')) section.classList.toggle('active', section.id === meta.view);
+  const root = document.getElementById(meta.view);
+  if (!root) return;
+  if (state.page === 'create') editor.mount(root, ctx);
+  else if (state.page === 'cells') library.mount(root, ctx);
+  else if (state.page === 'vault') vault.mount(root, ctx);
+  else if (state.page === 'open') viewer.mountOpen(root, ctx);
+  else if (state.page === 'guide') mountGuide(root, ctx);
+  else if (state.page === 'viewer') viewer.mountViewer(root, ctx, state.txid);
+  else if (state.page === 'privacy' || state.page === 'security' || state.page === 'terms') mountLegal(root, ctx, state.page);
+}
+
+function route({keepScroll = false} = {}) {
+  const routeInfo = parseLocation();
+  const key = routeInfo.page === 'viewer' ? `viewer:${routeInfo.txid}` : routeInfo.page;
+  const changed = state.routeKey !== key;
+  state.page = routeInfo.page;
+  state.txid = routeInfo.txid;
+  state.routeKey = key;
+  renderShell(routeInfo, routeInfo.page);
+  mountCurrentPage();
+  if (changed && !keepScroll) window.scrollTo({top: 0, behavior: 'instant'});
+  closeSidebar();
+}
+
+function remountCurrentPage() {
+  const current = parseLocation();
+  state.page = current.page; state.txid = current.txid;
+  renderShell(current, current.page);
+  mountCurrentPage();
+}
+
+// ---------------------------------------------------------------------------
+// Theme + language
+// ---------------------------------------------------------------------------
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  const use = document.getElementById('theme-icon');
+  if (use) use.setAttribute('href', next === 'dark' ? '#sun' : '#moon');
+  try { localStorage.setItem('kaspacell-theme', next); } catch {}
+}
+
+function initTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem('kaspacell-theme'); } catch {}
+  applyTheme(stored || 'dark');
+}
+
+function applyLanguageToShell() {
+  applyStaticTranslations();
+  const select = document.getElementById('language');
+  if (select) select.value = getLanguage();
+  renderTopbar();
+  const current = parseLocation();
+  renderShell(current, current.page);
+}
+
+// ---------------------------------------------------------------------------
+// Wallet UI
+// ---------------------------------------------------------------------------
+function updateTopbar() {
+  const button = document.getElementById('connect-button');
+  const label = document.getElementById('connect-label');
+  if (!button || !label) return;
+  if (state.wallet) {
+    button.classList.add('is-connected');
+    button.innerHTML = `<span class="connect-dot"></span><span id="connect-label"></span>`;
+    document.getElementById('connect-label').textContent = shortAddress(state.wallet.address, 6, 4);
+    button.setAttribute('aria-label', `${state.wallet.name} · ${state.wallet.address}`);
+  } else {
+    button.classList.remove('is-connected');
+    button.innerHTML = `<svg aria-hidden="true"><use href="#wallet"/></svg><span id="connect-label"></span>`;
+    document.getElementById('connect-label').textContent = state.connecting ? t('connecting') : t('connect');
+    button.setAttribute('aria-label', t('connect'));
+  }
+}
+const renderTopbar = updateTopbar;
+
+function updateBalanceDom() {
+  if (!state.snapshot) return;
+  const balance = `${cell.sompiToKas(state.snapshot.balanceSompi)} KAS`;
+  for (const node of document.querySelectorAll('.account-strip .balance-pill b')) node.textContent = balance;
+}
+
+const dialog = () => document.getElementById('wallet-dialog');
+
+function walletDialogHTML() {
+  const detected = new Map(detectWallets().map((wallet) => [wallet.id, wallet]));
+  if (state.wallet) {
+    const wallet = state.wallet;
+    const balance = state.snapshot ? `${cell.sompiToKas(state.snapshot.balanceSompi)} KAS` : t('walletBalanceReading');
+    return `<div class="dialog-head"><span class="eyebrow">WALLET / TESTNET-10</span><button type="button" class="icon-button dialog-close" data-close-dialog aria-label="${esc(t('vaultClose'))}">${icon('close-icon')}</button></div>
+      <h3>${esc(t('walletConnectedAs'))}</h3>
+      <div class="wallet-account" style="margin-top:14px">
+        <div class="account-avatar" aria-hidden="true">${esc(wallet.name.slice(0, 1))}</div>
+        <div class="account-main"><strong>${esc(wallet.name)}</strong><code>${esc(wallet.address)}</code><div class="small" style="margin-top:3px"><b style="color:var(--teal)">${esc(balance)}</b></div></div>
+      </div>
+      <div class="wallet-options">
+        <button type="button" class="wallet-option" data-disconnect-wallet><span class="w-symbol">${icon('icon-external')}</span><span class="w-text"><strong>${esc(t('disconnect'))}</strong><small>${esc(wallet.address)}</small></span></button>
+      </div>
+      <p class="dialog-feedback">${state.walletError ? esc(state.walletError) : ''}</p>
+      <p class="dialog-footer">${t('walletFooter')}</p>`;
+  }
+  const options = KNOWN_WALLETS.map((known) => {
+    const wallet = detected.get(known.id);
+    const connecting = state.connecting === known.id;
+    if (!wallet) return `<button type="button" class="wallet-option" disabled><span class="w-symbol">${esc(known.symbol)}</span><span class="w-text"><strong>${esc(known.name)}</strong><small>${esc(t('walletNotDetected'))}</small></span><span class="w-tag">${esc(t('walletNotDetected'))}</span></button>`;
+    return `<button type="button" class="wallet-option" data-connect-wallet="${esc(known.id)}" ${state.connecting ? 'disabled' : ''}><span class="w-symbol">${esc(known.symbol)}</span><span class="w-text"><strong>${esc(known.name)}</strong><small>${connecting ? esc(t('connecting')) : esc(t('walletOptionHint'))}</small></span>${connecting ? '<span class="spinner"></span>' : '<span class="w-dot"></span>'}</button>`;
+  }).join('');
+  return `<div class="dialog-head"><span class="eyebrow">WALLET / TESTNET-10</span><button type="button" class="icon-button dialog-close" data-close-dialog aria-label="${esc(t('vaultClose'))}">${icon('close-icon')}</button></div>
+    <h3>${esc(t('walletTitle'))}</h3>
+    <p class="dialog-desc">${esc(t('walletDesc'))}</p>
+    <div class="wallet-options">${options}</div>
+    <p class="dialog-feedback" role="alert">${state.walletError ? esc(state.walletError) : ''}</p>
+    <p class="dialog-footer">${t('walletFooter')}</p>`;
+}
+
+function renderWalletDialog() {
+  const node = dialog();
+  if (!node) return;
+  node.innerHTML = walletDialogHTML();
+}
+
+function openWalletDialog() {
+  const node = dialog();
+  if (!node) return;
+  state.walletError = null;
+  renderWalletDialog();
+  if (!node.open) node.showModal();
+}
+
+function closeWalletDialog() {
+  const node = dialog();
+  if (node?.open) node.close();
+}
+
+function handleWalletInvalidated() {
+  const message = 'A carteira mudou de conta ou de rede. Liga novamente.';
+  clearWallet(message);
+  const node = dialog();
+  if (node) { renderWalletDialog(); if (!node.open) node.showModal(); }
+  toast(message);
+}
+
+function clearWallet(message = null) {
+  try { state.wallet?.disconnect(); } catch {}
+  state.wallet = null; state.snapshot = null; state.walletError = message; state.connecting = null;
+  vault.resetVault();
+  library.resetLibraryState();
+  updateTopbar();
+  const node = dialog();
+  if (node?.open) renderWalletDialog();
+  remountCurrentPage();
+  ctx.refreshNavCount?.();
+}
+
+async function connect(id) {
+  if (state.connecting) return;
+  state.connecting = id; state.walletError = null;
+  renderWalletDialog(); updateTopbar();
+  let connected = null;
+  try {
+    const wallet = detectWallets().find((item) => item.id === id);
+    if (!wallet) throw Error('Carteira não encontrada neste navegador.');
+    connected = await connectWallet(wallet, {onInvalidate: handleWalletInvalidated});
+    if (state.connecting !== id) { connected.disconnect(); return; }
+    state.wallet = connected;
+    state.connecting = null; state.walletError = null; state.snapshot = null;
+    vault.resetVault(); library.resetLibraryState();
+    updateTopbar();
+    renderWalletDialog();
+    closeWalletDialog();
+    remountCurrentPage();
+    toast(t('walletConnectedToast'));
+    ctx.refreshBalance().catch(() => {});
+    ctx.refreshNavCount?.();
+  } catch (error) {
+    if (connected) connected.disconnect();
+    state.wallet = null; state.snapshot = null; state.connecting = null;
+    state.walletError = walletErrorText(error);
+    updateTopbar(); renderWalletDialog();
+  }
+}
+
+function disconnectWallet() {
+  clearWallet(null);
+  closeWalletDialog();
+  toast(t('walletDisconnectedToast'));
+}
+
+// ---------------------------------------------------------------------------
+// Shared context passed to pages
+// ---------------------------------------------------------------------------
+const ctx = {
+  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, navigate, openWalletDialog,
+  async refreshBalance() {
+    if (!state.wallet) return;
+    try {
+      await refreshSnapshot();
+      updateBalanceDom();
+      if (state.page === 'create' || state.page === 'vault') remountCurrentPage();
+    } catch {}
+  },
+  refreshNavCount() { library.updateNavCount(ctx).catch(() => {}); },
+};
+
+// ---------------------------------------------------------------------------
+// Shell events
+// ---------------------------------------------------------------------------
+function bindShellEvents() {
+  const navigation = document.getElementById('navigation');
+  navigation?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-page]');
+    if (!button) return;
+    const meta = PAGES[button.dataset.page];
+    if (meta) navigate(meta.path);
+  });
+  document.getElementById('connect-button')?.addEventListener('click', () => openWalletDialog());
+  const dialogNode = dialog();
+  dialogNode?.addEventListener('click', (event) => {
+    if (event.target === dialogNode) return closeWalletDialog();
+    if (event.target.closest('[data-close-dialog]')) return closeWalletDialog();
+    const connectButton = event.target.closest('[data-connect-wallet]');
+    if (connectButton) return connect(connectButton.dataset.connectWallet);
+    if (event.target.closest('[data-disconnect-wallet]')) return disconnectWallet();
+  });
+  dialogNode?.addEventListener('cancel', (event) => { event.preventDefault(); closeWalletDialog(); });
+  document.getElementById('menu-button')?.addEventListener('click', () => {
+    const open = document.body.classList.toggle('side-open');
+    const scrim = document.getElementById('sidebar-scrim');
+    if (scrim) scrim.hidden = !open;
+  });
+  document.getElementById('sidebar-scrim')?.addEventListener('click', closeSidebar);
+  document.getElementById('language')?.addEventListener('change', (event) => {
+    setLanguage(event.target.value);
+    applyLanguageToShell();
+    closeSidebar();
+    remountCurrentPage();
+    ctx.refreshNavCount?.();
+  });
+  document.getElementById('theme-button')?.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-link]');
+    if (!link) return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const href = link.getAttribute('href') || '';
+    if (!href.startsWith('/')) return;
+    event.preventDefault();
+    closeSidebar();
+    navigate(href);
+  });
+  window.addEventListener('popstate', () => route());
+}
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+async function init() {
+  initLanguage();
+  initTheme();
+  document.getElementById('language').value = getLanguage();
+  applyStaticTranslations();
+  updateTopbar();
+  bindShellEvents();
+  getSdk().catch(() => {});
+  route();
+  ctx.refreshNavCount?.();
+}
+
+init();
+
+export {ctx};

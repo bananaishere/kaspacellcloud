@@ -1,0 +1,24 @@
+// Copy to wrangler.jsonc and fill database_id after creating the D1 database.
+//   npm run build
+//   npx wrangler d1 create cellcloud-cells
+//   npx wrangler d1 execute cellcloud-cells --remote --file=cloudflare/cells.sql
+//   npx wrangler deploy
+{
+  "name": "kaspacellcloud",
+  "compatibility_date": "2026-11-28",
+  "main": "./cloudflare/worker.mjs",
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "CELLS_DB",
+      "database_name": "cellcloud-cells",
+      "database_id": "<database_id from wrangler d1 create cellcloud-cells>"
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

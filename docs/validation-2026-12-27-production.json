@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-27T15:34:58.534Z",
+  "txid": "c049b74b8e4fdd07ebacddcfde29b95f890950f4826bd4341310b03f711e6f2a",
+  "link": "https://kaspacell.cloud/c/c049b74b8e4fdd07ebacddcfde29b95f890950f4826bd4341310b03f711e6f2a",
+  "feeSompi": "296800",
+  "feeKas": "0.002968",
+  "payloadBytes": 639,
+  "mass": "2968",
+  "rpc": "wss://vector-10.kaspa.green/kaspa/testnet-10/wrpc/borsh",
+  "registered": 201,
+  "catalogFound": true,
+  "archiveVerified": true,
+  "explorer": "https://tn10.kaspa.stream/txs/c049b74b8e4fdd07ebacddcfde29b95f890950f4826bd4341310b03f711e6f2a"
+}

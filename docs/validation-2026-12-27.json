@@ -1,0 +1,43 @@
+{
+  "startedAt": "2026-12-27T13:06:38.236Z",
+  "address": "kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm",
+  "checks": {
+    "connected": "kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm",
+    "catalogPage": true,
+    "pageViewer": {
+      "source": "archive",
+      "verified": true
+    },
+    "library": {
+      "catalogBadge": true,
+      "backupTxs": 1
+    },
+    "imageViewer": {
+      "verified": true,
+      "parts": 3,
+      "archive": true
+    },
+    "vaultEncryptedOnChain": true,
+    "vaultNoteOpened": true,
+    "vaultFile": true,
+    "vaultPublicViewerLocked": true,
+    "unlockWrongThenRight": true,
+    "secondDeviceLibrary": 2,
+    "secondDeviceVault": 2
+  },
+  "consoleErrors": [],
+  "page": {
+    "txid": "8eb2b7662c203cbe703e6edbfa84e42d0a03cefa54517e101d8bf218ab07f451",
+    "link": "http://127.0.0.1:5288/c/8eb2b7662c203cbe703e6edbfa84e42d0a03cefa54517e101d8bf218ab07f451",
+    "estimate": "Página HTML · 1 transação | 2.5 KB | Taxa total estimada: 0.00678 KAS"
+  },
+  "image": {
+    "manifestTxid": "57331a1ffbdb2d0a8f25ea01332fd2c7c2eac022c5dda87199e48b72ab1b66b8",
+    "link": "http://127.0.0.1:5288/c/57331a1ffbdb2d0a8f25ea01332fd2c7c2eac022c5dda87199e48b72ab1b66b8"
+  },
+  "vault": {
+    "noteTxid": "f5b504a446d5d5378a204f654458aba7f39b62f1ba1793e6eba1dca0ff9fcc84",
+    "estimate": "0.002062 KAS · 1 item do cofre"
+  },
+  "finishedAt": "2026-12-27T13:07:16.346Z"
+}

@@ -1,142 +1,114 @@
-# Kaspa CellCloud
+# KaspaCell Cloud
 
-**Testnet-10 · Piloto · Mainnet desativada**
+Células na Kaspa: páginas e ficheiros guardados em transações Kaspa, com um link para partilhar, e um **Cofre** privado cifrado no browser. O design é o do KaspaCell Cloud (escuro/claro, PT/EN, desktop e mobile).
 
-Kaspa CellCloud publica sites, aplicações e ficheiros com reconstrução verificável. O conteúdo é dividido em células, guardado por nós de armazenamento CellCloud e verificado no browser. A Kaspa regista o pagamento e um compromisso do manifesto; não guarda os bytes.
+**App em produção (piloto): <https://kaspacell.cloud>** — Worker `kaspacellcloud` + D1 `cellcloud-cells`.
 
-- App: <https://kaspacell.cloud/>
-- Repositório da app: <https://github.com/bananaishere/kaspacellcloud>
-- Nó de armazenamento: <https://github.com/bananaishere/Kaspa-CellCloud-Storage-Node>
-- Documentação na app: <https://kaspacell.cloud/#documentation>
-- Whitepaper: <https://kaspacell.cloud/whitepaper.html>
+> **Testnet-10 apenas.** Mainnet desativada. O app antigo (Orbit, Cofres antigos, Vitrine, nós, Pay, etc.) foi removido do repositório e do deploy; fica apenas no arquivo local `archive/legacy/` (ignorado pelo git) e no histórico git. As D1 antigas (`cellcloud-pay`, `cellcloud-publication-links`) continuam na conta Cloudflare mas já não são usadas.
 
-## O que a app faz
+## Correr
 
-- **Deploy:** publica ficheiros, sites e Cofres com revisão de preço, assinatura, envio explícito e confirmação na Testnet-10.
-- **Apps:** gere sites publicados, links estáveis, UPDATE e restauro de versões anteriores.
-- **Ficheiros:** abre imagens, vídeos compatíveis, texto e PDF no explorador; descarrega o original reconstruído.
-- **Cofres:** cifra conteúdo no browser com carteira e palavra-passe. KasWare é o caminho validado nesta versão.
-- **Orbit:** base de dados privada para apps, no nó do dono, com login por carteira Kaspa, registos cifrados no browser e metadados apenas para o dono. 250 tKAS por projeto e por 6 meses na Testnet.
-- **Nós de Armazenamento:** consulta operadores, identidade verificada, aceitação de uploads e espaço disponível.
-- **Vitrine:** publicações revistas e aprovadas durante o piloto.
-- **Histórico:** recibos, transações e estado de confirmação.
-- **Documentação e whitepaper:** guias completos em PT/EN.
-
-## Como funciona
-
-1. O browser lê o ficheiro, inspeciona o ZIP e calcula o manifesto e os hashes SHA-256.
-2. O conteúdo é dividido em faixas de até 1,25 MiB e codificado em 30 células de 128 KiB por faixa, com Reed–Solomon 10+20.
-3. Um nó de armazenamento CellCloud guarda as células, verifica tamanho e hash e devolve provas.
-4. O utilizador revê o preço, assina na carteira e confirma o envio. Assinar não envia.
-5. A app acompanha a mesma transação até às 10 confirmações exigidas pelo piloto.
-6. Uma assinatura de autoria ativa o link estável. UPDATE mantém o endereço; ROLLBACK reutiliza uma versão já paga.
-
-Os bytes ficam nos nós de armazenamento. A transação Kaspa inclui o pagamento e o compromisso do manifesto, mas não transporta o ZIP.
-
-## Disponibilidade e modos
-
-- **Nó de armazenamento público:** endpoint WSS com TLS, origem da app autorizada e, opcionalmente, uploads públicos por carteira.
-- **Nó de armazenamento privado:** corre no computador ou servidor do operador, com token próprio. Não aparece no diretório público.
-- **Público + privado:** podem coexistir, mas são dois nós independentes, com pastas, portas, identidades, tokens e quotas separados.
-- **Orbit:** o dono cria um projeto no seu nó e publica a app com o SDK; cada utilizador entra com a carteira Kaspa e não precisa de instalar um nó.
-
-A disponibilidade é observada a partir do browser. Estar online não prova retenção, capacidade futura ou remuneração. As provas de retenção são leituras datadas. Existe amostragem PoR e um monitor agendado, mas não há cobertura contínua 24/7, contratos de armazenamento, recompensas automáticas nem garantia de retenção permanente.
-
-## Estado do piloto (dezembro 2026)
-
-- Dois nós públicos conhecidos: Banana e `stp`.
-- Banana tem payout assinado e duas rondas pagas de **100 tKAS** cada.
-- A segunda ronda usou a pool atual e foi verificada com `sourceFromPool: true`.
-- `stp` está online, mas ainda sem attestation, endpoint estável e provas PoR.
-- Instalador Windows atual: **testnet.31**, com tema escuro e claro.
-- Mainnet desativada; sem auditoria independente e sem resistência a Sybil.
-
-## Limites do piloto
-
-- Rede: **Testnet-10**. Mainnet desativada.
-- Upload público: até **5 GiB** por publicação.
-- Células: **128 KiB**; Reed–Solomon **10+20**; reconstrução com quaisquer **10** posições válidas.
-- ZIP: até **1.000 entradas**, diretório central até **4 MiB**, STORE/DEFLATE e ZIP64.
-- Site: conteúdo expandido até **500 MiB** e **64 MiB** por recurso.
-- PDF: **32 MiB**, **1.000 páginas** e **8 milhões de pixels** por canvas.
-- Cofres: **500 MiB**, incluindo o envelope cifrado.
-- Revisões: **128** por aplicação; **128** aplicações por nó.
-
-### Preços de Deploy
-
-| Plano | Limite | Preço |
-| --- | ---: | ---: |
-| Micro | 5 MiB | 50 tKAS |
-| Standard | 50 MiB | 100 tKAS |
-| Heavy | 500 MiB | 250 tKAS |
-| Super Heavy | 1 GiB | 500 tKAS |
-| Enterprise | 2 GiB | 800 tKAS |
-| Enterprise Plus | 5 GiB | 800 + 200/GiB |
-
-Divisão fixa: **90% para a pool · 10% para a plataforma**, mais a taxa de rede. A pool é distribuída por rondas com provas PoR; **não paga automaticamente aos operadores**.
-
-## Carteiras
-
-- KasWare, Kastle e Kaspire em Testnet-10.
-- A app nunca recebe a seed nem a chave privada.
-- KasWare é o caminho validado para Cofres. Kastle é recusada nesse fluxo e Kaspire ainda não tem derivação reproduzível validada.
-- Mudar de carteira, conta ou rede invalida a sessão e a revisão.
-
-## Segurança e limites
-
-- Sem auditoria criptográfica independente.
-- Conteúdo público pode ser descarregado por qualquer pessoa com o link.
-- Não coloques segredos, `.env`, chaves privadas ou dados pessoais em publicações públicas.
-- O visualizador isola sites numa origem própria e não lhes dá acesso à carteira, ao token do operador ou aos fatores dos Cofres.
-- APIs externas por CORS não são verificadas pela Merkle root.
-- Os testes locais não provam disponibilidade mundial, retenção ou independência física dos operadores.
-
-## Desenvolvimento
-
-Requisitos: Node.js 24.x e pnpm 11.25.0.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm test
-pnpm dev
-pnpm build
+```powershell
+node server.mjs        # http://localhost:5188
+npm test               # 21 testes (células, cofre, templates, catálogo, servidor)
+npm run build          # copia o app estático para dist/
 ```
 
-O comando `pnpm dev` inicia os serviços locais de desenvolvimento. O laboratório local **não faz parte da interface pública** e não é necessário para usar a app publicada.
+Sem dependências de runtime: JavaScript puro (ES modules) + o WASM da Kaspa já incluído em `vendor/kaspa-web/` + `qrcode-generator` (MIT) em `public/vendor/`.
 
-Para testar um nó peer local:
+## O que tem
 
-```sh
-pnpm peer-node --network testnet-10 --port 6091 \
-  --data .local/browser-peer-node --quota 1073741824
+- **Criar**
+  - **Página** com 7 modelos: Cartão de contacto (com QR opcional), Menu / Loja (lista interativa com total), Ligações (link-in-bio), Convite / Evento (data, contagem decrescente, mapa, RSVP), Nota / Anúncio, Código QR, HTML livre.
+  - **Álbum público** — galeria de fotos com link: várias fotos com legenda, capa, cor/estilo; as fotos são reduzidas no browser (~1600 px, JPEG) antes de publicar; o visualizador mostra a galeria, lightbox e descarregar foto.
+  - Escolhas de **cor** (6 paletas) e **estilo** (Papel, Claro, Escuro); pré-visualização ao vivo em modo telemóvel ou desktop; editor do HTML gerado; contador de tamanho (48 KB) e estimativa da taxa em KAS.
+  - **Imagem** e **PDF / Ficheiro** (até 5,76 MB) divididos em células de 45 KB + manifesto; exemplos prontos para testar.
+  - Publicação passo a passo (assinar → enviar → aceite), resultado com **link**, **QR do link**, copiar, abrir, descarregar cópia `.kcell.json`.
+- **As minhas células** — biblioteca pelo endereço da carteira (catálogo) + cópia local do browser; pesquisa, filtros (páginas, imagens, álbuns, ficheiros), abrir, copiar link, descarregar cópia (reconstrói a partir do arquivo, incluindo álbuns), remover da lista.
+- **Cofre** — itens privados cifrados no browser (AES-256-GCM; chave PBKDF2-SHA256 com 310 000 iterações e salt derivado do endereço), publicados como células cifradas (tipo 4/5), sem links de partilha:
+  - **Notas**, **Marcadores** (link + título + nota), **Despesas** (valor, moeda, data, local, categoria, nota; totais por moeda e exportação CSV) e **Ficheiros** com **álbuns** (etiqueta opcional; filtros por álbum).
+  - **Recibo na despesa**: anexa uma foto do recibo (reduzida no browser, cifrada e ligada à despesa); abre-se no diálogo da despesa com descarregar.
+  - **Partilhar álbum com palavra-passe**: re-cifra as fotos de um álbum do Cofre com uma palavra-passe de partilha e publica um link `/c/<txid>` que pede a palavra-passe; sem ela só há ciphertext. Revogar = deixar de partilhar a palavra-passe (ou criar nova partilha). O álbum partilhado aparece em “As minhas células”.
+  - Bloqueia/desbloqueia; a lista hidrata os metadados localmente após desbloquear; segue o endereço em qualquer dispositivo. Aviso claro: palavra-passe perdida = acesso perdido.
+- **Abrir** (`/abrir`) e visualizador público `/c/<txid>` — lê o arquivo (verificado contra o txid) ou a API pública, confere cada SHA-256 e só depois mostra: página em iframe `sandbox`, imagem, PDF, ficheiro; células do Cofre aparecem como “Célula privada do Cofre”.
+- **Como funciona** — custos, limites, arquivo, cofre, álbuns partilhados, carteiras e FAQ.
+- **Documentação legal e de segurança** — páginas próprias em `/privacidade`, `/seguranca` e `/termos` (PT/EN, ligadas no rodapé): política de privacidade, segurança/cifragem e termos de utilização e responsabilidade. São textos de piloto (Testnet-10) e devem ser revistos por um advogado antes da mainnet.
+- Carteiras: **KasWare, Kastle e Kaspire** (Testnet-10), só para assinar; a app valida a assinatura e submete por wRPC público (`vector-10.kaspa.green`, `photon-10.kaspa.red`, `electron-10.kaspa.blue`).
+
+## Ficheiros
+
+```
+index.html, app.js, app.css      shell (sidebar/topbar/rotas), carteira, tema, idioma
+js/cell.js                       formato KCL1, construção de transações, RPC, API pública, verificação
+js/templates.js                  modelos e geradores de páginas
+js/editor.js                     página Criar (modelos, álbum público, preview, estimativa, publicação)
+js/images.js                     redução de fotos no browser (álbum público)
+js/library.js                    As minhas células
+js/vault.js, js/vault-crypto.js  Cofre (notas, despesas, marcadores, ficheiros/álbuns)
+js/viewer.js, js/guide.js        /c/<txid>, /abrir e Como funciona
+js/publish.js, js/backup.js      motor de publicação e cópias offline
+js/wallet.js, js/i18n.js, js/ui.js, js/qr.js, js/api.js, js/local.js
+server.mjs, server/catalog.mjs   servidor local + catálogo/arquivo (ficheiros em .local/cells-server)
+cloudflare/worker.mjs, cells.sql Worker + D1 para produção (mesma API)
+public/...                       concept.css (design KaspaCell Cloud), brand, exemplos, qrcode
+vendor/kaspa-web, vendor/kaspa   WASM do browser e SDK Node (testes)
+tests/                           testes node:test
 ```
 
-## Verificação
+## Formato `KCL1`
 
-- Build: `pnpm build`
-- Testes: `pnpm test`
-- Teste HTTP: `pnpm test:http`
+Payload = `4b 43 4c 31` + tipo + corpo.
 
-A suite cobre checkout, carteiras, versões assinadas, reconstrução, Cofres, explorador, PDF, nós comunitários, Worker Cloudflare e recuperação. Resultados detalhados ficam nos documentos técnicos em [`docs/`](docs/).
+| Tipo | Corpo | Uso |
+| --- | --- | --- |
+| 1 chunk | índice (uint16 BE) + dados | parte de um ficheiro; cabeçalho de 7 B; dados ≤ 48 000 B (criador usa 45 000) |
+| 2 manifesto | JSON `{v,kind:"file",name,mime,size,sha256,chunks:[{txid,sha256,size}]}` | ficheiro público |
+| 3 página | HTML UTF-8 ≤ ~48 KB | página autónoma |
+| 4 cofre (item) | iv 12 B + ciphertext AES-GCM | nota ou ficheiro pequeno cifrado |
+| 5 cofre (manifesto) | JSON `{v,kind:"vault",iv,size,sha256,chunks:[...]}` + chunks tipo 1 | ficheiro cifrado maior |
+| 6 álbum | JSON `{v,kind:"album",title,description,palette,look,photos:[{txid,caption,width?,height?}]}` | álbum público (fotos = manifestos tipo 2) |
+| 7 álbum partilhado | JSON `{v,kind:"share",kdf:"PBKDF2-SHA256",iterations,salt,meta:<hex iv+ciphertext>}` | link protegido por palavra-passe; fotos = células tipo 4/5 cifradas com a chave da partilha |
 
-## Documentação técnica
+Cada célula é uma autotransferência com um único output (o troco); a taxa é a da rede (massa × feeRate; ~0,046 KAS por 45 KB na taxa mínima, ~0,01–0,02 KAS por uma página típica). O link é o txid da página ou do manifesto.
 
-- [Fluxo de publicação](docs/PUBLICATION_WORKFLOW.md)
-- [P2P do browser](docs/BROWSER_P2P.md)
-- [Versões assinadas](docs/P2P_SIGNED_VERSIONS.md)
-- [Visualizador P2P](docs/P2P_VIEWER.md)
-- [Cofres privados](docs/PRIVATE_VAULTS.md)
-- [Uploads grandes](docs/LARGE_UPLOADS.md)
-- [Testnet pública](docs/PUBLIC_TESTNET.md)
-- [Operação de nós](docs/OPERATOR_NODE.md)
-- [Backup e restauro](docs/BACKUP_RESTORE.md)
-- [Preparação para mainnet](docs/MAINNET_READINESS.md)
+## Catálogo e arquivo (porque os links não desaparecem)
 
-## Estado
+Os nós normais da Kaspa apagam histórico (~30 h); a API pública também só devolve transações recentes. Por isso:
 
-Piloto funcional em Testnet-10. Publicação, UPDATE, ROLLBACK, explorador, Cofres, Orbit, Vitrine e provas de retenção datadas estão implementados e testados localmente. Mainnet, retenção garantida, PoR contínuo, recompensas automáticas e operação em máquinas independentes continuam fora do âmbito desta versão.
+- O conteúdo fica **na blockchain**.
+- O serviço leve guarda (a) **catálogo por endereço** (título, tipo, tamanho, txid) para “As minhas células”/Cofre e (b) uma **cópia assinada das transações** publicadas pela app. O visualizador confirma a cópia contra o txid (WASM), por isso o arquivo não pode forjar conteúdo.
+- API (`/api/health`, `GET/POST /api/cells`, `GET /api/archive/<txid>`): local em `server.mjs` (`.local/cells-server`), produção em `cloudflare/worker.mjs` + D1 (`cloudflare/cells.sql`). Ver `wrangler.example.jsonc`.
 
-## Licença
+Deploy atual: `wrangler.jsonc` aponta para a D1 `cellcloud-cells` (`2e8b625e-373e-4aa0-893a-6df61704b0fc`) e para `./dist`. Para atualizar produção:
 
-MIT. Ver [LICENSE](LICENSE). Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md).
+```powershell
+npm test
+npm run build
+npx wrangler deploy
+```
 
+Esquema: `cloudflare/cells.sql` (aplicado com `npx wrangler d1 execute cellcloud-cells --remote --file=cloudflare/cells.sql`).
+
+## Validação (27 dez 2026)
+
+- `npm test`: 27/27.
+- E2E de browser em Testnet-10 (Playwright + provider tipo Kaspire a assinar com chave local; relatório em `docs/validation-2026-12-27.json`): página de template publicada (`estimate 0,00678 KAS`), catálogo + arquivo, visualizador verificado pelo arquivo, biblioteca com cópia `.kcell.json`, imagem de 92 KB em 4 transações, cofre: nota e ficheiro cifrados (payload `4b434c3104…`, sem texto simples no arquivo), link público do cofre bloqueado, desbloqueio com palavra-passe errada e certa, e segundo “dispositivo” (novo browser, mesma carteira) a ver as células e a abrir o cofre.
+- E2E parte 2 (`docs/validation-2026-12-27-e2e2.json`): álbum público com 2 fotos (uma reduzida de 628 KB → 74 KB), 8 transações, galeria verificada + lightbox; cofre com 2 despesas (EUR 12,50 e USD 7,00 — totais e CSV), marcador, ficheiro com álbum; filtros, diálogos, arquivo só com ciphertext, reload + desbloqueio + hidratação.
+- E2E parte 3 (`docs/validation-2026-12-27-e2e3.json`): despesa com foto de recibo (2 células, 0,030258 KAS; recibo abre no diálogo; arquivo sem texto simples; recibo não aparece como item separado); álbum partilhado com palavra-passe (6 células, 0,22426 KAS; arquivo tipo 7 sem “Viagem”/nomes; link pede palavra-passe — errada → erro, certa → galeria com 2 fotos verificadas + lightbox); biblioteca mostra só o álbum partilhado.
+- Publicação real com carteiras KasWare/Kastle/Kaspire já tinha sido validada no spike (`archive/legacy/spike/evidence/`); a mesma camada de assinatura é usada aqui.
+
+- **Produção (`https://kaspacell.cloud`, 27 dez 2026)**: `api/health` ok, Worker + D1 `cellcloud-cells` (2 tabelas), SPA/legal/asset routes 200, WASM 11,4 MB servido com `application/wasm`. Smoke real: página “Teste de produção” publicada e registada (`c049b74b…`, 0,002968 KAS, 639 B; catálogo + arquivo verificados contra o txid; `/c/<txid>` 200) — `docs/validation-2026-12-27-production.json`. Browser: home com 4 modos, 7 modelos, `/privacidade`, `/seguranca`, `/termos` (PT/EN), 3 exemplos e visualizador “Célula verificada” (o 404 de `/api/archive` nesse exemplo é esperado: célula anterior ao deploy, lida pela API pública).
+
+## Documentação legal
+
+- `/privacidade` — política de privacidade (dados no browser, catálogo/arquivo, blockchain, terceiros, direitos).
+- `/seguranca` — cifragem do Cofre e das partilhas, verificação de integridade, carteira/transações, isolamento, limites e reporte.
+- `/termos` — termos de utilização e responsabilidade.
+- Textos do piloto em `js/legal.js` (PT/EN), marcados como “não constitui aconselhamento jurídico; rever antes da mainnet”.
+
+## Limites honestos
+
+- Cofre sem auditoria criptográfica independente; testar antes de guardar segredos críticos. A palavra-passe não é recuperável.
+- O arquivo da KaspaCell é um serviço leve nosso (ou self-hosted); sem ele, células antigas deixam de ser legíveis pelos nós normais.
+- “Remover” só esconde da lista; na blockchain fica.
+- Mainnet bloqueada (auditoria, legal, custódia, Sybil).
