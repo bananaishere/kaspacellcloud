@@ -1,5 +1,14 @@
 // Minimal wallet adapter: connect, read the address and sign one Kaspa transaction.
 // Supported: KasWare, Kastle and Kaspire (Testnet-10 only). The wallet never broadcasts for us.
+import {t} from './i18n.js';
+
+function walletFailure(code, key) {
+  const error = new Error(t(key));
+  error.code = code;
+  error.source = 'wallet';
+  return error;
+}
+
 export function normalizeNetwork(value) {
   const network = typeof value === 'string' ? value : '';
   if (['testnet-10', 'kaspa_testnet_10', 'kaspa_testnet10'].includes(network)) return 'testnet-10';
@@ -9,9 +18,9 @@ export function normalizeNetwork(value) {
 
 export function detectWallets(host = window) {
   const result = [];
-  if (host.kasware && typeof host.kasware.requestAccounts === 'function') result.push({id: 'kasware', name: 'KasWare', symbol: 'K', provider: host.kasware, description: 'Extensão KasWare'});
-  if (host.kastle && typeof host.kastle.connect === 'function' && typeof host.kastle.getAccount === 'function') result.push({id: 'kastle', name: 'Kastle', symbol: '◆', provider: host.kastle, description: 'Extensão Kastle'});
-  if (host.kaspire?.isKaspire === true && typeof host.kaspire.request === 'function') result.push({id: 'kaspire', name: 'Kaspire', symbol: '✦', provider: host.kaspire, description: 'Extensão Kaspire'});
+  if (host.kasware && typeof host.kasware.requestAccounts === 'function') result.push({id: 'kasware', name: 'KasWare', symbol: 'K', provider: host.kasware, description: 'KasWare'});
+  if (host.kastle && typeof host.kastle.connect === 'function' && typeof host.kastle.getAccount === 'function') result.push({id: 'kastle', name: 'Kastle', symbol: '◆', provider: host.kastle, description: 'Kastle'});
+  if (host.kaspire?.isKaspire === true && typeof host.kaspire.request === 'function') result.push({id: 'kaspire', name: 'Kaspire', symbol: '✦', provider: host.kaspire, description: 'Kaspire'});
   return result;
 }
 
@@ -25,7 +34,7 @@ export async function connectWallet(wallet, {onInvalidate} = {}) {
   let address;
   let network;
   if (wallet.id === 'kastle') {
-    if (await p.connect() !== true) throw Error('Ligação recusada pela carteira.');
+    if (await p.connect() !== true) throw walletFailure('WALLET_REFUSED', 'walletErrRefused');
     const account = await p.getAccount();
     address = account?.address;
     network = normalizeNetwork(await p.getNetwork());
@@ -38,9 +47,9 @@ export async function connectWallet(wallet, {onInvalidate} = {}) {
     address = accounts?.[0] ?? (typeof p.getAccounts === 'function' ? (await p.getAccounts())?.[0] : undefined);
     network = normalizeNetwork(await p.getNetwork());
   }
-  if (!address) throw Error('A carteira não devolveu um endereço.');
-  if (network !== 'testnet-10') throw Error('Muda a carteira para Testnet-10 e tenta novamente.');
-  if (!address.startsWith('kaspatest:')) throw Error('É necessário um endereço kaspatest:.');
+  if (!address) throw walletFailure('WALLET_NO_ADDRESS', 'walletErrNoAddress');
+  if (network !== 'testnet-10') throw walletFailure('WALLET_WRONG_NETWORK', 'walletErrWrongNetwork');
+  if (!address.startsWith('kaspatest:')) throw walletFailure('WALLET_NOT_TESTNET', 'walletErrNotTestnet');
   const listeners = [];
   if (typeof p.on === 'function' && (typeof p.removeListener === 'function' || typeof p.off === 'function')) {
     const invalidate = () => onInvalidate?.();
@@ -60,7 +69,7 @@ function normalizeSigned(result) {
   if (result && typeof result === 'object') {
     for (const key of ['psktTransactionJson', 'signedTx', 'txJson', 'transaction']) if (typeof result[key] === 'string') return result[key];
   }
-  throw Error('A carteira não devolveu a transação assinada.');
+  throw walletFailure('WALLET_BAD_RESPONSE', 'walletErrBadResponse');
 }
 
 const DEFAULT_SIGN_TIMEOUT_MS = 90000;
@@ -72,8 +81,7 @@ const signatureLocks = new WeakMap();
 async function requestSignature(wallet, action, timeoutMs = DEFAULT_SIGN_TIMEOUT_MS) {
   const provider = wallet.provider;
   if (signatureLocks.has(provider)) {
-    const error = new Error('Já existe um pedido de assinatura pendente nesta carteira. Conclui ou fecha o pedido na extensão e recarrega a página.');
-    error.code = 'SIGNATURE_IN_PROGRESS';
+    const error = walletFailure('SIGNATURE_IN_PROGRESS', 'walletSignatureBusy');
     throw error;
   }
   const request = {expired: false};
@@ -87,14 +95,15 @@ async function requestSignature(wallet, action, timeoutMs = DEFAULT_SIGN_TIMEOUT
         timer = setTimeout(() => {
           request.expired = true;
           const seconds = Math.max(1, Math.round(timeoutMs / 1000));
-          const error = new Error(`A ${wallet.name} não respondeu em ${seconds} segundos. Fecha a janela da carteira, recarrega a página e tenta novamente.`);
+          const error = new Error(t('walletTimeoutNamed', {wallet: wallet.name, seconds}));
           error.code = 'WALLET_TIMEOUT';
+          error.source = 'wallet';
           reject(error);
         }, timeoutMs);
       }),
     ]);
   } catch (error) {
-    if (error && typeof error === 'object') error.source = error.source || 'wallet';
+    if (error && typeof error === 'object' && !error.source) error.source = 'wallet';
     throw error;
   } finally {
     clearTimeout(timer);
@@ -107,26 +116,39 @@ export async function signCellPlan(wallet, plan, {timeoutMs = DEFAULT_SIGN_TIMEO
   const p = wallet.provider;
   let signed;
   if (wallet.id === 'kastle') {
-    if (typeof p.signTx !== 'function') throw Error('Esta versão da Kastle não permite assinar transações.');
+    if (typeof p.signTx !== 'function') throw walletFailure('WALLET_UNSUPPORTED', 'walletErrUnsupported');
     signed = await requestSignature(wallet, () => p.signTx('testnet-10', plan.unsignedJson), timeoutMs);
   } else if (wallet.id === 'kaspire') {
     signed = await requestSignature(wallet, async () => normalizeSigned(await p.request({method: 'signPskt', params: {psktTransactionJson: plan.unsignedJson, signInputs: plan.signInputs, submitTransaction: false}})), timeoutMs);
   } else {
-    if (typeof p.signPskt !== 'function') throw Error('Esta versão da KasWare não suporta signPskt.');
+    if (typeof p.signPskt !== 'function') throw walletFailure('WALLET_UNSUPPORTED', 'walletErrUnsupported');
     signed = await requestSignature(wallet, async () => normalizeSigned(await p.signPskt({txJsonString: plan.unsignedJson, options: {signInputs: plan.signInputs}})), timeoutMs);
   }
   let parsed;
-  try { parsed = JSON.parse(signed); } catch { throw Error('A transação assinada pela carteira não é JSON válido.'); }
+  try { parsed = JSON.parse(signed); } catch { throw walletFailure('WALLET_BAD_JSON', 'walletErrBadJson'); }
   const unsigned = JSON.parse(plan.unsignedJson);
-  if (!Array.isArray(parsed.inputs) || parsed.inputs.length !== unsigned.inputs.length) throw Error('A carteira devolveu uma transação diferente.');
-  if (parsed.inputs.some((input) => !/^41[a-f0-9]{128}01$/.test(input.signatureScript || ''))) throw Error('A carteira não assinou todas as entradas.');
-  if (parsed.payload !== unsigned.payload) throw Error('A carteira alterou os dados da célula.');
+  if (!Array.isArray(parsed.inputs) || parsed.inputs.length !== unsigned.inputs.length) throw walletFailure('WALLET_TX_MISMATCH', 'walletErrTxMismatch');
+  if (parsed.inputs.some((input) => !/^41[a-f0-9]{128}01$/.test(input.signatureScript || ''))) throw walletFailure('WALLET_UNSIGNED', 'walletErrUnsigned');
+  if (parsed.payload !== unsigned.payload) throw walletFailure('WALLET_PAYLOAD_CHANGED', 'walletErrPayload');
   return signed;
 }
 
 export function walletErrorText(error) {
-  const message = String(error?.message || error || 'Erro desconhecido.');
+  const code = error?.code;
+  if (code === 'WALLET_TIMEOUT') return t('walletTimeout');
+  if (code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
+  if (code === 'WALLET_REFUSED') return t('walletErrRefused');
+  if (code === 'WALLET_NO_ADDRESS') return t('walletErrNoAddress');
+  if (code === 'WALLET_WRONG_NETWORK') return t('walletErrWrongNetwork');
+  if (code === 'WALLET_NOT_TESTNET') return t('walletErrNotTestnet');
+  if (code === 'WALLET_UNSUPPORTED') return t('walletErrUnsupported');
+  if (code === 'WALLET_BAD_RESPONSE') return t('walletErrBadResponse');
+  if (code === 'WALLET_BAD_JSON') return t('walletErrBadJson');
+  if (code === 'WALLET_TX_MISMATCH') return t('walletErrTxMismatch');
+  if (code === 'WALLET_UNSIGNED') return t('walletErrUnsigned');
+  if (code === 'WALLET_PAYLOAD_CHANGED') return t('walletErrPayload');
+  const message = String(error?.message || error || '');
   const lower = message.toLowerCase();
-  if (error?.code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return 'Pedido cancelado na carteira.';
-  return message;
+  if (code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return t('walletErrorCanceled');
+  return message || t('walletErrGeneric');
 }

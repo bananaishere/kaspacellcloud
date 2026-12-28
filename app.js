@@ -91,15 +91,142 @@ function parseLocation() {
   return entry ? {page: entry[0], txid: null, path} : {page: 'landing', txid: null, path: '/'};
 }
 
+let lastAppPath = null;
+
 function navigate(path, {replace = false} = {}) {
+  const current = location.pathname + location.search;
+  if (!replace && current !== path) lastAppPath = current;
   if (replace) history.replaceState(null, '', path); else history.pushState(null, '', path);
   route();
 }
 
+function canGoBack() {
+  const current = location.pathname + location.search;
+  return Boolean(lastAppPath && lastAppPath !== current);
+}
+
+function goBack(fallback = '/abrir') {
+  const current = location.pathname + location.search;
+  const target = canGoBack() ? lastAppPath : fallback;
+  lastAppPath = null;
+  navigate(target);
+}
+
+let scrimHideTimer = 0;
+const sidebarNode = () => document.querySelector('.sidebar');
+const scrimNode = () => document.getElementById('sidebar-scrim');
+
+function openSidebar() {
+  clearTimeout(scrimHideTimer);
+  const scrim = scrimNode();
+  if (scrim) scrim.hidden = false;
+  document.body.classList.add('side-open');
+}
+
 function closeSidebar() {
-  document.body.classList.remove('side-open');
-  const scrim = document.getElementById('sidebar-scrim');
-  if (scrim) scrim.hidden = true;
+  document.body.classList.remove('side-open', 'sidebar-dragging');
+  const sidebar = sidebarNode();
+  const scrim = scrimNode();
+  if (sidebar) { sidebar.style.transform = ''; sidebar.style.opacity = ''; }
+  if (scrim) {
+    scrim.style.opacity = '';
+    clearTimeout(scrimHideTimer);
+    scrimHideTimer = setTimeout(() => {
+      if (!document.body.classList.contains('side-open') && !document.body.classList.contains('sidebar-dragging')) scrim.hidden = true;
+    }, 230);
+  }
+}
+
+// Mobile only: swipe from the left edge towards the right to reveal the sidebar, like the X/Twitter app.
+// The drawer follows the finger while dragging; release past a third of its width (or a quick flick) opens it.
+// When open, swiping left on the drawer/scrim drags it away and closes it.
+function bindSidebarSwipe() {
+  const isMobile = () => window.matchMedia('(max-width: 720px)').matches;
+  let tracking = false, dragging = false, fromOpen = false;
+  let startX = 0, startY = 0, lastX = 0, lastT = 0, velocity = 0, progress = 0, width = 0;
+
+  const touchStart = (event) => {
+    if (!isMobile() || event.touches.length !== 1) return;
+    if (document.body.classList.contains('landing-mode') || document.body.classList.contains('explorer-mode')) return;
+    const sidebar = sidebarNode();
+    if (!sidebar) return;
+    const touch = event.touches[0];
+    const open = document.body.classList.contains('side-open');
+    // Closed: only gestures starting near the left edge open the drawer (same as X/Twitter).
+    if (!open && touch.clientX > 30) return;
+    fromOpen = open;
+    width = sidebar.getBoundingClientRect().width || Math.min(window.innerWidth * 0.78, 300);
+    startX = touch.clientX; startY = touch.clientY; lastX = startX; lastT = performance.now(); velocity = 0;
+    progress = open ? 1 : 0;
+    tracking = true; dragging = false;
+  };
+
+  const touchMove = (event) => {
+    if (!tracking || event.touches.length !== 1) return;
+    const sidebar = sidebarNode(); const scrim = scrimNode();
+    if (!sidebar || !scrim) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    if (!dragging) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { tracking = false; return; }
+      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.15) return;
+      if (fromOpen ? dx >= 0 : dx <= 0) return;
+      dragging = true;
+      document.body.classList.add('sidebar-dragging');
+      scrim.hidden = false;
+      if (!fromOpen) { sidebar.style.transform = 'translateX(-100%)'; scrim.style.opacity = '0'; }
+    }
+    if (event.cancelable) event.preventDefault();
+    const now = performance.now();
+    const delta = touch.clientX - lastX;
+    const dt = Math.max(1, now - lastT);
+    velocity = delta / dt;
+    lastX = touch.clientX; lastT = now;
+    progress = fromOpen ? Math.max(0, Math.min(1, 1 + dx / width)) : Math.max(0, Math.min(1, dx / width));
+    sidebar.style.transform = `translateX(${(progress - 1) * width}px)`;
+    scrim.style.opacity = String(progress);
+  };
+
+  const finish = (event) => {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;
+    dragging = false;
+    const sidebar = sidebarNode();
+    const touch = event.changedTouches?.[0];
+    const dx = (touch ? touch.clientX : lastX) - startX;
+    progress = fromOpen ? Math.max(0, Math.min(1, 1 + dx / width)) : Math.max(0, Math.min(1, dx / width));
+    const shouldOpen = fromOpen ? (progress > 0.65 || velocity > 0.45) : (progress > 0.32 || velocity > 0.45);
+    document.body.classList.remove('sidebar-dragging');
+    if (shouldOpen) {
+      openSidebar();
+      if (sidebar) sidebar.style.transform = '';
+      const scrim = scrimNode();
+      if (scrim) scrim.style.opacity = '';
+    } else {
+      closeSidebar();
+    }
+  };
+
+  const cancel = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('sidebar-dragging');
+    if (document.body.classList.contains('side-open')) {
+      openSidebar();
+      const sidebar = sidebarNode(); const scrim = scrimNode();
+      if (sidebar) sidebar.style.transform = '';
+      if (scrim) scrim.style.opacity = '';
+    } else closeSidebar();
+  };
+
+  document.addEventListener('touchstart', touchStart, {passive: true});
+  document.addEventListener('touchmove', touchMove, {passive: false});
+  document.addEventListener('touchend', finish, {passive: true});
+  document.addEventListener('touchcancel', cancel, {passive: true});
 }
 
 function renderShell(route, page) {
@@ -136,7 +263,7 @@ function route({keepScroll = false} = {}) {
   state.txid = routeInfo.txid;
   state.routeKey = key;
   document.body.classList.toggle('landing-mode', routeInfo.page === 'landing');
-  document.body.classList.toggle('explorer-mode', routeInfo.page === 'viewer' || routeInfo.page === 'open');
+  document.body.classList.toggle('explorer-mode', routeInfo.page === 'viewer');
   renderShell(routeInfo, routeInfo.page);
   mountCurrentPage();
   if (changed && !keepScroll) window.scrollTo({top: 0, behavior: 'instant'});
@@ -147,7 +274,7 @@ function remountCurrentPage() {
   const current = parseLocation();
   state.page = current.page; state.txid = current.txid;
   document.body.classList.toggle('landing-mode', current.page === 'landing');
-  document.body.classList.toggle('explorer-mode', current.page === 'viewer' || current.page === 'open');
+  document.body.classList.toggle('explorer-mode', current.page === 'viewer');
   renderShell(current, current.page);
   mountCurrentPage();
 }
@@ -270,7 +397,7 @@ function closeWalletDialog() {
 }
 
 function handleWalletInvalidated() {
-  const message = 'A carteira mudou de conta ou de rede. Liga novamente.';
+  const message = t('walletInvalidated');
   clearWallet(message);
   const node = dialog();
   if (node) { renderWalletDialog(); if (!node.open) node.showModal(); }
@@ -296,7 +423,7 @@ async function connect(id) {
   let connected = null;
   try {
     const wallet = detectWallets().find((item) => item.id === id);
-    if (!wallet) throw Error('Carteira não encontrada neste navegador.');
+    if (!wallet) throw Error(t('walletNotFound'));
     connected = await connectWallet(wallet, {onInvalidate: handleWalletInvalidated});
     if (state.connecting !== id) { connected.disconnect(); return; }
     state.wallet = connected;
@@ -338,7 +465,7 @@ async function refreshSubscription() {
 }
 
 const ctx = {
-  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, refreshSubscription, remountCurrentPage, navigate, openWalletDialog, toggleTheme,
+  state, getSdk, ensureRpc, resetRpc, refreshSnapshot, refreshSubscription, remountCurrentPage, navigate, canGoBack, goBack, openWalletDialog, toggleTheme,
   async refreshBalance() {
     if (!state.wallet) return;
     try {
@@ -372,11 +499,10 @@ function bindShellEvents() {
   });
   dialogNode?.addEventListener('cancel', (event) => { event.preventDefault(); closeWalletDialog(); });
   document.getElementById('menu-button')?.addEventListener('click', () => {
-    const open = document.body.classList.toggle('side-open');
-    const scrim = document.getElementById('sidebar-scrim');
-    if (scrim) scrim.hidden = !open;
+    if (document.body.classList.contains('side-open')) closeSidebar(); else openSidebar();
   });
   document.getElementById('sidebar-scrim')?.addEventListener('click', closeSidebar);
+  bindSidebarSwipe();
   document.getElementById('language')?.addEventListener('change', (event) => {
     setLanguage(event.target.value);
     applyLanguageToShell();
@@ -402,7 +528,7 @@ function bindShellEvents() {
     closeSidebar();
     navigate(href);
   });
-  window.addEventListener('popstate', () => route());
+  window.addEventListener('popstate', () => { lastAppPath = null; route(); });
 }
 
 // ---------------------------------------------------------------------------

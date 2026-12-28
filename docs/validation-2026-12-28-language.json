@@ -1,0 +1,356 @@
+{
+  "pt": {
+    "pages": {
+      "landing": {
+        "lang": "pt",
+        "title": "Início · Kaspa CellCloud",
+        "residue": [],
+        "text": "KASPA CELLCLOUD EN Entrar na app → CÉLULAS NA KASPA. UM LINK PARA PARTILHAR. Publica uma célula. Partilha um link. Páginas, álbuns de fotos e ficheiros guardados em transações Kaspa. Um link verificado para abrir no explorador — e um Cofre privado cifrado no b",
+        "h1": "Publica uma célula.\nPartilha um link.",
+        "pricingCards": 2,
+        "pricing": "PREÇOS SIMPLES Pagas só quando publicas. As mesmas regras no Criar e no Cofre. Escolhe por publicação ou o plano mensal quando compensar. POR PUBLICAÇÃO 0.70 KA",
+        "footer": "by RamalhoDigital"
+      },
+      "create": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASPA TESTNE",
+        "h1": "Uma célula na Kaspa. / Um link para partilhar.",
+        "nav": "Criar | As minhas células | 0 | Cofre | Explorador | Como funciona",
+        "modeCards": "Página | Álbum público | Imagem | PDF / Ficheiro",
+        "visibleTemplates": 6,
+        "firstTemplates": "Cartão de contacto | Página simples | Menu / Loja | Ligações | Convite / Evento | Código QR",
+        "more": "Ver todos os 13 modelos",
+        "styleToggle": "Fundo, letra e cantos ▾"
+      },
+      "create-connected": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "plan": "Como queres pagar? PROMOÇÃO DE LANÇAMENTO Por publicação 0.70 KAS na 1.ª transação. 0.70 KAS Mensal Sem fee durante 30 dias. 19.90 KAS A fee aparece na carteira. Com várias transações, só a 1.ª a leva.",
+        "summary": "Página HTML · 1 transação 4.4 KB Rede Kaspa: ~0.014285 KAS Fee KaspaCell: 0.70 KAS (só na 1.ª transação) Total estimado: 0.714285 KAS",
+        "walletButton": "kaspat…0rdm"
+      },
+      "create-simple": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "fields": "Título 20/90 | Mensagem 76/3000 | Imagem (opcional) | Link ou texto do QR 0/300"
+      },
+      "create-style-more": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "groups": "LETRA | FUNDO | APLICAR FUNDO EM | CANTOS | COR PERSONALIZADA",
+        "fonts": "Modelo Sem serifa Clássica Redonda Mono",
+        "textures": "Liso Gradiente Pontos Linhas",
+        "targets": "Página Cartão Ambos"
+      },
+      "create-image": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "quality": "TAMANHO DA IMAGEM Original Alta Média Pequena Reduz para 1600 px (JPEG 82%). Boa qualidade e muito menos assinaturas."
+      },
+      "create-album": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "albumText": "Álbum público Galeria de fotos com link Imagem JPG, PNG, SVG, WebP PDF / Ficheiro PDF ou outro ficheiro 01 FOTOS DO ÁLBUM Adiciona fotos ou clica para escolher (podem ser várias) JPG, PNG, WebP · reduzidas automaticamente para ~1600 px QUAL"
+      },
+      "create-file": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Criar KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "drop": "Arrasta um ficheiro para aqui ou clica para escolher PDF ou qualquer ficheiro · até 5,76 MB"
+      },
+      "wallet-connected": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "WALLET / TESTNET-10 Ligada · Testnet-10 K Kaspire kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm 908.43116801 KAS Desligar kaspatest:…790rdm A carteira só assina a transação. A KaspaCell valida a assinatura e envia-a para um nó público da Kaspa. Quem abre um link não precisa"
+      },
+      "wallet-connect-dialog": {
+        "lang": "pt",
+        "title": "Criar · Kaspa CellCloud",
+        "residue": [],
+        "text": "WALLET / TESTNET-10 Ligar carteira Escolhe a carteira que vais usar para assinar. Fica tudo em Testnet-10; a KaspaCell nunca pede a seed nem a chave privada. K KasWare não detetada NÃO DETETADA ◆ Kastle não detetada NÃO DETETADA ✦ Kaspire Testnet-10 · assina no browser A carteira só assina a transação. A KaspaCell vali"
+      },
+      "open-page": {
+        "lang": "pt",
+        "title": "Explorador · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Explorador KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASPA T",
+        "h1": "Explorador",
+        "backButton": 0,
+        "sidebarVisible": true,
+        "explorerMode": false,
+        "placeholder": "https://kaspacell.cloud/c/<txid> ou txid"
+      },
+      "library": {
+        "lang": "pt",
+        "title": "As minhas células · Kaspa CellCloud",
+        "residue": [],
+        "text": "KASPA CELLCLOUD / AS TUAS CÉLULAS As tuas células, num só lugar. Liga a carteira para veres tudo o que publicaste com este endereço — em qualquer dispositivo — e volta a partilhar quando quiseres. Criar K Kaspire · Ligada · Testnet-10 kaspatest:qpj4k7nlav5mhwl"
+      },
+      "vault-locked": {
+        "residue": [],
+        "h1": "O teu cofre, / só teu.",
+        "text": "KASPA CELLCLOUD / COFRE O teu cofre, só teu. Notas, despesas, marcadores e ficheiros cifrados no browser. Ligado à tua carteira, sem links para partilhar. Cofre bloqueado Introduz a palavra-passe do cofre para desbloquear neste dispositivo. Palavra-passe Desbloquear Qualquer fich"
+      },
+      "vault-unlocked": {
+        "lang": "pt",
+        "title": "Cofre · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Cofre KASPA Testnet-10 · sem KAS real Idioma PT EN kaspat…0rdm KASPA TESTNET-1",
+        "bars": "Cofre desbloqueado · 4 itens Nova nota Despesa Marcador Ficheiro Bloquear cofre",
+        "filters": "Todas Notas Despesas Marcadores Ficheiros",
+        "cards": 4,
+        "totals": "12,50 EUR"
+      },
+      "vault-note-dialog": {
+        "lang": "pt",
+        "title": "Cofre · Kaspa CellCloud",
+        "residue": [],
+        "text": "Kaspa oficial https://kaspa.org/ Copiar link Abrir link Fechar"
+      },
+      "vault-expense-compose": {
+        "lang": "pt",
+        "title": "Cofre · Kaspa CellCloud",
+        "residue": [],
+        "text": "Nova despesa Cancelar Valor Moeda Data Categoria Supermercado Casa Transporte Saúde Lazer Trabalho Compras Outro Onde pagaste Nota (opcional) Recibo (opcional) opcional · fica cifrado no cofre · reduzido antes de publicar Anexar foto do recibo Como queres pagar? PROMOÇÃO DE LANÇAMENTO Por publicação 0.70 KAS Mensal 19.90 KAS A fee aparece na carteira. Com vá"
+      },
+      "vault-bookmark-compose": {
+        "lang": "pt",
+        "title": "Cofre · Kaspa CellCloud",
+        "residue": [],
+        "text": "Novo marcador Cancelar Link Título (opcional) Nota (opcional) Como queres pagar? PROMOÇÃO DE LANÇAMENTO Por publicação 0.70 KAS Mensal 19.90 KAS A fee aparece na carteira. Com várias transações, só a 1.ª a leva. Guardar marcador no cofre"
+      },
+      "guide": {
+        "lang": "pt",
+        "title": "Como funciona · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Como funciona KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASP",
+        "h1": "Tudo o que precisas de saber.",
+        "sections": 10,
+        "faq": 15
+      },
+      "privacy": {
+        "lang": "pt",
+        "title": "Privacidade · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Privacidade KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASPA ",
+        "h1": "Política de privacidade",
+        "sections": 7,
+        "faq": 0
+      },
+      "security": {
+        "lang": "pt",
+        "title": "Segurança · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Segurança KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASPA TE",
+        "h1": "Segurança",
+        "sections": 9,
+        "faq": 0
+      },
+      "terms": {
+        "lang": "pt",
+        "title": "Termos · Kaspa CellCloud",
+        "residue": [],
+        "text": "ESPAÇO DE TRABALHO Criar As minhas células Cofre Explorador Como funciona TESTNET-10 Células na Kaspa. Sem contas, sem servidores de conteúdo. Mainnet desativada. Código no GitHub ↗ Termos KASPA Testnet-10 · sem KAS real Idioma PT EN Ligar carteira KASPA TESTN",
+        "h1": "Termos de utilização e responsabilidade",
+        "sections": 9,
+        "faq": 0
+      }
+    },
+    "consoleErrors": []
+  },
+  "en": {
+    "pages": {
+      "landing": {
+        "lang": "en",
+        "title": "Home · Kaspa CellCloud",
+        "residue": [],
+        "text": "KASPA CELLCLOUD PT Open the app → CELLS ON KASPA. A LINK TO SHARE. Publish a cell. Share a link. Pages, photo albums and files stored in Kaspa transactions. A verified link that opens in the explorer — plus a private vault encrypted in your browser. No content",
+        "h1": "Publish a cell.\nShare a link.",
+        "pricingCards": 2,
+        "pricing": "SIMPLE PRICING Pay only when you publish. Same rules in Create and Vault. Pay per publication or choose monthly when it pays off. PER PUBLICATION 0.70 KAS Charg",
+        "footer": "by RamalhoDigital"
+      },
+      "create": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISABLED ·",
+        "h1": "A cell on Kaspa. / A link to share.",
+        "nav": "Create | My cells | 0 | Vault | Explorer | How it works",
+        "modeCards": "Page | Public album | Image | PDF / File",
+        "visibleTemplates": 6,
+        "firstTemplates": "Contact card | Simple page | Menu / Shop | Links | Invite / Event | QR code",
+        "more": "Show all 13 templates",
+        "styleToggle": "Background, font & corners ▾"
+      },
+      "create-connected": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "plan": "How do you want to pay? LAUNCH PROMO Per publication 0.70 KAS on the 1st transaction. 0.70 KAS Monthly No fee for 30 days. 19.90 KAS The fee shows in your wallet. With several transactions, only the 1st carries it.",
+        "summary": "HTML page · 1 transaction 4.4 KB Kaspa network: ~0.014285 KAS KaspaCell fee: 0.70 KAS (first transaction only) Estimated total: 0.714285 KAS",
+        "walletButton": "kaspat…0rdm"
+      },
+      "create-simple": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "fields": "Title 20/90 | Message 76/3000 | Image (optional) | QR link or text 0/300"
+      },
+      "create-style-more": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "groups": "FONT | BACKGROUND | APPLY BACKGROUND TO | CORNERS | CUSTOM COLOUR",
+        "fonts": "Template Sans Classic Round Mono",
+        "textures": "Plain Gradient Dots Lines",
+        "targets": "Page Card Both"
+      },
+      "create-image": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "quality": "IMAGE SIZE Original High Medium Small Resizes to 1600 px (JPEG 82%). Good quality and far fewer signatures."
+      },
+      "create-album": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "albumText": "Album title 0/80 Description (optional) 0/300 COLOUR STYLE Paper Light Dark Vintage paper A public album stays on the blockchain forever and anyone with the link can view and download it. Do not add photos you do not want to share. Preview "
+      },
+      "create-file": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Create KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OP",
+        "drop": "Drag a file here or click to choose PDF or any file · up to 5.76 MB"
+      },
+      "wallet-connected": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WALLET / TESTNET-10 Connected · Testnet-10 K Kaspire kaspatest:qpj4k7nlav5mhwlpx4yjz6ns55437r42t5zekktkack67etzk3pvqf5790rdm 908.43116801 KAS Disconnect kaspatest:…790rdm The wallet only signs the transaction. KaspaCell validates the signature and submits it to a public Kaspa node. Opening a link ne"
+      },
+      "wallet-connect-dialog": {
+        "lang": "en",
+        "title": "Create · Kaspa CellCloud",
+        "residue": [],
+        "text": "WALLET / TESTNET-10 Connect wallet Choose the wallet you will sign with. Everything stays on Testnet-10; KaspaCell never asks for your seed or private key. K KasWare not detected NOT DETECTED ◆ Kastle not detected NOT DETECTED ✦ Kaspire Testnet-10 · signs in your browser The wallet only signs the transaction. KaspaCell"
+      },
+      "open-page": {
+        "lang": "en",
+        "title": "Explorer · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Explorer KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISABLED",
+        "h1": "Explorer",
+        "backButton": 0,
+        "sidebarVisible": true,
+        "explorerMode": false,
+        "placeholder": "https://kaspacell.cloud/c/<txid> or txid"
+      },
+      "library": {
+        "lang": "en",
+        "title": "My cells · Kaspa CellCloud",
+        "residue": [],
+        "text": "KASPA CELLCLOUD / YOUR CELLS Your cells, in one place. Connect your wallet to see everything you published with this address — on any device — and share it again whenever you want. Create K Kaspire · Connected · Testnet-10 kaspatest:qpj4k7nlav5mhwlpx4yjz6ns554"
+      },
+      "vault-locked": {
+        "residue": [],
+        "h1": "Your vault, / only yours.",
+        "text": "KASPA CELLCLOUD / VAULT Your vault, only yours. Notes, expenses, bookmarks and files encrypted in your browser. Linked to your wallet, no sharing links. Vault locked Enter the vault password to unlock it on this device. Password Unlock Any file up to 5.76 MB. Encrypted in the bro"
+      },
+      "vault-unlocked": {
+        "lang": "en",
+        "title": "Vault · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Vault KASPA Testnet-10 · no real KAS Idioma PT EN kaspat…0rdm KASPA TESTNET-10 · PILOT · MAINNET DISABLED · OPE",
+        "bars": "Vault unlocked · 4 items New note Expense Bookmark File Lock vault",
+        "filters": "All Notes Expenses Bookmarks Files",
+        "cards": 4,
+        "totals": "12.50 EUR"
+      },
+      "vault-note-dialog": {
+        "lang": "en",
+        "title": "Vault · Kaspa CellCloud",
+        "residue": [],
+        "text": "Kaspa oficial https://kaspa.org/ Copy link Open link Close"
+      },
+      "vault-expense-compose": {
+        "lang": "en",
+        "title": "Vault · Kaspa CellCloud",
+        "residue": [],
+        "text": "New expense Cancel Amount Currency Date Category Groceries Home Transport Health Leisure Work Shopping Other Where you paid Note (optional) Receipt (optional) optional · stays encrypted in the vault · resized before publishing Attach receipt photo How do you want to pay? LAUNCH PROMO Per publication 0.70 KAS Monthly 19.90 KAS The fee shows in your wallet. Wi"
+      },
+      "vault-bookmark-compose": {
+        "lang": "en",
+        "title": "Vault · Kaspa CellCloud",
+        "residue": [],
+        "text": "New bookmark Cancel Link Title (optional) Note (optional) How do you want to pay? LAUNCH PROMO Per publication 0.70 KAS Monthly 19.90 KAS The fee shows in your wallet. With several transactions, only the 1st carries it. Save bookmark to vault"
+      },
+      "guide": {
+        "lang": "en",
+        "title": "How it works · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ How it works KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISA",
+        "h1": "Everything you need to know.",
+        "sections": 10,
+        "faq": 15
+      },
+      "privacy": {
+        "lang": "en",
+        "title": "Privacy · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Privacy KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISABLED ",
+        "h1": "Privacy policy",
+        "sections": 7,
+        "faq": 0
+      },
+      "security": {
+        "lang": "en",
+        "title": "Security · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Security KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISABLED",
+        "h1": "Security",
+        "sections": 9,
+        "faq": 0
+      },
+      "terms": {
+        "lang": "en",
+        "title": "Terms · Kaspa CellCloud",
+        "residue": [],
+        "text": "WORKSPACE Create My cells Vault Explorer How it works TESTNET-10 Cells on Kaspa. No accounts, no content servers. Mainnet disabled. Code on GitHub ↗ Terms KASPA Testnet-10 · no real KAS Idioma PT EN Connect wallet KASPA TESTNET-10 · PILOT · MAINNET DISABLED · ",
+        "h1": "Terms of use and liability",
+        "sections": 9,
+        "faq": 0
+      }
+    },
+    "consoleErrors": []
+  },
+  "toggle": {
+    "before": "Publica uma célula. / Partilha um link.",
+    "afterClick": "Publish a cell. / Share a link.",
+    "afterReload": "Publish a cell. / Share a link.",
+    "back": "Publica uma célula. / Partilha um link.",
+    "htmlLang": "pt",
+    "stored": "pt"
+  }
+}

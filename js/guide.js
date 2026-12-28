@@ -153,7 +153,7 @@ export const GUIDE = {
         '<b>Same prices as the rest of the app</b>: without an active monthly plan, each Vault item or shared album pays 0.70 KAS on the 1st transaction; with an active monthly plan it pays no KaspaCell fee.',
       ]},
       {id: 'explorador', heading: 'Explorer and “My cells”', paragraphs: [
-        'Every published link uses <code>/c/&lt;txid&gt;</code> and opens in the <b>Explorer</b>, a standalone page without the app sidebar, whose logo goes back to the landing page. The <code>/abrir</code> page is the same Explorer for pasting a link or txid, with examples and recent opens.',
+        'Every published link uses <code>/c/&lt;txid&gt;</code> and opens in the <b>public Explorer</b>, a standalone page without the app sidebar, whose logo goes back to the landing page. Inside the app, the <code>/abrir</code> page (Explorer in the sidebar) is for pasting a link or txid, with examples and recent opens, keeping the app sidebar and menu. When the Explorer is opened from inside the app (for example an example in <code>/abrir</code> or a cell from the library), a ?? Back? button appears to return to the previous page; on a shared link opened directly, the logo leads to the landing page.',
       ], bullets: [
         'The viewer first reads the KaspaCell archive (a signed copy of the transactions) and verifies it against the txid with the official Kaspa WASM; without an archive copy it reads the transaction from the public API.',
         'Pages run in an isolated <code>iframe sandbox</code>; images, PDFs and files are rebuilt and verified with SHA-256; albums verify every photo; Vault cells show “Private Vault cell”; shared albums ask for the password.',
