@@ -6,6 +6,8 @@ const DICT = {
   navVault: ['Cofre', 'Vault'],
   navOpen: ['Explorador', 'Explorer'],
   navGuide: ['Como funciona', 'How it works'],
+  menuClose: ['Fechar menu', 'Close menu'],
+  confirmTitle: ['Confirmar', 'Confirm'],
   sideNote: ['Células na Kaspa. Sem contas, sem servidores de conteúdo.<br>Mainnet desativada.', 'Cells on Kaspa. No accounts, no content servers.<br>Mainnet disabled.'],
   sideGithub: ['Código no GitHub ↗', 'Code on GitHub ↗'],
   networkNote: ['Testnet-10 · sem KAS real', 'Testnet-10 · no real KAS'],

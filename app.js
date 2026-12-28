@@ -112,7 +112,7 @@ function goBack(fallback = '/abrir') {
   navigate(target);
 }
 
-const sidebarNode = () => document.querySelector('.sidebar');
+const sideOpen = () => document.body.classList.contains('side-open');
 const scrimNode = () => document.getElementById('sidebar-scrim');
 
 function openSidebar() {
@@ -264,7 +264,7 @@ function walletDialogHTML() {
   const options = KNOWN_WALLETS.map((known) => {
     const wallet = detected.get(known.id);
     const connecting = state.connecting === known.id;
-    if (!wallet) return `<button type="button" class="wallet-option" disabled><span class="w-symbol">${esc(known.symbol)}</span><span class="w-text"><strong>${esc(known.name)}</strong><small>${esc(t('walletNotDetected'))}</small></span><span class="w-tag">${esc(t('walletNotDetected'))}</span></button>`;
+    if (!wallet) return `<button type="button" class="wallet-option" disabled><span class="w-symbol">${esc(known.symbol)}</span><span class="w-text"><strong>${esc(known.name)}</strong><small>${esc(t('walletNotDetected'))}</small></span></button>`;
     return `<button type="button" class="wallet-option" data-connect-wallet="${esc(known.id)}" ${state.connecting ? 'disabled' : ''}><span class="w-symbol">${esc(known.symbol)}</span><span class="w-text"><strong>${esc(known.name)}</strong><small>${connecting ? esc(t('connecting')) : esc(t('walletOptionHint'))}</small></span>${connecting ? '<span class="spinner"></span>' : '<span class="w-dot"></span>'}</button>`;
   }).join('');
   return `<div class="dialog-head"><span class="eyebrow">WALLET / TESTNET-10</span><button type="button" class="icon-button dialog-close" data-close-dialog aria-label="${esc(t('vaultClose'))}">${icon('close-icon')}</button></div>
@@ -397,9 +397,13 @@ function bindShellEvents() {
   });
   dialogNode?.addEventListener('cancel', (event) => { event.preventDefault(); closeWalletDialog(); });
   document.getElementById('menu-button')?.addEventListener('click', () => {
-    if (document.body.classList.contains('side-open')) closeSidebar(); else openSidebar();
+    if (sideOpen()) closeSidebar(); else openSidebar();
   });
+  document.getElementById('sidebar-close')?.addEventListener('click', closeSidebar);
   document.getElementById('sidebar-scrim')?.addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sideOpen() && !document.querySelector('dialog[open]')) closeSidebar();
+  });
   document.getElementById('language')?.addEventListener('change', (event) => {
     setLanguage(event.target.value);
     applyLanguageToShell();

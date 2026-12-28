@@ -1,3 +1,5 @@
+import {t} from './i18n.js';
+
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -64,6 +66,40 @@ export async function copyText(text) {
     area.remove();
     return ok;
   } catch { return false; }
+}
+
+// In-app confirmation (same sheet/dialog look as the other popups on mobile) instead of window.confirm.
+export function confirmDialog({message, confirmLabel = t('actionHide'), cancelLabel = t('vaultCancel'), title = t('confirmTitle')} = {}) {
+  return new Promise((resolve) => {
+    const host = document.getElementById('vault-dialog-host') || document.body;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'vault-dialog confirm-dialog';
+    dialog.innerHTML = `<div class="dialog-head"><strong>${esc(title)}</strong><button type="button" class="icon-btn" data-confirm-cancel aria-label="${esc(t('vaultClose'))}">${icon('close-icon')}</button></div>
+      <div class="dialog-body">
+        <p class="confirm-text">${esc(message || '')}</p>
+        <div class="confirm-actions">
+          <button type="button" class="secondary small-btn" data-confirm-cancel>${esc(cancelLabel)}</button>
+          <button type="button" class="primary small-btn" data-confirm-ok>${esc(confirmLabel)}</button>
+        </div>
+      </div>`;
+    host.append(dialog);
+    let result = false;
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true; result = value;
+      if (dialog.open) dialog.close(); else dialog.remove();
+      resolve(result);
+    };
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) return finish(false);
+      if (event.target.closest('[data-confirm-cancel]')) return finish(false);
+      if (event.target.closest('[data-confirm-ok]')) return finish(true);
+    });
+    dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(false); });
+    dialog.addEventListener('close', () => { dialog.remove(); if (!settled) { settled = true; resolve(result); } });
+    dialog.showModal();
+  });
 }
 
 let toastTimer = 0;

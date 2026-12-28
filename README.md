@@ -20,7 +20,7 @@ Células na Kaspa: páginas, álbuns, imagens e ficheiros guardados em transaç�
 - **Explorador**
   - `/abrir` dentro da app (item “Explorador” na sidebar): colar link/txid, exemplos e aberturas recentes.
   - `/c/<txid>`: página pública autónoma, sem sidebar, com o logótipo a voltar à landing page. Confirma o arquivo contra o txid com o WASM oficial da Kaspa (ou lê a cadeia), verifica SHA-256 de ficheiros/álbuns e mostra páginas em `iframe sandbox`. Quando aberto a partir de dentro da app, mostra “← Voltar”; num link partilhado aberto diretamente, só tem o logótipo → landing e “Criar outra célula”.
-- **Mobile** — o botão de menu no canto superior esquerdo abre a barra lateral com as páginas; toca fora (scrim) ou escolhe uma página para fechar. Sem gestos de deslizar; o gesto horizontal do browser (voltar) fica bloqueado para que deslizar sobre a página ou a barra aberta nunca mude de página.
+- **Mobile** — o botão de menu no canto superior esquerdo abre uma gaveta (84vw, máx. 320 px) com as páginas, botão de fechar, fundo da app desfocado e sem gestos de deslizar (o gesto horizontal do browser fica bloqueado para não mudar de página). Layout adaptado a telemóvel: letras e botões maiores, campos a 16 px (sem zoom no iOS), listas do Criar empilhadas, ações do Cofre em grelha 2×2 e **todos os popups** (carteira, itens do Cofre, álbum e confirmação) como bottom sheets com cabeçalho fixo, arrastar/fechar e fundo desfocado.
 - **Documentação na app** — `/como-funciona` (guia completo, 10 secções + 15 FAQ, PT/EN), `/privacidade`, `/seguranca` e `/termos`; rodapé em todas as páginas com crédito `by RamalhoDigital`.
 - **PT/EN**, tema escuro/claro, desktop e mobile; carteiras **KasWare, Kastle e Kaspire** em Testnet-10.
 
