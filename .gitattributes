@@ -3,8 +3,6 @@
 *.jpg binary
 *.jpeg binary
 *.wasm binary
-# Preserve vendor provenance checksums and the user's original reference bytes.
+# Preserve vendor provenance checksums.
 vendor/kaspa/** -text
 vendor/kaspa-web/** -text
-lab/fixtures/banana_arcade_pwa.html -text
-docs/reference/App.original.jsx -text

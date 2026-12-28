@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "KaspaCell Cloud: pages and files as cells on Kaspa, with a private vault.",
+  "description": "KaspaCell Cloud: pages, albums, files and a private encrypted vault on Kaspa (Testnet-10).",
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
