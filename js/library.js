@@ -1,7 +1,7 @@
 // "As minhas células": cells published by the connected wallet (catalog) merged with this browser's local list.
 import {catalog} from './api.js';
 import {t} from './i18n.js';
-import {esc, icon, bytesSize, shortTx, shortAddress, timeAgo, toast, copyText} from './ui.js';
+import {esc, icon, bytesSize, shortTx, shortAddress, timeAgo, toast, copyText, confirmDialog} from './ui.js';
 import {loadLocalCells, loadHidden, hideCell, removeLocalCell} from './local.js';
 import {downloadCopyFromArchive} from './backup.js';
 
@@ -184,7 +184,8 @@ export function mount(root, ctx) {
         return;
       }
       if (target.dataset.hide) {
-        if (!window.confirm(t('removeConfirm'))) return;
+        const ok = await confirmDialog({message: t('removeConfirm'), confirmLabel: t('actionHide')});
+        if (!ok) return;
         hideCell(target.dataset.hide);
         removeLocalCell(target.dataset.hide);
         state.localEntries = loadLocalCells();
