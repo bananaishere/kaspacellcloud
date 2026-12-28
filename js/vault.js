@@ -61,6 +61,8 @@ function vaultErrorText(error) {
   if (code === 'NO_FUNDS') return t('errNoFunds');
   if (code === 'TRANSACTION_TOO_LARGE') return t('errTxTooLarge');
   if (code === 'TX_NOT_ACCEPTED') return t('errTxNotAccepted');
+  if (code === 'WALLET_TIMEOUT') return t('walletTimeout');
+  if (code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
   const message = String(error?.message || error || '');
   const lower = message.toLowerCase();
   if (error?.code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return t('walletErrorCanceled');
@@ -612,7 +614,7 @@ async function publishShareAlbum(root, ctx) {
 // Markup: shell + dynamic parts
 // ---------------------------------------------------------------------------
 function introHTML() {
-  return `<div class="page-intro">
+  return `<div class="page-intro compact">
     <div><span class="eyebrow">${t('vaultEyebrow')}</span><h1>${t('vaultTitle')}</h1><p>${t('vaultIntro')}</p></div>
   </div>`;
 }
@@ -731,7 +733,8 @@ function paintDynamic(root, ctx) {
   const container = root.querySelector('#vault-dynamic');
   if (!container || !ctx.state.wallet) return;
   const owner = ctx.state.wallet.address;
-  container.innerHTML = toolsHTML(owner) + totalsHTML(owner) + `<div id="vault-items">${cardsHTML(owner)}</div>`;
+  const hasEntries = ownerEntries(owner).length > 0;
+  container.innerHTML = (hasEntries ? toolsHTML(owner) : '') + totalsHTML(owner) + `<div id="vault-items">${cardsHTML(owner)}</div>`;
 }
 
 function resultFeeNote(result) {

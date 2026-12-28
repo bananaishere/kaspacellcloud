@@ -63,19 +63,57 @@ function normalizeSigned(result) {
   throw Error('A carteira não devolveu a transação assinada.');
 }
 
+const DEFAULT_SIGN_TIMEOUT_MS = 90000;
+const signatureLocks = new WeakMap();
+
+// Some extension prompts never settle (e.g. a wallet popup that stays loading). Never let the app
+// spin forever: time out with a clear code, and keep a lock on that provider so a late answer from
+// the extension can never be mistaken for the signature of a different transaction.
+async function requestSignature(wallet, action, timeoutMs = DEFAULT_SIGN_TIMEOUT_MS) {
+  const provider = wallet.provider;
+  if (signatureLocks.has(provider)) {
+    const error = new Error('Já existe um pedido de assinatura pendente nesta carteira. Conclui ou fecha o pedido na extensão e recarrega a página.');
+    error.code = 'SIGNATURE_IN_PROGRESS';
+    throw error;
+  }
+  const request = {expired: false};
+  signatureLocks.set(provider, request);
+  let timer;
+  try {
+    const pending = Promise.resolve().then(action);
+    return await Promise.race([
+      pending,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          request.expired = true;
+          const seconds = Math.max(1, Math.round(timeoutMs / 1000));
+          const error = new Error(`A ${wallet.name} não respondeu em ${seconds} segundos. Fecha a janela da carteira, recarrega a página e tenta novamente.`);
+          error.code = 'WALLET_TIMEOUT';
+          reject(error);
+        }, timeoutMs);
+      }),
+    ]);
+  } catch (error) {
+    if (error && typeof error === 'object') error.source = error.source || 'wallet';
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    if (!request.expired && signatureLocks.get(provider) === request) signatureLocks.delete(provider);
+  }
+}
+
 // Asks the wallet to sign the prepared plan without broadcasting it.
-export async function signCellPlan(wallet, plan) {
+export async function signCellPlan(wallet, plan, {timeoutMs = DEFAULT_SIGN_TIMEOUT_MS} = {}) {
   const p = wallet.provider;
   let signed;
   if (wallet.id === 'kastle') {
     if (typeof p.signTx !== 'function') throw Error('Esta versão da Kastle não permite assinar transações.');
-    signed = await p.signTx('testnet-10', plan.unsignedJson);
+    signed = await requestSignature(wallet, () => p.signTx('testnet-10', plan.unsignedJson), timeoutMs);
   } else if (wallet.id === 'kaspire') {
-    const response = await p.request({method: 'signPskt', params: {psktTransactionJson: plan.unsignedJson, signInputs: plan.signInputs, submitTransaction: false}});
-    signed = normalizeSigned(response);
+    signed = await requestSignature(wallet, async () => normalizeSigned(await p.request({method: 'signPskt', params: {psktTransactionJson: plan.unsignedJson, signInputs: plan.signInputs, submitTransaction: false}})), timeoutMs);
   } else {
     if (typeof p.signPskt !== 'function') throw Error('Esta versão da KasWare não suporta signPskt.');
-    signed = normalizeSigned(await p.signPskt({txJsonString: plan.unsignedJson, options: {signInputs: plan.signInputs}}));
+    signed = await requestSignature(wallet, async () => normalizeSigned(await p.signPskt({txJsonString: plan.unsignedJson, options: {signInputs: plan.signInputs}})), timeoutMs);
   }
   let parsed;
   try { parsed = JSON.parse(signed); } catch { throw Error('A transação assinada pela carteira não é JSON válido.'); }

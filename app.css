@@ -545,15 +545,24 @@ html[data-theme="dark"] .plan-box { border-radius: 4px 12px 4px 12px; }
 .plan-activate .primary { width: 100%; }
 .plan-wallet-note { color: var(--teal) !important; }
 .plan-active-row { display: flex; align-items: center; gap: 10px; }
-.plan-renew-row { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
-.plan-renew-row .tiny { margin: 0; }
+.plan-box > .danger { margin: 0; }
 .plan-check { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: var(--strong); }
 .plan-check svg { width: 15px; height: 15px; stroke-width: 2.2; }
 .plan-active-copy { display: grid; gap: 2px; min-width: 0; }
 .plan-active-copy strong { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .plan-active-copy span { font-size: 9.5px; color: var(--muted); }
 .plan-badge { font-size: 8.5px; letter-spacing: .7px; text-transform: uppercase; background: var(--teal); color: var(--strong); padding: 2px 6px; border-radius: 999px; font-weight: 700; }
-.plan-box.compact .plan-option { padding: 8px 10px; }
+.plan-box.compact { padding: 11px 12px; gap: 7px; }
+.plan-box.compact .plan-option { padding: 8px 10px; gap: 8px; }
+.plan-box.compact .plan-option-main small { display: none; }
+.plan-box.compact .plan-head strong { font-size: 10.5px; }
+.plan-box.compact .plan-option > b { font-size: 10px; }
+.plan-box.compact .plan-active-row .plan-check { width: 22px; height: 22px; }
+.plan-box.compact .plan-badge { display: none; }
+.vault-dynamic .vault-tools { padding: 11px 14px; }
+.vault-shell .vault-unlocked-bar { padding: 10px 14px; }
+.vault-create-panel .surface-title-row { margin-bottom: 12px; }
+.vault-create-panel textarea { min-height: 96px; }
 .plan-pending-note { margin: 0 0 10px; padding: 9px 11px; border-left: 2px solid var(--teal); background: rgba(111, 199, 186, .1); color: var(--ink); font-size: 10px; line-height: 1.7; border-radius: 4px; }
 .publish-summary .fee-total { padding-top: 6px; border-top: 1px solid var(--line); color: var(--ink); }
 .publish-summary .fee-total b { color: var(--teal); }

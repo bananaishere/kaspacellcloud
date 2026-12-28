@@ -71,6 +71,8 @@ export function friendlyError(error) {
   if (code === 'PAGE_TOO_LARGE') return t('errPageTooLarge');
   if (code === 'EMPTY_PAGE' || code === 'INVALID_PAYLOAD') return t('errEmptyPage');
   if (code === 'TX_NOT_ACCEPTED') return t('errTxNotAccepted');
+  if (code === 'WALLET_TIMEOUT') return t('walletTimeout');
+  if (code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
   if (code === 'RPC_UNAVAILABLE' || code === 'TIMEOUT') return t('errRpc');
   const message = String(error?.message || error || '');
   const lower = message.toLowerCase();
