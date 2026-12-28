@@ -36,7 +36,6 @@ const DICT = {
   footerPrivacy: ['Privacidade', 'Privacy'],
   footerSecurity: ['Segurança', 'Security'],
   footerTerms: ['Termos', 'Terms'],
-  legalDraftNote: ['Texto do piloto em Testnet-10; não constitui aconselhamento jurídico e deve ser revisto antes da mainnet.', 'Testnet-10 pilot text; not legal advice and to be reviewed before mainnet.'],
   themeToggle: ['Alternar tema', 'Toggle theme'],
   languageLabel: ['Idioma / Language', 'Language'],
 

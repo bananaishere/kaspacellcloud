@@ -376,6 +376,8 @@ html[data-theme="dark"] .guide-card { border-radius: 4px 16px 4px 16px; }
 .guide-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 11px; line-height: 1.8; color: var(--muted); }
 .guide-list li:before { content: ""; width: 6px; height: 6px; margin-top: 7px; flex: none; background: var(--teal); transform: rotate(45deg); }
 .guide-list b { color: var(--ink); font-weight: 600; }
+.guide-faq { margin-top: 28px; }
+.guide-faq h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 14px; }
 .faq-list { display: grid; gap: 8px; }
 .faq-list details { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 0 16px; }
 html[data-theme="dark"] .faq-list details { border-radius: 4px 12px 4px 12px; }
