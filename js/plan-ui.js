@@ -27,6 +27,8 @@ function friendlyPlanError(error) {
   const lower = message.toLowerCase();
   if (error?.code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return t('walletErrorCanceled');
   if (error?.code === 'NO_FUNDS') return t('errNoFunds');
+  if (error?.code === 'WALLET_TIMEOUT') return t('walletTimeout');
+  if (error?.code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
   if (error?.code === 'RPC_UNAVAILABLE' || error?.code === 'TIMEOUT') return t('errRpc');
   return message || t('planActivateError');
 }
@@ -43,22 +45,20 @@ export function planBoxHTML(ctx, {compact = false} = {}) {
         <span class="plan-check" aria-hidden="true">${icon('icon-check')}</span>
         <div class="plan-active-copy">
           <strong>${t('planActiveTitle')} <span class="plan-badge">${t('planBadgeActive')}</span></strong>
-          <span>${t('planActiveUntil', {date: esc(formatPlanDate(sub.expiresAt))})}</span>
+          <span>${t('planActiveUntil', {date: esc(formatPlanDate(sub.expiresAt)), days: MONTHLY_DAYS})}</span>
         </div>
       </div>
       <p class="tiny">${t('planActiveNote', {address: `<code>${esc(ctx.state.wallet?.address || '')}</code>`})}</p>
-      <div class="plan-renew-row">
-        <button type="button" class="secondary small-btn" data-activate-monthly ${activating ? 'disabled' : ''}>${activating ? '<span class="spinner"></span> ' + t('planActivating') : icon('wallet') + ' ' + t('planRenewBtn', {days: MONTHLY_DAYS, price: monthly})}</button>
-        <span class="tiny">${t('planRenewNote', {days: MONTHLY_DAYS})}</span>
-      </div>
     </div>`;
   }
   const monthlySelected = selectedPlan === 'monthly';
+  const expired = Boolean(sub && Number(sub.expiresAt) > 0);
   return `<div class="${cls}">
     <div class="plan-head">
       <strong>${t('planChooseTitle')}</strong>
       <span class="plan-promo">${t('planPromoBadge')}</span>
     </div>
+    ${expired ? `<p class="tiny danger">${t('planExpiredNote', {date: esc(formatPlanDate(sub.expiresAt))})}</p>` : ''}
     <div class="plan-options" role="group" aria-label="${esc(t('planChooseTitle'))}">
       <button type="button" class="plan-option${monthlySelected ? '' : ' is-selected'}" data-plan-option="per-publication" aria-pressed="${!monthlySelected}">
         <span class="plan-radio" aria-hidden="true"></span>

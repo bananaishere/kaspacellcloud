@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-28T10:30:00.000Z",
+  "vaultDesign": {
+    "before": {"unlockedHeight": 954, "noteComposeHeight": 1525, "noteComposePanel": 567},
+    "after": {"lockHeight": 952, "unlockedEmptyHeight": 950, "noteComposeHeight": 1349, "noteComposePanel": 526, "composePlanBox": 146},
+    "changes": [
+      "compact intro (same as Criar) with shorter copy",
+      "filters and totals bar hidden while the vault is empty",
+      "compact plan chooser inside compose panels (Por publicação 0.70 KAS / Mensal 19.90 KAS)",
+      "more padding trimmed in unlocked bar and filter surface"
+    ],
+    "withItems": {"height": 1070, "cards": 4, "kinds": ["note", "note", "expense", "bookmark"], "filters": ["Todas", "Notas", "Despesas", "Marcadores", "Ficheiros"], "totals": "12,50 EUR", "filterExpenseShows": 1, "consoleErrors": []},
+    "mobile": {"viewport": "390x844", "overflow": false, "cards": 4, "expenseComposePanelHeight": 886, "consoleErrors": []}
+  },
+  "monthlyState": {
+    "active": {
+      "activeBox": 1,
+      "perPublicationOrMonthlyOptions": 0,
+      "renewOrActivateButtons": 0,
+      "text": "Plano mensal ativo | ATIVO | Ativo por 30 dias · sem fee da KaspaCell até 27/01/2027 | Ligado à carteira kaspatest:… | Todas as publicações feitas com esta carteira não pagam a fee de 0.70 KAS."
+    },
+    "expired": {
+      "activeBox": 0,
+      "options": ["Por publicação", "Mensal"],
+      "expiredNote": "O plano mensal expirou em 27/12/2026. Podes reativá-lo quando quiseres.",
+      "selectMonthlyShows": "Ativar mensal · 19.90 KAS"
+    },
+    "consoleErrors": []
+  }
+}
