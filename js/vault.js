@@ -10,6 +10,7 @@ import {downloadBlob, loadLocalVault, addLocalVault, addLocalCell} from './local
 import {optimizeImage} from './images.js';
 import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, formatKasFixed, isSubscriptionActive} from './pricing.js';
 import {planBoxHTML, handlePlanClick, planUIKey, getPlanSelection} from './plan-ui.js';
+import {walletErrorText} from './wallet.js';
 
 const CATEGORY_KEYS = {food: 'catFood', home: 'catHome', transport: 'catTransport', health: 'catHealth', leisure: 'catLeisure', work: 'catWork', shopping: 'catShopping', other: 'catOther'};
 const CURRENCY_SUGGESTIONS = ['EUR', 'USD', 'GBP', 'BRL', 'KAS', 'BTC', 'USDT'];
@@ -63,6 +64,7 @@ function vaultErrorText(error) {
   if (code === 'TX_NOT_ACCEPTED') return t('errTxNotAccepted');
   if (code === 'WALLET_TIMEOUT') return t('walletTimeout');
   if (code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
+  if (error?.source === 'wallet' || code === 4001) return walletErrorText(error);
   const message = String(error?.message || error || '');
   const lower = message.toLowerCase();
   if (error?.code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return t('walletErrorCanceled');

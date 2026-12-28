@@ -4,6 +4,7 @@ import {t, getLanguage} from './i18n.js';
 import {esc, icon, toast} from './ui.js';
 import {PER_PUBLICATION_SOMPI, MONTHLY_SOMPI, MONTHLY_DAYS, formatKasFixed, isSubscriptionActive} from './pricing.js';
 import {activateMonthly} from './publish.js';
+import {walletErrorText} from './wallet.js';
 
 let selectedPlan = 'per-publication';
 let activating = false;
@@ -29,6 +30,7 @@ function friendlyPlanError(error) {
   if (error?.code === 'NO_FUNDS') return t('errNoFunds');
   if (error?.code === 'WALLET_TIMEOUT') return t('walletTimeout');
   if (error?.code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
+  if (error?.source === 'wallet' || error?.code === 4001) return walletErrorText(error);
   if (error?.code === 'RPC_UNAVAILABLE' || error?.code === 'TIMEOUT') return t('errRpc');
   return message || t('planActivateError');
 }

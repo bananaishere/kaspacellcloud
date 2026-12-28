@@ -16,6 +16,7 @@ export const EXAMPLES = [
 
 let activeToken = 0;
 let activeUrls = [];
+let explorerBackAvailable = false;
 function revokeUrls() { for (const url of activeUrls) { try { URL.revokeObjectURL(url); } catch {} } activeUrls = []; }
 
 async function loadNode(ctx, txid) {
@@ -65,7 +66,7 @@ function shell(content, {mode = 'viewer'} = {}) {
       <div class="explorer-title-copy"><span class="explorer-kicker">${esc(t('explorerKicker'))}</span><h1>${esc(t('explorerTitle'))}</h1></div>
       <div class="explorer-tools">
         <span class="status-badge">Testnet-10</span>
-        ${mode === 'viewer' ? `<a class="secondary small-btn" href="/abrir" data-link>${esc(t('explorerBack'))}</a>` : ''}
+        ${mode === 'viewer' && explorerBackAvailable ? `<button type="button" class="secondary small-btn" data-explorer-back>${esc(t('explorerBackApp'))}</button>` : ''}
         <a class="primary small-btn" href="/criar" data-link>${icon('icon-plus')} ${esc(t('viewerBackCreate'))}</a>
         <button class="icon-button explorer-theme" type="button" data-explorer-theme aria-label="${esc(t('themeToggle'))}">${icon('sun')}</button>
       </div>
@@ -76,6 +77,8 @@ function shell(content, {mode = 'viewer'} = {}) {
 
 function bindExplorerChrome(root, ctx) {
   root.onclick = (event) => {
+    const back = event.target.closest?.('[data-explorer-back]');
+    if (back && root.contains(back)) { ctx.goBack?.(); return; }
     const button = event.target.closest?.('[data-explorer-theme]');
     if (!button || !root.contains(button)) return;
     ctx.toggleTheme?.();
@@ -154,7 +157,7 @@ function lockedHTML(txid, node, payload, parsed, state, manifest) {
     <aside class="viewer-side"><section class="surface seal-card">
       ${seal(true, t('viewerLockedTitle'), isManifest ? t('viewerLockedManifest') : t('viewerLockedBody'))}
       ${metaList([
-        [t('viewerMetaType'), isManifest ? 'Cofre · manifesto' : 'Cofre'],
+        [t('viewerMetaType'), isManifest ? esc(t('kindVaultManifest')) : esc(t('kindVault'))],
         [t('viewerMetaSize'), esc(bytesSize(payload.length))],
         [t('viewerMetaTx'), `<code>${esc(txid)}</code>`],
         [t('viewerMetaState'), esc(acceptanceLabel(node, state))],
@@ -408,6 +411,7 @@ function bindShareGate(root, ctx, txid, node, state, parsed) {
 export async function mountViewer(root, ctx, txid) {
   const token = ++activeToken;
   revokeUrls();
+  explorerBackAvailable = Boolean(ctx?.canGoBack?.());
   bindExplorerChrome(root, ctx);
   root.innerHTML = loadingHTML(txid);
   try {
@@ -443,8 +447,9 @@ export async function mountViewer(root, ctx, txid) {
   } catch (error) {
     if (token !== activeToken) return;
     if (error?.code === 'CHUNKS_UNAVAILABLE') { root.innerHTML = errorHTML(txid, 'CHUNKS_UNAVAILABLE', error.message); bindRetry(root, ctx, txid); return; }
-    if (error?.code === 'TXID_MISMATCH' || error?.code === 'INVALID_ARCHIVE') { root.innerHTML = errorHTML(txid, 'ARCHIVE_MISMATCH', t('viewerErrorTitle') + ': ' + error.message); bindRetry(root, ctx, txid); return; }
-    root.innerHTML = errorHTML(txid, 'ERROR', error?.message || String(error)); bindRetry(root, ctx, txid);
+    if (error?.code === 'TXID_MISMATCH' || error?.code === 'INVALID_ARCHIVE') { root.innerHTML = errorHTML(txid, 'ARCHIVE_MISMATCH', t('viewerArchiveMismatch')); bindRetry(root, ctx, txid); return; }
+    const networkCodes = ['API_UNAVAILABLE', 'RPC_UNAVAILABLE', 'RPC_WRONG_NETWORK', 'RPC_NOT_READY', 'TIMEOUT'];
+    root.innerHTML = errorHTML(txid, 'ERROR', networkCodes.includes(error?.code) ? t('viewerNetworkError') : (error?.message || String(error))); bindRetry(root, ctx, txid);
   }
 }
 
@@ -459,21 +464,23 @@ function bindRetry(root, ctx, txid) {
 export function mountOpen(root, ctx) {
   activeToken++;
   revokeUrls();
-  bindExplorerChrome(root, ctx);
   const recent = loadRecentOpen().slice(0, 6);
-  root.innerHTML = shell(`<p class="explorer-intro">${esc(t('openIntro'))}</p>
+  root.innerHTML = `<div class="cells-page open-page">
+    <div class="page-intro compact"><div><span class="eyebrow">${esc(t('openEyebrow'))}</span><h1>${esc(t('openTitle'))}</h1><p>${esc(t('openIntro'))}</p></div></div>
     <div class="surface open-surface">
       <form class="open-form" id="open-form" autocomplete="off">
         <input id="open-input" type="text" placeholder="${esc(t('openPlaceholder'))}" aria-label="${esc(t('openTitle'))}" spellcheck="false">
-        <button type="submit" class="primary">${icon('icon-search')} ${t('openBtn')}</button>
+        <button type="submit" class="primary">${icon('icon-search')} ${esc(t('openBtn'))}</button>
       </form>
       <p class="vault-error danger" id="open-error" style="font-size:10.5px;margin:10px 0 0" hidden></p>
-      <h3 style="margin:24px 0 0;font-size:12px;font-weight:500">${t('openExamples')}</h3>
+      <h3 style="margin:24px 0 0;font-size:12px;font-weight:500">${esc(t('openExamples'))}</h3>
       <ul class="examples-list">
-        ${EXAMPLES.map((item) => `<li><a href="/c/${item.txid}" data-link>${icon(item.icon)}<span>${t(item.labelKey)}</span><em>${t(item.metaKey)}</em></a></li>`).join('')}
+        ${EXAMPLES.map((item) => `<li><a href="/c/${item.txid}" data-link>${icon(item.icon)}<span>${esc(t(item.labelKey))}</span><em>${esc(t(item.metaKey))}</em></a></li>`).join('')}
       </ul>
-      ${recent.length ? `<h3 style="margin:24px 0 0;font-size:12px;font-weight:500">${t('openRecent')}</h3>${recent.map((item) => `<ul class="examples-list"><li><a href="/c/${esc(item.txid)}" data-link>${icon(item.kind === 'page' ? 'icon-note' : 'icon-file')}<span>${esc(item.title || shortTx(item.txid))}</span><em>${esc(shortTx(item.txid))}</em></a></li></ul>`).join('')}` : ''}
-    </div>`, {mode: 'open'});
+      ${recent.length ? `<h3 style="margin:24px 0 0;font-size:12px;font-weight:500">${esc(t('openRecent'))}</h3>${recent.map((item) => `<ul class="examples-list"><li><a href="/c/${esc(item.txid)}" data-link>${icon(item.kind === 'page' ? 'icon-note' : 'icon-file')}<span>${esc(item.title || shortTx(item.txid))}</span><em>${esc(shortTx(item.txid))}</em></a></li></ul>`).join('')}` : ''}
+    </div>
+  </div>`;
+  root.onclick = null;
   const form = root.querySelector('#open-form');
   const error = root.querySelector('#open-error');
   form.addEventListener('submit', (event) => {

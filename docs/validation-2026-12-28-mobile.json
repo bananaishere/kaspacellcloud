@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-28T18:00:00.000Z",
+  "productionVersion": "cd88c22d-1add-4fae-9616-d37b2a8e1932",
+  "mobileDrawer": {
+    "reference": "X/Twitter edge swipe",
+    "viewport": "390x844 (hasTouch)",
+    "sidebarWidth": 300,
+    "edgeZonePx": 30,
+    "edgeSwipeRightOpens": true,
+    "followsFinger": {"dragX": 210, "sidebarLeft": -98, "scrimOpacity": 0.673},
+    "swipeLeftCloses": true,
+    "shortSwipeSnapsClosed": true,
+    "nonEdgeSwipeIgnored": true,
+    "quickFlickOpens": true,
+    "tapOutsideCloses": true,
+    "menuButtonStillWorks": true,
+    "desktopUnaffected": {"sidebarLeft": 0, "menuHidden": true, "overflow": 1200},
+    "verifiedOn": ["http://localhost:5188/como-funciona", "https://kaspacell.cloud/como-funciona"]
+  },
+  "explorerPlacement": {
+    "abrirInApp": {"sidebarVisible": true, "topbarVisible": true, "explorerMode": false, "backButton": false, "h1Pt": "Explorador", "h1En": "Explorer"},
+    "exampleFromAbrir": {"path": "/c/<txid>", "standaloneExplorer": true, "sidebarHidden": true, "backButton": "← Voltar / ← Back", "logoHref": "/"},
+    "backFromExample": {"path": "/abrir", "sidebarVisible": true},
+    "directSharedLink": {"standaloneExplorer": true, "backButtons": 0, "tools": ["Testnet-10", "Criar outra célula"], "logoHref": "/"}
+  },
+  "i18nAudit": {
+    "evidence": "docs/validation-2026-12-28-language.json",
+    "pagesPerLanguage": 21,
+    "ptResidue": [],
+    "enResidue": [],
+    "ptConsoleErrors": 0,
+    "enConsoleErrors": 0,
+    "togglePersistence": "PT → EN → reload keeps EN → PT; <html lang> and localStorage updated",
+    "walletErrorsLocalized": true
+  },
+  "iconButtons": {
+    "fix": ".cells-app .icon-button { padding: 0; line-height: 0; }",
+    "misalignedIconOnlyButtonsDesktop": [],
+    "misalignedIconOnlyButtonsMobile": [],
+    "checked": ["landing theme", "menu", "topbar theme", "wallet dialog close", "explorer theme", "vault dialog/icon buttons"]
+  }
+}

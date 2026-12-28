@@ -1,0 +1,52 @@
+{
+  "at": "2026-12-28T15:00:00.000Z",
+  "mobileDrawer": {
+    "viewport": "390x844 (hasTouch)",
+    "sidebarWidth": 300,
+    "edgeSwipeRightOpens": true,
+    "followsFingerDuringDrag": {
+      "dragX": 210,
+      "sidebarLeft": -98,
+      "scrimOpacity": 0.673
+    },
+    "swipeLeftCloses": true,
+    "shortSwipeSnapsClosed": true,
+    "nonEdgeSwipeIgnored": true,
+    "quickFlickOpens": true,
+    "tapOutsideCloses": true,
+    "menuButtonStillWorks": true,
+    "desktopLayoutUnaffected": {
+      "sidebarLeft": 0,
+      "sideOpen": false,
+      "menuHidden": true,
+      "overflow": 1200
+    }
+  },
+  "explorerPlacement": {
+    "abrir": {
+      "insideAppShell": true,
+      "sidebarVisible": true,
+      "topbarVisible": true,
+      "explorerMode": false,
+      "backButton": false,
+      "exampleClickOpens": "/c/<txid>"
+    },
+    "cellLink": {
+      "standalone": true,
+      "explorerMode": true,
+      "explorerHeader": true,
+      "sidebarVisible": false,
+      "returnsToAbrir": true
+    }
+  },
+  "languageAudit": {
+    "evidence": "docs/validation-2026-12-28-language.json",
+    "pagesCheckedPerLanguage": 21,
+    "ptResidue": [],
+    "enResidue": [],
+    "ptConsoleErrors": 0,
+    "enConsoleErrors": 0,
+    "toggle": "PT ? EN ? reload keeps EN ? PT; html lang and localStorage updated",
+    "walletErrorsLocalized": true
+  }
+}

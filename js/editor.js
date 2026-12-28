@@ -10,6 +10,7 @@ import {addLocalCell} from './local.js';
 import {optimizeImage} from './images.js';
 import {PER_PUBLICATION_SOMPI, TREASURY_ADDRESS, sompiToKas, formatKasFixed, isSubscriptionActive} from './pricing.js';
 import {planBoxHTML, handlePlanClick, getPlanSelection} from './plan-ui.js';
+import {walletErrorText} from './wallet.js';
 
 let photoSeq = 0;
 const IMAGE_QUALITIES = {
@@ -71,9 +72,14 @@ export function friendlyError(error) {
   if (code === 'PAGE_TOO_LARGE') return t('errPageTooLarge');
   if (code === 'EMPTY_PAGE' || code === 'INVALID_PAYLOAD') return t('errEmptyPage');
   if (code === 'TX_NOT_ACCEPTED') return t('errTxNotAccepted');
+  if (code === 'FILE_TOO_LARGE') return t('errFileTooBig');
+  if (code === 'EMPTY_FILE') return t('errEmptyPage');
+  if (code === 'NO_WALLET') return t('errNoWallet');
   if (code === 'WALLET_TIMEOUT') return t('walletTimeout');
   if (code === 'SIGNATURE_IN_PROGRESS') return t('walletSignatureBusy');
-  if (code === 'RPC_UNAVAILABLE' || code === 'TIMEOUT') return t('errRpc');
+  if (error?.source === 'wallet' || code === 4001) return walletErrorText(error);
+  if (code === 'RPC_UNAVAILABLE' || code === 'RPC_WRONG_NETWORK' || code === 'RPC_NOT_READY' || code === 'TIMEOUT') return t('errRpc');
+  if (code === 'API_UNAVAILABLE') return t('viewerNetworkError');
   const message = String(error?.message || error || '');
   const lower = message.toLowerCase();
   if (error?.code === 4001 || /cancel|reject|denied|recus|user.*(abort|declin)/.test(lower)) return t('walletErrorCanceled');
