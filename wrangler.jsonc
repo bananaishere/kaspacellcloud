@@ -1,0 +1,23 @@
+// Cloudflare deployment for KaspaCell Cloud (static app in ./dist + catalog/archive API in cloudflare/worker.mjs).
+//   npm run build
+//   npx wrangler d1 execute cellcloud-cells --remote --file=cloudflare/cells.sql
+//   npx wrangler deploy
+{
+  "name": "kaspacellcloud",
+  "compatibility_date": "2026-11-28",
+  "main": "./cloudflare/worker.mjs",
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "CELLS_DB",
+      "database_name": "cellcloud-cells",
+      "database_id": "2e8b625e-373e-4aa0-893a-6df61704b0fc"
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.local/
+.wrangler/
+archive/
+*.log
+*.private.json
+.env*

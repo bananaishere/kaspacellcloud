@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.wasm binary
+# Preserve vendor provenance checksums.
+vendor/kaspa/** -text
+vendor/kaspa-web/** -text
