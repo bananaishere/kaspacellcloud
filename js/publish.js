@@ -1,7 +1,7 @@
 // Shared publish engine: builds one transaction per step, asks the wallet to sign, submits to Kaspa,
 // waits for acceptance, and finally registers metadata + signed transactions in the catalog/archive.
 // Pricing: without an active monthly plan, the FIRST transaction of a publication carries one extra
-// output of 0.70 KAS to the KaspaCell treasury; the remaining transactions pay only the network fee.
+// output of 0.30 KAS to the KaspaCell treasury; the remaining transactions pay only the network fee.
 import * as cell from './cell.js';
 import {signCellPlan} from './wallet.js';
 import {catalog} from './api.js';
@@ -115,7 +115,7 @@ export async function publishSteps(ctx, steps, meta, onStep = () => {}, {resume 
   };
 }
 
-// Pays 19.90 KAS (promo) to the treasury in one transaction carrying a payload bound to the wallet,
+// Pays 14.90 KAS (promo) to the treasury in one transaction carrying a payload bound to the wallet,
 // then asks the catalog to verify and activate 30 days on that wallet address.
 export async function activateMonthly(ctx) {
   const wallet = ctx.state.wallet;

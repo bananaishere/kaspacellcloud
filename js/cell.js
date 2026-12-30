@@ -402,8 +402,8 @@ export function measureTransaction(sdk, tx, networkId = NETWORK) {
 }
 
 // Builds a transaction whose payload carries the cell bytes (or a payment reference).
-// Outputs: change back to the sender, plus an optional KaspaCell fee output (0.70 KAS on the first
-// transaction of a publication, or 19.90 KAS for the monthly plan). The network fee goes to miners.
+// Outputs: change back to the sender, plus an optional KaspaCell fee output (0.30 KAS on the first
+// transaction of a publication, or 14.90 KAS for the monthly plan). The network fee goes to miners.
 export function buildCellPlan({sdk, address, snapshot: snap, payloadBytes, networkId = NETWORK, expiresAt = Date.now() + 180000, appFeeSompi = 0n, feeAddress = ''}) {
   assert(Array.isArray(payloadBytes) || payloadBytes instanceof Uint8Array, 'INVALID_PAYLOAD', 'Dados da célula inválidos.');
   const bytes = payloadBytes instanceof Uint8Array ? payloadBytes : Uint8Array.from(payloadBytes);

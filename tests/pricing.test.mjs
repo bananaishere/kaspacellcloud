@@ -8,14 +8,14 @@ import {
 
 const OWNER = 'kaspatest:qqrlyjmkdgpn9fy2j2e8re0ljepctel89uf4e4adclslj0jcd7wexnlsewd5v';
 
-test('pricing constants: 0.70 KAS per publication, 19.90 KAS / 30 days promo and a valid testnet treasury', () => {
-  assert.equal(sompiToKas(PER_PUBLICATION_SOMPI), '0.7');
-  assert.equal(sompiToKas(MONTHLY_SOMPI), '19.9');
+test('pricing constants: 0.30 KAS per publication, 14.90 KAS / 30 days promo and a valid testnet treasury', () => {
+  assert.equal(sompiToKas(PER_PUBLICATION_SOMPI), '0.3');
+  assert.equal(sompiToKas(MONTHLY_SOMPI), '14.9');
   assert.equal(MONTHLY_DAYS, 30);
   assert.ok(OWNER_RE.test(TREASURY_ADDRESS));
   assert.ok(OWNER_RE.test(OWNER));
   assert.deepEqual(pricingConfig(), {
-    network: 'testnet-10', currency: 'tKAS', perPublicationSompi: '70000000', monthlySompi: '1990000000',
+    network: 'testnet-10', currency: 'tKAS', perPublicationSompi: '30000000', monthlySompi: '1490000000',
     monthlyDays: 30, monthlyPromo: true, treasury: TREASURY_ADDRESS,
   });
 });
@@ -23,9 +23,9 @@ test('pricing constants: 0.70 KAS per publication, 19.90 KAS / 30 days promo and
 test('monthly payment payload binds the owner, days and price and rejects tampering', () => {
   const bytes = encodeSubscriptionPayload({owner: OWNER, nonce: 'abcd1234'});
   const parsed = parseSubscriptionPayload(bytes);
-  assert.deepEqual(parsed, {kind: 'monthly', owner: OWNER, days: 30, priceSompi: '1990000000', nonce: 'abcd1234'});
+  assert.deepEqual(parsed, {kind: 'monthly', owner: OWNER, days: 30, priceSompi: '1490000000', nonce: 'abcd1234'});
   assert.equal(parseSubscriptionPayload(new TextEncoder().encode('KCP1|monthly|kaspatest:bad|30|1|abcd')), null);
-  assert.equal(parseSubscriptionPayload(new TextEncoder().encode('KCL1|monthly|' + OWNER + '|30|1990000000|abcd1234')), null);
+  assert.equal(parseSubscriptionPayload(new TextEncoder().encode('KCL1|monthly|' + OWNER + '|30|1490000000|abcd1234')), null);
   assert.equal(parseSubscriptionPayload(new Uint8Array()), null);
   assert.throws(() => encodeSubscriptionPayload({owner: 'kaspa:invalid'}), /INVALID_OWNER/);
   assert.deepEqual(hexToBytes('4b435031'), new TextEncoder().encode('KCP1'));

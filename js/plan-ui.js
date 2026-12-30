@@ -1,5 +1,5 @@
-// Plan chooser shared by Criar and Cofre: pay 0.70 KAS per publication or activate a prepaid
-// 19.90 KAS / 30-day monthly plan bound to the connected wallet.
+// Plan chooser shared by Criar and Cofre: pay 0.30 KAS per publication or activate a prepaid
+// 14.90 KAS / 30-day monthly plan bound to the connected wallet.
 import {t, getLanguage} from './i18n.js';
 import {esc, icon, toast} from './ui.js';
 import {PER_PUBLICATION_SOMPI, MONTHLY_SOMPI, MONTHLY_DAYS, formatKasFixed, isSubscriptionActive} from './pricing.js';

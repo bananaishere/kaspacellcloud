@@ -90,7 +90,7 @@ export function createCatalog({dataDir, apiBase = 'https://api-tn10.kaspa.org', 
     if (await hasActiveSubscription(owner)) return;
     const firstTx = firstTxid === rootTxid ? rootTx : await fetchTx(firstTxid);
     if (!outputTo(firstTx, TREASURY_ADDRESS, PER_PUBLICATION_SOMPI)) {
-      throw new CatalogError('FEE_REQUIRED', 'A primeira transação desta publicação tem de incluir a fee da KaspaCell (0,70 KAS) ou um plano mensal ativo.', 402);
+      throw new CatalogError('FEE_REQUIRED', 'A primeira transação desta publicação tem de incluir a fee da KaspaCell (0,30 KAS) ou um plano mensal ativo.', 402);
     }
   }
 

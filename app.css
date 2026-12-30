@@ -7,7 +7,15 @@
 .cells-app .sidebar-close { display: none; }
 .cells-app .nav-separator { border: 0; border-top: 1px solid var(--line); margin: 12px 6px 10px; }
 .cells-app .quote { cursor: default; }
-.cells-app .quote small { max-width: none; white-space: nowrap; }
+.cells-app .top-fees { display: grid; gap: 2px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; line-height: 1.25; white-space: nowrap; }
+.cells-app .top-fees:hover { border-color: var(--teal); }
+.cells-app .top-fees > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cells-app .top-fees b { font-size: 9px; font-weight: 500; color: var(--muted); letter-spacing: .2px; }
+.cells-app .top-fees small { font-size: 9.5px; font-weight: 600; color: var(--teal); margin-top: 0; }
+.cells-app .quote span { display: grid; gap: 1px; line-height: 1.22; }
+.cells-app .quote small { display: block; max-width: none; white-space: nowrap; font-size: 8.5px; letter-spacing: .1px; line-height: 1.22; margin-top: 0; }
+.cells-app .quote b { font-size: 10px; line-height: 1.15; }
+.cells-app .connect { white-space: nowrap; }
 .cells-app .connect.is-connected { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
 .cells-app .connect.is-connected .connect-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(111, 199, 186, .12); flex: none; }
 .cells-app .connect.is-connected svg { display: none; }
@@ -499,7 +507,7 @@ html[data-theme="light"] .share-lock-card .share-error { color: #9b3b26; }
 @media (max-width: 720px) {
   .cells-app .page-intro h1 { font-size: 38px; }
   .cells-app .page-intro { margin-bottom: 18px; gap: 14px; }
-  .cells-app .topbar .quote { display: none; }
+  .cells-app .topbar .quote, .cells-app .topbar .top-fees { display: none; }
   .cells-app .access-note { align-items: flex-start; }
   .cells-app .access-note .btn-row { margin-left: 0; width: 100%; }
   .cells-app .studio-side { position: static; }
@@ -661,6 +669,13 @@ html[data-theme="light"] .explorer-logo { background: #0b1c20; border: 1px solid
   .explorer-title-copy { padding-left: 12px; }
   .explorer-tools { margin-left: 0; width: 100%; }
   .explorer-shell .cells-page { padding: 16px 16px 34px; }
+}
+
+/* tablet widths: keep the prices block and app actions, drop the KAS quote when space is tight */
+@media (min-width: 721px) and (max-width: 850px) {
+  .cells-app .topbar .quote { display: none; }
+  .cells-app .topbar { justify-content: flex-end; }
+  .cells-app .breadcrumb { display: none; }
 }
 
 /* mobile sidebar: opened only with the top-left menu button (no swipe gestures).
