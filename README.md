@@ -9,6 +9,7 @@ Células na Kaspa: páginas, álbuns, imagens e ficheiros guardados em transaç�
 ## O que a app faz
 
 - **Landing page** (`/`) — hero animado original, tema escuro/claro, PT/EN e secção de preços.
+- **Preços e cotação no topo** — a barra do topo mostra sempre os preços (Publicação `0.30 KAS` e Mensal `14.90 KAS`, com link para “Como funciona”) e a cotação do KAS em três linhas (`$KAS`, `USD 0,0211`, `EUR 0,0199`), com a última atualização no tooltip. O Worker/server obtém a cotação pública através de `/api/quote` (CoinGecko, com fallback CoinPaprika, cache de 5 minutos); o browser só contacta a KaspaCell, sem cookies nem credenciais. Em tablets estreitos a cotação oculta-se para dar espaço; em ecrãs móveis o topo fica só com as ações da app.
 - **Criar** (`/criar`)
   - **13 modelos de página sem código**: Cartão de contacto, Página simples (título, mensagem, imagem e QR), Menu / Loja, Ligações, Convite / Evento, Código QR, Nota / Anúncio, Produto, Currículo, Perguntas frequentes, Lista de tarefas, Receita e Portfólio. O seletor mostra os 6 principais e permite expandir para os 13.
   - **Estilo**: 6 cores, 4 estilos (Papel, Claro, Escuro, Papel antigo), 5 letras, 4 fundos (liso, gradiente, pontos, linhas) aplicáveis à página, ao cartão ou a ambos, cantos redondos/retos e cor personalizada. Opções extra em “Mais opções”.
@@ -30,13 +31,13 @@ As mesmas regras aplicam-se ao **Criar** e ao **Cofre** (notas, despesas, marcad
 
 | Plano | Valor | Regras |
 | --- | --- | --- |
-| Por publicação | **0,70 KAS** | Cobrada uma única vez, na 1.ª transação da publicação, como output extra para a tesouraria. As transações seguintes pagam apenas a rede. |
-| Mensal (promoção) | **19,90 KAS / 30 dias** | Pré-pago, ligado à carteira que pagou, sem renovação automática. Cobre todas as publicações feitas com essa carteira. |
+| Por publicação | **0,30 KAS** | Cobrada uma única vez, na 1.ª transação da publicação, como output extra para a tesouraria. As transações seguintes pagam apenas a rede. |
+| Mensal (promoção) | **14,90 KAS / 30 dias** | Pré-pago, ligado à carteira que pagou, sem renovação automática. Cobre todas as publicações feitas com essa carteira. |
 
-- Com o plano ativo, o cartão mostra apenas “Plano mensal ativo · Ativo por 30 dias · sem fee da KaspaCell até dd/mm”; não aparecem opções “Por publicação/Mensal” nem botão de renovação. Depois de expirar, as opções voltam com o aviso da data e “Ativar mensal · 19.90 KAS”.
+- Com o plano ativo, o cartão mostra apenas “Plano mensal ativo · Ativo por 30 dias · sem fee da KaspaCell até dd/mm”; não aparecem opções “Por publicação/Mensal” nem botão de renovação. Depois de expirar, as opções voltam com o aviso da data e “Ativar mensal · 14.90 KAS”.
 - “Mensal” selecionado mas não ativado bloqueia Publicar/Guardar até ativar ou voltar a “Por publicação”.
 - **Retomar publicação**: se uma publicação multi-transação falhar depois de a 1.ª transação ter sido aceite, o botão “Retomar publicação” reaproveita as transações já aceites e não cobra a fee outra vez.
-- O mensal compensa a partir de ~29 publicações/mês (19,90 ÷ 0,70 ≈ 28,4).
+- O mensal compensa a partir de ~50 publicações/mês (14,90 ÷ 0,30 ≈ 49,7).
 - Configuração em [`js/pricing.js`](js/pricing.js): inclui o endereço público da tesouraria TN10. A chave da tesouraria **não** está no repositório.
 - Validação no servidor: `POST /api/cells` exige a fee na 1.ª transação ou plano mensal ativo (`402 FEE_REQUIRED` caso contrário); `GET/POST /api/subscription` consulta/ativa o plano. A blockchain em si não depende do catálogo.
 
@@ -55,7 +56,7 @@ Cada célula é uma transação Kaspa com payload **KCL1** (`4b 43 4c 31` + tipo
 | 7 | JSON com PBKDF2-SHA256, iterações, salt, metadados cifrados | álbum partilhado com palavra-passe |
 
 - **Arquivo e catálogo** — os nós normais da Kaspa só guardam histórico recente (~30 h). O Worker da Cloudflare guarda uma cópia assinada das transações (confirmada contra o txid no visualizador) e um catálogo por endereço em D1: tabelas `cells`, `txs`, `subscriptions`, `payments`.
-- **API** — `/api/health`, `GET/POST /api/cells`, `GET /api/archive/<txid>`, `GET/POST /api/subscription`. Localmente em `server.mjs`; em produção em `cloudflare/worker.mjs` + D1.
+- **API** — `/api/health`, `GET/POST /api/cells`, `GET /api/archive/<txid>`, `GET/POST /api/subscription`, `GET /api/quote`. Localmente em `server.mjs`; em produção em `cloudflare/worker.mjs` + D1.
 - **Sem nós obrigatórios** — usa nós públicos wRPC (`vector-10.kaspa.green`, `photon-10.kaspa.red`, `electron-10.kaspa.blue`) e a API pública `api-tn10.kaspa.org`. Pode ser corrida localmente ou auto-hospedada.
 - **Sem contas** — a carteira é a identidade; a app nunca pede seed/chave privada e não guarda fundos. O Cofre nunca sai do browser em claro; o servidor guarda apenas ciphertext e metadados mínimos.
 
@@ -73,6 +74,7 @@ js/vault.js, js/vault-crypto.js Cofre (notas, despesas/recibos/CSV, marcadores, 
 js/library.js                   As minhas células
 js/viewer.js                    Explorador (/abrir) e visualizador público (/c/<txid>)
 js/landing.js                   landing page
+js/quote.js                     cotação KAS/USD e KAS/EUR no topo (CoinGecko, sem cookies)
 js/guide.js, js/legal.js        Como funciona (PT/EN), Privacidade, Segurança, Termos
 js/wallet.js, js/i18n.js, js/ui.js, js/qr.js, js/api.js, js/local.js, js/backup.js
 server.mjs, server/catalog.mjs  servidor local + catálogo/arquivo/subscrições
@@ -115,11 +117,12 @@ Antes de um lançamento em mainnet: substituir o endereço da tesouraria em `js/
 - Na app: `/como-funciona`, `/privacidade`, `/seguranca`, `/termos` (PT/EN, atualizados a 28 de dezembro de 2026).
 - Cofre: AES-256-GCM, PBKDF2-SHA256 (310 000 iterações), sem recuperação de palavra-passe.
 - Páginas de utilizadores em `iframe sandbox`; arquivo confirmado contra o txid; carteira com timeout de 90 s e bloqueio de pedidos pendentes.
+- Cotação KAS: obtida pelo Worker/server em `/api/quote` (CoinGecko, cache de 5 min); o browser só fala com a KaspaCell e nunca envia dados da carteira nem conteúdo.
 - Vulnerabilidades: abrir um security advisory privado em <https://github.com/bananaishere/kaspacellcloud/security/advisories>.
 
 ## Validação
 
-Ver [`docs/VALIDATION.md`](docs/VALIDATION.md): 41/41 testes, auditoria PT/EN (21 páginas por idioma, sem resíduos), menu mobile, preços/plano mensal, retomar publicação, Cofre, Explorador e smoke real em produção.
+Ver [`docs/VALIDATION.md`](docs/VALIDATION.md): 41/41 testes, auditoria PT/EN (21 páginas por idioma, sem resíduos), menu mobile, preços 0,30 KAS / 14,90 KAS, cotação KAS/USD e KAS/EUR no topo, retomar publicação, Cofre, Explorador e smoke real em produção.
 
 ## Licença e créditos
 

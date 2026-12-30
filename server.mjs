@@ -11,6 +11,44 @@ const host = process.env.HOST || '127.0.0.1';
 const dataDir = process.env.CELL_DATA_DIR || path.join(root, '.local', 'cells-server');
 const apiBase = process.env.KASPA_API_BASE || 'https://api-tn10.kaspa.org';
 const catalog = createCatalog({dataDir, apiBase});
+const QUOTE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=kaspa&vs_currencies=usd%2Ceur&include_last_updated_at=true';
+const QUOTE_FALLBACK_URL = 'https://api.coinpaprika.com/v1/tickers/kas-kaspa?quotes=USD,EUR';
+const QUOTE_HEADERS = {Accept: 'application/json', 'User-Agent': 'KaspaCellCloud/1.0 (+https://kaspacell.cloud)'};
+const QUOTE_TTL_MS = 5 * 60 * 1000;
+let quoteCache = {at: 0, payload: null};
+
+function validQuote(usd, eur, lastUpdatedAt, source) {
+  const u = Number(usd);
+  const e = Number(eur);
+  if (!Number.isFinite(u) || !Number.isFinite(e) || u <= 0 || e <= 0) return null;
+  return {ok: true, usd: u, eur: e, lastUpdatedAt: Number(lastUpdatedAt) || 0, source};
+}
+
+async function fetchCoinGeckoQuote() {
+  try {
+    const upstream = await fetch(QUOTE_URL, {headers: QUOTE_HEADERS, signal: AbortSignal.timeout(7000)});
+    if (!upstream.ok) return null;
+    const kaspa = (await upstream.json())?.kaspa;
+    return validQuote(kaspa?.usd, kaspa?.eur, kaspa?.last_updated_at, 'coingecko');
+  } catch { return null; }
+}
+
+async function fetchCoinPaprikaQuote() {
+  try {
+    const upstream = await fetch(QUOTE_FALLBACK_URL, {headers: QUOTE_HEADERS, signal: AbortSignal.timeout(7000)});
+    if (!upstream.ok) return null;
+    const data = await upstream.json();
+    const parsed = Date.parse(data?.last_updated || '');
+    return validQuote(data?.quotes?.USD?.price, data?.quotes?.EUR?.price, Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0, 'coinpaprika');
+  } catch { return null; }
+}
+
+async function getKasQuote() {
+  if (quoteCache.payload && Date.now() - quoteCache.at < QUOTE_TTL_MS) return quoteCache.payload;
+  const payload = (await fetchCoinGeckoQuote()) || (await fetchCoinPaprikaQuote());
+  if (payload) { quoteCache = {at: Date.now(), payload}; return payload; }
+  return {ok: false};
+}
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -53,6 +91,9 @@ async function readJsonBody(request, limit = 90 * 1024 * 1024) {
 
 async function handleApi(request, response, url) {
   const method = request.method || 'GET';
+  if (url.pathname === '/api/quote' && method === 'GET') {
+    return sendJson(response, 200, await getKasQuote());
+  }
   if (url.pathname === '/api/health' && method === 'GET') {
     let stats = {cells: 0, owners: 0};
     try { stats = await catalog.stats(); } catch {}

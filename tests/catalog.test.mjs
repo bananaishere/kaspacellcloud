@@ -85,7 +85,7 @@ test('catalog rejects publications without the KaspaCell fee unless the wallet h
     assert.equal((await catalog.subscription(OTHER)).active, false);
     // Another wallet is still required to pay the fee or buy its own plan.
     await assert.rejects(catalog.register({...record, owner: OTHER, rootTxid: txid('7'), txs: [{txid: txid('7'), json: '{}'}]}), (e) => e.code === 'FEE_REQUIRED');
-    // A plan payment needs the right payload owner and a treasury output >= 19.90 KAS.
+    // A plan payment needs the right payload owner and a treasury output >= 14.90 KAS.
     await assert.rejects(catalog.activateSubscription({owner: OTHER, txid: txid('f')}), (e) => ['OWNER_MISMATCH', 'INVALID_PAYMENT'].includes(e.code));
     await assert.rejects(catalog.activateSubscription({owner: OWNER, txid: txid('e')}), (e) => e.code === 'INVALID_PAYMENT');
     assert.deepEqual(hexToBytes(hex(payload)), payload);

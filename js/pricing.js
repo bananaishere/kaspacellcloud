@@ -3,8 +3,8 @@
 export const NETWORK = 'testnet-10';
 export const CURRENCY = 'tKAS';
 export const SOMPI_PER_KAS = 100000000n;
-export const PER_PUBLICATION_SOMPI = 70000000n; // 0.70 KAS, charged once on the first transaction of a publication
-export const MONTHLY_SOMPI = 1990000000n; // 19.90 KAS launch promo, prepaid 30 days
+export const PER_PUBLICATION_SOMPI = 30000000n; // 0.30 KAS, charged once on the first transaction of a publication
+export const MONTHLY_SOMPI = 1490000000n; // 14.90 KAS launch promo, prepaid 30 days
 export const MONTHLY_DAYS = 30;
 export const MONTHLY_PROMO = true;
 export const TREASURY_ADDRESS = 'kaspatest:qrjaeuueqrv4tle97pt2l0f3lpvz0sk6hx00h505g2xhdjr9l7e67y9a2qc30';

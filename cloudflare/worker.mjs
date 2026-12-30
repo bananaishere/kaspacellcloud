@@ -10,6 +10,10 @@ const HEX64 = /^[a-f0-9]{64}$/;
 const KINDS = new Set(['page', 'file', 'album', 'share', 'vault']);
 const APP_ROUTES = new Set(['/', '/criar', '/celulas', '/cofre', '/abrir', '/como-funciona', '/privacidade', '/seguranca', '/termos']);
 const API_BASE = 'https://api-tn10.kaspa.org';
+const QUOTE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=kaspa&vs_currencies=usd%2Ceur&include_last_updated_at=true';
+const QUOTE_FALLBACK_URL = 'https://api.coinpaprika.com/v1/tickers/kas-kaspa?quotes=USD,EUR';
+const QUOTE_HEADERS = {Accept: 'application/json', 'User-Agent': 'KaspaCellCloud/1.0 (+https://kaspacell.cloud)'};
+const QUOTE_TTL_SECONDS = 300;
 const DAY_MS = 86400000;
 
 class HttpError extends Error {
@@ -77,10 +81,51 @@ async function subscriptionPayload(db, owner) {
   return subscriptionState(owner, row ? {expiresAt: Number(row.expires_at), lastTxid: row.last_txid} : null, Date.now());
 }
 
+function validQuote(usd, eur, lastUpdatedAt, source) {
+  const u = Number(usd);
+  const e = Number(eur);
+  if (!Number.isFinite(u) || !Number.isFinite(e) || u <= 0 || e <= 0) return null;
+  return {ok: true, usd: u, eur: e, lastUpdatedAt: Number(lastUpdatedAt) || 0, source};
+}
+
+async function fetchCoinGeckoQuote() {
+  try {
+    const upstream = await fetch(QUOTE_URL, {headers: QUOTE_HEADERS, signal: AbortSignal.timeout(7000)});
+    if (!upstream.ok) return null;
+    const kaspa = (await upstream.json())?.kaspa;
+    return validQuote(kaspa?.usd, kaspa?.eur, kaspa?.last_updated_at, 'coingecko');
+  } catch { return null; }
+}
+
+async function fetchCoinPaprikaQuote() {
+  try {
+    const upstream = await fetch(QUOTE_FALLBACK_URL, {headers: QUOTE_HEADERS, signal: AbortSignal.timeout(7000)});
+    if (!upstream.ok) return null;
+    const data = await upstream.json();
+    const parsed = Date.parse(data?.last_updated || '');
+    return validQuote(data?.quotes?.USD?.price, data?.quotes?.EUR?.price, Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0, 'coinpaprika');
+  } catch { return null; }
+}
+
+async function handleQuote(url) {
+  const cache = caches.default;
+  const cacheKey = new Request(new URL('/api/quote', url).toString(), {method: 'GET'});
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit;
+  const payload = (await fetchCoinGeckoQuote()) || (await fetchCoinPaprikaQuote()) || {ok: false};
+  const response = new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': payload.ok ? `public, max-age=${QUOTE_TTL_SECONDS}` : 'no-store'},
+  });
+  if (payload.ok) { try { await cache.put(cacheKey, response.clone()); } catch {} }
+  return response;
+}
+
 async function handleApi(request, env, url) {
+  const method = request.method || 'GET';
+  if (url.pathname === '/api/quote' && method === 'GET') return await handleQuote(url);
   const db = env.CELLS_DB;
   if (!db) throw new HttpError('NO_DATABASE', 'Falta o binding D1 CELLS_DB.', 500);
-  const method = request.method || 'GET';
 
   if (url.pathname === '/api/health' && method === 'GET') {
     const row = await db.prepare('SELECT COUNT(*) AS cells, COUNT(DISTINCT owner) AS owners FROM cells').first();
@@ -102,7 +147,7 @@ async function handleApi(request, env, url) {
       const firstTxid = record.txs[0].txid;
       const firstTx = firstTxid === record.txid ? rootTx : await fetchTx(firstTxid);
       if (!outputTo(firstTx, TREASURY_ADDRESS, PER_PUBLICATION_SOMPI)) {
-        throw new HttpError('FEE_REQUIRED', 'A primeira transação desta publicação tem de incluir a fee da KaspaCell (0,70 KAS) ou um plano mensal ativo.', 402);
+        throw new HttpError('FEE_REQUIRED', 'A primeira transação desta publicação tem de incluir a fee da KaspaCell (0,30 KAS) ou um plano mensal ativo.', 402);
       }
     }
     const statements = record.txs.map((tx) => db.prepare('INSERT INTO txs (txid, json, created_at) VALUES (?, ?, ?) ON CONFLICT(txid) DO UPDATE SET json = excluded.json').bind(tx.txid, tx.json, record.createdAt));

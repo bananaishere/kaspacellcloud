@@ -11,6 +11,8 @@ import * as viewer from './js/viewer.js';
 import {mountGuide} from './js/guide.js';
 import {mountLegal} from './js/legal.js';
 import {mountLanding} from './js/landing.js';
+import {initKasQuote, renderKasQuote} from './js/quote.js';
+import {PER_PUBLICATION_SOMPI, MONTHLY_SOMPI, formatKasFixed} from './js/pricing.js';
 
 const KNOWN_WALLETS = [
   {id: 'kasware', name: 'KasWare', symbol: 'K'},
@@ -205,9 +207,25 @@ function toggleTheme() {
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
 
+function renderTopFees() {
+  const box = document.getElementById('top-fees');
+  if (!box) return;
+  const per = formatKasFixed(PER_PUBLICATION_SOMPI, 2);
+  const monthly = formatKasFixed(MONTHLY_SOMPI, 2);
+  const perNode = document.getElementById('top-fee-per');
+  const monthNode = document.getElementById('top-fee-monthly');
+  if (perNode) perNode.textContent = `${per} KAS`;
+  if (monthNode) monthNode.textContent = `${monthly} KAS`;
+  const label = t('topFeesAria', {per, monthly});
+  box.setAttribute('aria-label', label);
+  box.title = label;
+}
+
 function applyLanguageToShell() {
   applyStaticTranslations();
   syncLandingChrome();
+  renderKasQuote();
+  renderTopFees();
   const select = document.getElementById('language');
   if (select) select.value = getLanguage();
   renderTopbar();
@@ -441,6 +459,8 @@ async function init() {
   document.getElementById('language').value = getLanguage();
   applyStaticTranslations();
   syncLandingChrome();
+  initKasQuote();
+  renderTopFees();
   updateTopbar();
   bindShellEvents();
   getSdk().catch(() => {});

@@ -83,9 +83,13 @@
   <button class="menu-button icon-button" id="menu-button" type="button" aria-label="Menu"><svg><use href="#menu-icon"/></svg></button>
   <div class="breadcrumb"><span class="page-emblem" aria-hidden="true"><svg><use href="#grid" id="breadcrumb-use"/></svg></span><strong id="breadcrumb">Criar</strong></div>
   <div class="top-actions">
-    <div class="quote" aria-label="Rede">
+    <a class="top-fees" id="top-fees" href="/como-funciona" data-link aria-label="Preços">
+      <span><b data-i18n="topFeePer">Publicação</b><small id="top-fee-per">0.30 KAS</small></span>
+      <span><b data-i18n="topFeeMonthly">Mensal</b><small id="top-fee-monthly">14.90 KAS</small></span>
+    </a>
+    <div class="quote" id="kas-quote" aria-label="$KAS">
       <img class="kas-mark" src="/brand/kaspa-official.png" alt="">
-      <span><b>KASPA</b><small data-i18n="networkNote">Testnet-10 · sem KAS real</small></span>
+      <span><b>$KAS</b><small id="kas-quote-usd">USD —</small><small id="kas-quote-eur">EUR —</small></span>
     </div>
     <label class="language"><span class="sr-only">Idioma</span><select id="language" aria-label="Idioma / Language"><option value="pt">PT</option><option value="en">EN</option></select></label>
     <button class="icon-button" id="theme-button" type="button" aria-label="Alternar tema"><svg><use href="#sun" id="theme-icon"/></svg></button>

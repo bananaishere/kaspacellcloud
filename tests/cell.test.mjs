@@ -126,16 +126,16 @@ test('buildCellPlan adds the KaspaCell fee as an extra treasury output and subtr
   const snapshot = fakeSnapshot([{...UTXO_BIG, scriptPublicKey: own}], 100);
   const feeKey = new sdk.PrivateKey('22'.repeat(32));
   const FEE_ADDRESS = feeKey.toPublicKey().toAddress('testnet').toString();
-  const plan = buildCellPlan({sdk, address: ADDRESS, snapshot, payloadBytes: new Uint8Array([1, 2, 3]), appFeeSompi: 70000000n, feeAddress: FEE_ADDRESS});
-  assert.equal(plan.appFeeSompi, '70000000');
+  const plan = buildCellPlan({sdk, address: ADDRESS, snapshot, payloadBytes: new Uint8Array([1, 2, 3]), appFeeSompi: 30000000n, feeAddress: FEE_ADDRESS});
+  assert.equal(plan.appFeeSompi, '30000000');
   assert.equal(plan.feeAddress, FEE_ADDRESS);
   const unsigned = JSON.parse(plan.unsignedJson);
   assert.equal(unsigned.outputs.length, 2);
-  assert.equal(unsigned.outputs[0].value, '70000000');
-  assert.equal(BigInt(unsigned.outputs[1].value), BigInt(UTXO_BIG.amount) - 70000000n - BigInt(plan.feeSompi));
+  assert.equal(unsigned.outputs[0].value, '30000000');
+  assert.equal(BigInt(unsigned.outputs[1].value), BigInt(UTXO_BIG.amount) - 30000000n - BigInt(plan.feeSompi));
   assert.equal(BigInt(plan.changeSompi), BigInt(unsigned.outputs[1].value));
-  assert.throws(() => buildCellPlan({sdk, address: ADDRESS, snapshot, payloadBytes: new Uint8Array([1]), appFeeSompi: 70000000n, feeAddress: 'kaspatest:invalid'}), (e) => e.code === 'INVALID_ADDRESS');
-  assert.throws(() => buildCellPlan({sdk, address: ADDRESS, snapshot: fakeSnapshot([{...UTXO_BIG, amount: '70050000', scriptPublicKey: own}], 100), payloadBytes: new Uint8Array([1]), appFeeSompi: 70000000n, feeAddress: FEE_ADDRESS}), (e) => e.code === 'NO_FUNDS');
+  assert.throws(() => buildCellPlan({sdk, address: ADDRESS, snapshot, payloadBytes: new Uint8Array([1]), appFeeSompi: 30000000n, feeAddress: 'kaspatest:invalid'}), (e) => e.code === 'INVALID_ADDRESS');
+  assert.throws(() => buildCellPlan({sdk, address: ADDRESS, snapshot: fakeSnapshot([{...UTXO_BIG, amount: '30050000', scriptPublicKey: own}], 100), payloadBytes: new Uint8Array([1]), appFeeSompi: 30000000n, feeAddress: FEE_ADDRESS}), (e) => e.code === 'NO_FUNDS');
 });
 
 test('payloads above the standard mass limit are refused before signing; empty wallets fail cleanly', () => {

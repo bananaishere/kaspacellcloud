@@ -14,10 +14,10 @@ test('in-app guide is complete in PT and EN and matches current pricing and feat
       assert.ok((section.paragraphs && section.paragraphs.length) || (section.bullets && section.bullets.length), `${lang} ${section.heading}`);
     }
     const text = JSON.stringify(doc);
-    for (const needle of ['0,70 KAS', '19,90 KAS', '30 dias', '13 modelos', 'Cofre', 'Explorador', 'Testnet-10', '90 segundos', '5,76 MB', 'PBKDF2-SHA256', 'AES-256-GCM', 'RamalhoDigital']) {
+    for (const needle of ['0,30 KAS', '14,90 KAS', '30 dias', '13 modelos', 'Cofre', 'Explorador', 'Testnet-10', '90 segundos', '5,76 MB', 'PBKDF2-SHA256', 'AES-256-GCM', 'RamalhoDigital']) {
       if (lang === 'pt') assert.ok(text.includes(needle), `pt guide missing ${needle}`);
     }
-    for (const needle of ['0.70 KAS', '19.90 KAS', '30 days', '13 templates', 'Vault', 'Explorer', 'Testnet-10', '90-second', '5.76 MB', 'PBKDF2-SHA256', 'AES-256-GCM', 'RamalhoDigital']) {
+    for (const needle of ['0.30 KAS', '14.90 KAS', '30 days', '13 templates', 'Vault', 'Explorer', 'Testnet-10', '90-second', '5.76 MB', 'PBKDF2-SHA256', 'AES-256-GCM', 'RamalhoDigital']) {
       if (lang === 'en') assert.ok(text.includes(needle), `en guide missing ${needle}`);
     }
     const ids = doc.sections.map((section) => section.id);
@@ -31,9 +31,9 @@ test('legal pages contain updated pricing, vault fees, subscriptions and no draf
     const security = JSON.stringify(LEGAL.security[lang]);
     const privacy = JSON.stringify(LEGAL.privacy[lang]);
     assert.ok(terms.includes(lang === 'pt' ? 'As mesmas regras aplicam-se ao Criar e ao Cofre' : 'The same rules apply to Create and Vault'), `${lang} terms mention Vault fees`);
-    assert.ok(terms.includes(lang === 'pt' ? '19,90 KAS' : '19.90 KAS'));
+    assert.ok(terms.includes(lang === 'pt' ? '14,90 KAS' : '14.90 KAS'));
     assert.ok(terms.includes(lang === 'pt' ? 'Retomar publicação' : 'Resume publication'));
-    assert.ok(security.includes('90') && security.includes('0,70') === (lang === 'pt'));
+    assert.ok(security.includes('90') && security.includes('0,30') === (lang === 'pt'));
     assert.ok(privacy.includes('subscriptions') || privacy.includes('Subscrições') || privacy.includes('subscrições'));
     assert.ok(!JSON.stringify(LEGAL).includes('revisto antes da mainnet'));
     assert.ok(!JSON.stringify(LEGAL).includes('reviewed before mainnet'));
